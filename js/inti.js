@@ -22,11 +22,15 @@ const MOTOR_PEMAIN = [
   { id:"supra",     nama:"Honda Supra X 125",        ket:"Bebek legendaris, rem & stabilitas mantap",    topSpeed:16.0, aksel:7.2,  rem:30, handling:5.3, tanjak:18, bar:[80, 74, 92, 86] },
   { id:"drag",      nama:"Vario 250cc Drag Modif",   ket:"Ngebut brutal! Rem tipis, handling liar",      topSpeed:19.2, aksel:10.5, rem:20, handling:4.3, tanjak:14, bar:[98, 98, 54, 64] },
   { id:"aerox",     nama:"Yamaha Aerox 155 Sport",   ket:"Seimbang kencang di tanjakan flyover",         topSpeed:17.2, aksel:8.8,  rem:27, handling:5.2, tanjak:16, bar:[88, 86, 82, 84] },
+  { id:"nmax",      nama:"Yamaha NMAX 155",          ket:"Maxi scooter bongsor, tarikan VVA berisi",     topSpeed:16.8, aksel:8.4,  rem:28, handling:5.1, tanjak:18, bar:[86, 83, 85, 85] },
+  { id:"pcx",       nama:"Honda PCX 160",            ket:"Maxi scooter mewah, halus, paling anteng",     topSpeed:16.4, aksel:8.0,  rem:30, handling:5.2, tanjak:19, bar:[83, 80, 91, 87] },
   { id:"rxking",    nama:"Yamaha RX-King 2-Tak",     ket:"Raja jalanan! Tarikan 2-tak jambak, ngebut",   topSpeed:18.2, aksel:9.8,  rem:24, handling:5.0, tanjak:14, bar:[94, 95, 70, 78] },
   { id:"vespa_std", nama:"Vespa Primavera Sprint",   ket:"Kalcer elegan, nyaman & stabil buat ngopi",    topSpeed:15.0, aksel:7.2,  rem:27, handling:5.4, tanjak:20, bar:[72, 72, 84, 88] },
   { id:"vespa_2t",  nama:"Vespa 150 Klasik 2-Tak",   ket:"Skuter 2-tak klasik, santai berkarakter",      topSpeed:14.6, aksel:6.8,  rem:25, handling:5.1, tanjak:22, bar:[68, 68, 74, 82] },
   { id:"rb_canyon", nama:"Roadbike Canyon Aeroad",   ket:"Gowes aero super ringan, lincah maksimal!",    topSpeed:11.6, aksel:6.2,  rem:32, handling:6.2, tanjak:26, bar:[52, 64, 95, 99], gowes:true },
   { id:"rb_fixie",  nama:"Fixie Inc Peacemaker",     ket:"Gowes kalcer doltrap, gesit selap-selip",      topSpeed:10.8, aksel:5.8,  rem:24, handling:6.0, tanjak:28, bar:[48, 60, 68, 96], gowes:true },
+  { id:"mtb",       nama:"MTB Mongoose Tyax",        ket:"Gowes gunung, ban gambot, jagonya tanjakan",   topSpeed:10.6, aksel:6.0,  rem:33, handling:6.1, tanjak:30, bar:[46, 62, 98, 97], gowes:true },
+  { id:"lari",      nama:"Lari Kaki",                ket:"Modal sepatu! BOOST = lari ninja, kaki berapi", topSpeed:10.2, aksel:6.6,  rem:34, handling:6.6, tanjak:22, bar:[44, 66, 97, 100], lari:true },
   { id:"kalcer",    nama:"Skuter Kalcer Klasik",     ket:"Santai & stabil buat keliling kota",           topSpeed:14.4, aksel:6.8,  rem:25, handling:5.0, tanjak:22, bar:[65, 68, 72, 78] }
 ];
 let motorPilihan = Math.max(0, MOTOR_PEMAIN.findIndex(m => m.id === baca("gts.motor", "vario")));
@@ -67,7 +71,7 @@ function baru(){
   L = LEVEL[level];
   susun(L);
   const df = diffAktif();
-  const faktorGowes = motorAktif().gowes ? 1.35 : 1; // Bonus waktu +35% untuk mode sepeda gowes agar semua 12 Stage adil & bisa tamat!
+  const faktorGowes = motorAktif().lari ? 1.42 : motorAktif().gowes ? 1.35 : 1; // Bonus waktu +35% untuk mode sepeda gowes agar semua 12 Stage adil & bisa tamat!
   S = { jalan:false, jeda:false, parkir:false, parkirT:0, fotoFinish:false, kecebur:null, keceburT:0, ciprat:0, saljuSapa:false, blokCuaca:0,
         wheelie:0, wheelieT:0, wheeliePoin:0, boost:100, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{},
         m:0, x:-1, v:0, waktu:Math.round(L.waktu * df.waktu * faktorGowes), mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
@@ -84,7 +88,7 @@ function gantiPemain(){
   const ct = CAT_LIST.find(c => c.id === catAktif) || CAT_LIST[0];
   const mp = motorAktif();
   // Lazy-load GLB motor pemain on-demand bila belum dimuat ke memori
-  if (mp.id !== "kalcer" && (!window.MOTOR_PEMAIN_GLB || !window.MOTOR_PEMAIN_GLB[mp.id]) && typeof window.muatSatuMotorPemain === "function"){
+  if (mp.id !== "kalcer" && !mp.lari && (!window.MOTOR_PEMAIN_GLB || !window.MOTOR_PEMAIN_GLB[mp.id]) && typeof window.muatSatuMotorPemain === "function"){
     window.muatSatuMotorPemain(mp.id).then(hasil => { if (hasil && motorAktif().id === mp.id) gantiPemain(); });
   }
   const base = TOKOH[pilihan];
@@ -96,6 +100,9 @@ function gantiPemain(){
   const m = modelPemain[k] || (modelPemain[k] = PEMAIN_GAYA[pilihan](mp.id, kustom));
   base.jaket = origJ; base.rangka = origR;
   pemain = new THREE.Group(); pemain.add(m); pemain.userData.lampu = m.userData.lampu; pemain.userData.rig = m.userData.rig; scene.add(pemain);
+  tulisIkon($("gbr"), mp.lari ? "lari" : "geber", mp.lari ? "SIAP!" : "GEBER");
+  tulisIkon($("whl"), mp.lari ? "lompat" : "stand", mp.lari ? "LOMPAT" : "STAND");
+  tulisIkon($("tin"), "tin", mp.lari ? "PRIT!" : "TIN!");
 }
 function pesan(t, gbr=""){ S.pesanSisa = 1.6; tulisIkon($("pesan"), gbr, t); }
 
@@ -216,15 +223,18 @@ function geberKnalpot(){
   waktuGeberLalu = kini;
   const mp = motorAktif();
   if (typeof SUARA !== "undefined") SUARA.geber(mp.id);
-  if (mp.gowes) pesan("Kring-kring!! Gowes terus!");
+  if (mp.lari) pesan("Pemanasan dulu, Rek! Hap hap hap!");
+  else if (mp.gowes) pesan("Kring-kring!! Gowes terus!");
   else pesan("BREEEM!! Blayer tipis, Rek!");
 }
 
 function klakson(){
   if (!S.jalan || S.klakson > 0) return;
   S.klakson = 2.6;
-  const mpId = motorAktif().id;
-  if (mpId === "rb_canyon" || mpId === "rb_fixie"){
+  if (motorAktif().lari){
+    if (typeof SUARA !== "undefined" && SUARA.peluit) SUARA.peluit();
+    pesan("PRIIIT! Misi, Rek, orang lari!");
+  } else if (motorAktif().gowes){
     if (typeof SUARA !== "undefined" && SUARA.belSepeda) SUARA.belSepeda();
     else bunyi(1900,.14,"sine",.08);
   } else {
@@ -333,8 +343,8 @@ function maju(dt){
     S.ciprat = S.keceburT < 1.1 ? 1.6 : 0;
     if (S.keceburT >= 1.9){
       const alasan = S.kecebur === "banjir"
-        ? "BYUR! Motor mogok kecebur banjir dalam!\n\"Cok cok banjir teross...\""
-        : "BRUK! Motor mogok nyungsep gunung salju!\n\"Loh cok kok mudun salju??!\"";
+        ? (motorAktif().lari ? "BYUR! Kelelep" : "BYUR! Motor mogok kecebur") + " banjir dalam!\n\"Cok cok banjir teross...\""
+          : (motorAktif().lari ? "BRUK! Nyungsep" : "BRUK! Motor mogok nyungsep") + " gunung salju!\n\"Loh cok kok mudun salju??!\"";
       selesai(false, alasan);
     }
     return;
@@ -397,7 +407,7 @@ function maju(dt){
 
   // Freestyle WHEELIE / STANDING (tahan Shift atau tombol WHEELIE saat > 22 km/j!)
   const bisaWheelie = tahan.wheelie && !tahan.rem && !dalamBanjirNow && S.v > 6.2;
-  const maxW = (mp.id === "drag" || mp.id === "rxking") ? 1.15 : (mp.id === "rb_canyon" || mp.id === "rb_fixie") ? 1.0 : 0.85;
+  const maxW = (mp.id === "drag" || mp.id === "rxking") ? 1.15 : (mp.gowes || mp.lari) ? 1.0 : 0.85;
   S.wheelie += ((bisaWheelie ? maxW : 0) - S.wheelie) * Math.min(1, dt * (bisaWheelie ? 5.5 : 8.5));
   if (S.wheelie > 0.35){
     S.wheelieT += dt;
@@ -405,13 +415,13 @@ function maju(dt){
       const pts = Math.round(25 * df.poin);
       S.wheeliePoin += pts; S.wheelieT = 0;
       S.mood = Math.min(100, S.mood + 1.5);
-      pesan(`STANDING REK!! +${pts}`);
+      pesan(`${mp.lari ? "LOMPAT-LOMPAT" : "STANDING"} REK!! +${pts}`);
     }
   } else S.wheelieT = 0;
 
   // Celetukan lokal khas Sidoarjo saat melewati landmark ikonik
   if (L.khusus === "stage1" && S.m > 580 && !S.celetuk.alun){ S.celetuk.alun = true; pesan("Wih Alun-Alun! Bau kupang lontong!"); }
-  if (L.khusus === "stage1" && S.m > 1300 && !S.celetuk.fly){ S.celetuk.fly = true; (mp.id === "rb_canyon" || mp.id === "rb_fixie") ? pesan("Segmen Strava: Flyover Buduran!", "piala") : pesan("Nanjak Flyover Buduran, gas!", "jembatan"); }
+  if (L.khusus === "stage1" && S.m > 1300 && !S.celetuk.fly){ S.celetuk.fly = true; (mp.gowes || mp.lari) ? pesan("Segmen Strava: Flyover Buduran!", "piala") : pesan("Nanjak Flyover Buduran, gas!", "jembatan"); }
   if (L.khusus === "stage6" && S.m > 1100 && !S.celetuk.lap){ S.celetuk.lap = true; pesan("Bau belerang Tanggul Lapindo, Rek!"); }
 
   // Spawn PAJERO / FORTUNER UGAL menyalip kencang dari belakang dengan peringatan spion!
@@ -586,7 +596,7 @@ function maju(dt){
       if (baru){
         const jatuhW = S.wheelie > 0.35; S.wheelie = 0;
         S.mood -= Math.round((BESAR[k.jenis] ? 34 : 22) * df.dmg); S.kebal = 1.6; k.lewat = true;
-        pesan(jatuhW ? "Waduh kepeleset standing!" : acak(["Aduh!","Matamu!","Loh loh loh!","Sabar, Rek!"])); bunyi(90,.35,"sawtooth",.15);
+        pesan(jatuhW ? (mp.lari ? "Waduh kesandung pas lompat!" : "Waduh kepeleset standing!") : acak(["Aduh!","Matamu!","Loh loh loh!","Sabar, Rek!"])); bunyi(90,.35,"sawtooth",.15);
       }
       pisahkan(k, sebelum, mLama, baru);
     } else if (!k.lewat && d + k.p < -.9){
@@ -596,7 +606,7 @@ function maju(dt){
         S.nyelip++; S.mood = Math.min(100, S.mood + (pamer ? 5 : 3));
         S.boost = Math.min(100, S.boost + 25);
         if (pamer) S.wheeliePoin += 40;
-        pesan(pamer ? "PAMER STANDING!! +40" : "Nyelip mulus! +Boost"); bunyi(pamer ? 1020 : 880, .14);
+        pesan(pamer ? (mp.lari ? "LOMPAT PAMER!! +40" : "PAMER STANDING!! +40") : "Nyelip mulus! +Boost"); bunyi(pamer ? 1020 : 880, .14);
       }
     }
   }
@@ -630,13 +640,13 @@ function maju(dt){
       if (df.id === "cupu"){
         if (!h.kena){
           h.kena = true; S.v = Math.min(S.v, 5.5); S.mood -= 12; S.ciprat = 1.2;
-          pesan(h.jenis === "banjir" ? "Hampir mogok! Untung mode CUPU!" : "Kesandung salju! Untung mode CUPU!");
+          pesan(h.jenis === "banjir" ? (motorAktif().lari ? "Hampir kelelep!" : "Hampir mogok!") + " Untung mode CUPU!" : "Kesandung salju! Untung mode CUPU!");
           bunyi(160,.25,"triangle",.11);
         }
         continue;
       }
       S.kecebur = h.jenis; S.keceburT = 0; lepasSemua();
-      pesan(h.jenis === "banjir" ? "BYUR!! Cok cok mogok kecebur!" : "BRUK!! Cok mogok nyungsep salju!");
+      pesan(h.jenis === "banjir" ? (motorAktif().lari ? "BYUR!! Cok cok kelelep!" : "BYUR!! Cok cok mogok kecebur!") : (motorAktif().lari ? "BRUK!! Cok nyungsep salju!" : "BRUK!! Cok mogok nyungsep salju!"));
       if (typeof SUARA !== "undefined" && SUARA.mogok) SUARA.mogok(h.jenis);
       return;
     }
@@ -769,7 +779,7 @@ function selesai(sampai, alasan){
     // Hitung metrik Strava realistis berbasis Google Maps Sidoarjo (Jarak km, Kec. Rata-rata, Waktu m:d, Kenaikan Elevasi!)
     const ps = (typeof PETA_STRAVA !== "undefined" && PETA_STRAVA[level]) || { km:5.42, elev:24, pts:[[.15,.85],[.5,.5],[.85,.15]] };
     const rasioCepat = Math.max(0.72, Math.min(1.28, (L.jarak / Math.max(25, S.t || 60)) / (mp.topSpeed * 0.72)));
-    const avgKmj = +((isGowes ? 23.5 : Math.min(48, mp.topSpeed * 1.95)) * rasioCepat).toFixed(1);
+    const avgKmj = +((mp.lari ? 12.5 : isGowes ? 23.5 : Math.min(48, mp.topSpeed * 1.95)) * rasioCepat).toFixed(1);
     const totalDtk = Math.max(120, Math.round((ps.km / Math.max(8, avgKmj)) * 3600));
     const mnt = Math.floor(totalDtk / 60), dtk = totalDtk % 60;
     const elevTotal = Math.max(ps.elev, Math.round(ps.elev + (S.elevGain || 0) * 0.6));

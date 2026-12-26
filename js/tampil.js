@@ -86,6 +86,41 @@ const API_BAN = Array.from({length:20}, (_, i) => {
   m.visible = false; scene.add(m);
   return { m, fase: i / 20, acak: ((i * 67) % 100) / 100 };
 });
+// Api di telapak kaki saat LARI + BOOST: ditinggalkan di jalan tepat di posisi kaki (satu InstancedMesh = satu kali gambar)
+const API_KAKI_N = 100, API_KAKI = new THREE.InstancedMesh(new THREE.LatheGeometry([[0,-.42],[.3,-.3],[.46,-.02],[.4,.32],[.2,.8],[.07,1.2],[0,1.45]].map(q => new THREE.Vector2(...q)), 7), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.93, toneMapped:false, fog:false}), API_KAKI_N);
+const WARNA_API = [0xfff6b8, 0xffd23f, 0xff8a1f, 0xe8380d, 0x7a1c10].map(h => new THREE.Color(h).convertSRGBToLinear());
+const BUTIR_API = Array.from({length:API_KAKI_N}, () => ({ umur:9, usia:1, p:new THREE.Vector3(), v:new THREE.Vector3(), besar:0, miring:0 }));
+for (let i = 0; i < API_KAKI_N; i++) API_KAKI.setColorAt(i, WARNA_API[0]);
+API_KAKI.frustumCulled = false; API_KAKI.visible = false; scene.add(API_KAKI);
+let _apiKe = 0, _apiMs = 0, _apiSisa = 0;
+const _apiO = new THREE.Object3D(), _apiC = new THREE.Color();
+function apiKaki(kini, nyala, rig){
+  const dt = Math.min(.05, Math.max(0, (kini - _apiMs)/1000)); _apiMs = kini;
+  if (!nyala && !API_KAKI.visible) return;
+  if (nyala){
+    pemain.updateMatrixWorld(true);
+    for (_apiSisa += dt*130; _apiSisa >= 1; _apiSisa--) for (const {kaki} of rig.sisi){
+      const b = BUTIR_API[_apiKe = (_apiKe + 1) % API_KAKI_N], jejak = Math.random() < .3;   // jejak: api rendah yang tertinggal di aspal
+      b.p.set(kaki.U.x + (Math.random() - .5)*.1, Math.max(.04, kaki.U.y - .07), kaki.U.z + .08 + Math.random()*.1); rig.orang.localToWorld(b.p);
+      b.p.z += _apiSisa*S.v/130*.5;
+      b.v.set((Math.random() - .5)*.7, jejak ? .25 : .7 + Math.random()*1.1, -S.v*(jejak ? 0 : .3 + Math.random()*.25));
+      b.umur = 0; b.usia = jejak ? .34 : .2 + Math.random()*.12; b.besar = (jejak ? .13 : .2) + Math.random()*.1; b.miring = (Math.random() - .5)*.7;
+    }
+  }
+  let hidup = 0;
+  BUTIR_API.forEach((b, i) => {
+    b.umur += dt; const u = b.umur/b.usia;
+    if (u < 1){
+      hidup++; b.p.addScaledVector(b.v, dt);
+      const w = u*(WARNA_API.length - 1.01), j = Math.floor(w), sk = b.besar*(1 - u*.8);
+      _apiO.position.copy(b.p); _apiO.rotation.set(.95 - u*.55, 0, b.miring); _apiO.scale.set(sk, sk*(1.15 + u*.7), sk);
+      API_KAKI.setColorAt(i, _apiC.copy(WARNA_API[j]).lerp(WARNA_API[j + 1], w - j));
+    } else _apiO.scale.setScalar(0);
+    _apiO.updateMatrix(); API_KAKI.setMatrixAt(i, _apiO.matrix);
+  });
+  API_KAKI.instanceMatrix.needsUpdate = API_KAKI.instanceColor.needsUpdate = true;
+  API_KAKI.visible = hidup > 0;
+}
 // Efek Sparkle / Bintang berkilau meledak saat mengambil item pickup (Es Teh / Kanebo)!
 const GEO_SPARKLE = new THREE.OctahedronGeometry(0.14, 0);
 const SPARKLE_POOL = Array.from({length:22}, (_, i) => {
@@ -173,9 +208,10 @@ function gambar(kini){
   const belok = S.parkir ? (S.v > 0.6 ? -0.55 : 0) : S.kecebur ? 0 : ((tahan.kanan?1:0) - (tahan.kiri?1:0));
   const bpx = belokJalan(S.m), sp = sudutJalan(S.m), pxDunia = S.x + bpx;
   const turunKecebur = S.kecebur === "banjir" ? -Math.min(.26, S.keceburT * .5) : 0;
-  pemain.position.set(pxDunia, yP + turunKecebur, -S.m);
+  const isLari = !!motorAktif().lari, lompat = isLari ? (S.wheelie || 0) : 0;            // lari: tombol STAND menjadi lompat-lompat
+  pemain.position.set(pxDunia, yP + turunKecebur + lompat*Math.abs(Math.sin(kini/210))*.55, -S.m);
   pemain.rotation.order = "YXZ";
-  pemain.rotation.x = (S.kecebur === "salju" ? -Math.min(.35, S.keceburT * .8) : Math.atan(miring(S.m))) + (S.wheelie || 0) * 0.48;
+  pemain.rotation.x = (S.kecebur === "salju" ? -Math.min(.35, S.keceburT * .8) : Math.atan(miring(S.m))) + (isLari ? 0 : (S.wheelie || 0) * 0.48);
   if (S.kecebur === "banjir"){
     pemain.rotation.z = Math.min(.48, S.keceburT * 1.1) + Math.sin(kini/90) * .08;
   } else {
@@ -188,16 +224,17 @@ function gambar(kini){
   setVisibilitasRigPOV(pemain.userData.rig, povAktif);
   const dalamBanjir = typeof BANJIR !== "undefined" && BANJIR.some(b => S.m >= b.dari && S.m <= b.sampai);
   const basah = dalamBanjir || S.rintangan.some(r => !r.bolong && Math.abs(r.m - S.m) < 1.6 && Math.abs(r.x - S.x) < r.w/2 + .2);
+  bayangPemain.scale.set(isLari ? .7 : .85, isLari ? .8 : 2.3, 1);
   bayangPemain.position.set(pxDunia, yP + .03, -S.m); bayangPemain.rotation.x = -Math.PI/2 + Math.atan(miring(S.m));
-  bayangKaki.visible = Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
-  animasi(pemain.userData.rig, {v:Math.abs(S.v), belok, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:S.m, pov:povAktif && mataPOV(pemain.userData.rig.pose)});
+  bayangKaki.visible = !isLari && Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
+  animasi(pemain.userData.rig, {v:Math.abs(S.v), belok, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:S.m, boost:S.boosting && S.jalan, pov:povAktif && mataPOV(pemain.userData.rig.pose)});
   pemain.userData.lampu.material = (tahan.rem || S.parkir) ? M.remNyala : M.rem;
 
   // Efek asap knalpot (2-tak selalu ngebul, semua motor makin ngebul saat BOOST!) & api knalpot / api ban sepeda!
   const mid = motorAktif().id, isGowes = !!motorAktif().gowes;
   const duaTak = (mid === "rxking" || mid === "vespa_2t") && S.jalan && !S.kecebur;
   const sedangGeber = typeof SUARA !== "undefined" && performance.now() < (SUARA.geberSampai || 0);
-  const ngebulBoost = !isGowes && (S.boosting || sedangGeber) && S.jalan && !S.kecebur;
+  const ngebulBoost = !isGowes && !isLari && (S.boosting || sedangGeber) && S.jalan && !S.kecebur;
   const aktifAsap = duaTak || ngebulBoost;
   for (const a of ASAP2T){
     if (!aktifAsap){ a.m.visible = false; continue; }
@@ -208,7 +245,7 @@ function gambar(kini){
     const skAsap = (0.06 + u * (S.boosting ? 0.34 : 0.22)) * (1 - u * 0.25);
     a.m.scale.setScalar(skAsap);
   }
-  const nyalaApi = S.jalan && !S.kecebur && !isGowes && (S.boosting || (typeof SUARA !== "undefined" && performance.now() < (SUARA.apiNyala || 0)));
+  const nyalaApi = S.jalan && !S.kecebur && !isGowes && !isLari && (S.boosting || (typeof SUARA !== "undefined" && performance.now() < (SUARA.apiNyala || 0)));
   API_KNALPOT.visible = nyalaApi;
   API_KNALPOT_INTI.visible = nyalaApi && S.boosting;
   if (nyalaApi){
@@ -221,6 +258,7 @@ function gambar(kini){
       API_KNALPOT_INTI.scale.set(1.1, 1.15 * pulse, 1.1);
     }
   }
+  apiKaki(kini, isLari && S.jalan && !S.jeda && !S.kecebur && S.boosting, pemain.userData.rig);
   // Efek api-api berkobar di ban belakang sepeda saat BOOST (Gowes)!
   const apiSepeda = S.jalan && !S.kecebur && isGowes && S.boosting;
   for (const f of API_BAN){
@@ -337,7 +375,7 @@ function gambar(kini){
       const targetFov = dasarFov + Math.min(5, Math.max(0, (S.v - 8) * .45)) + (S.boosting ? 8.5 : 0);
       if (Math.abs(camera.fov - targetFov) > .05){ camera.fov += (targetFov - camera.fov) * .12; camera.updateProjectionMatrix(); }
       const mata = mataPOV(pemain.userData.rig.pose);
-      const getar = S.v > 1 ? Math.sin(kini * 0.042) * (isGowes ? 0.005 : 0.0035) : 0;
+      const getar = isLari ? Math.abs(Math.sin(S.m*Math.PI*2/LANGKAH_LARI))*.045*Math.min(1, S.v/5) : S.v > 1 ? Math.sin(kini * 0.042) * (isGowes ? 0.005 : 0.0035) : 0;
       const kenaGoyang = S.kebal > 1.0 ? Math.sin(kini * 0.09) * 0.06 * Math.min(1, S.kebal - 1.0) : 0;
       pemain.updateMatrixWorld(true);
       _povPos.set(kenaGoyang, mata.y + getar, mata.z);
@@ -346,7 +384,7 @@ function gambar(kini){
       const roll = Math.max(-0.14, Math.min(0.14, pemain.rotation.z * 0.48));
       camera.up.set(-Math.sin(roll), Math.cos(roll), 0);
       const lookM = S.m + 18;
-      const whPitch = Math.min(2.6, (S.wheelie || 0) * 2.6);
+      const whPitch = isLari ? 0 : Math.min(2.6, (S.wheelie || 0) * 2.6);
       camera.lookAt(belokJalan(lookM) + S.x * 0.92 + kenaGoyang * 1.4, tinggi(lookM) + mata.y - 18.5*mata.tunduk + whPitch, -lookM);
     } else {
       camera.up.set(0, 1, 0);
@@ -363,7 +401,7 @@ function gambar(kini){
     const a = Math.sin(kini/2600)*.45 + .35;
     const dist = tegak ? 4.45 : 4.35;
     camera.position.set(pxDunia + Math.sin(a)*dist, yP + (tegak ? 1.55 : 2.0), Math.cos(a)*dist);
-    camera.lookAt(pxDunia + (tegak ? 0 : 1.05), yP + (tegak ? -0.42 : 0.96), 0);
+    camera.lookAt(pxDunia + (tegak ? 0 : 1.05), yP + (tegak ? (motorAktif().lari ? -0.6 : -0.42) : 0.96), 0);
   }
   const zBayang = Math.round(-S.m*2)/2;                        // digeser bertahap agar tepi bayangan tidak bergetar
   matahari.position.set(pxDunia - 14, yP + 22, zBayang + 12); matahari.target.position.set(pxDunia, yP, zBayang - 10);
@@ -391,7 +429,7 @@ function hud(){
   $("bJalur").style.width = pct + "%";
   if ($("routePlayer")){
     $("routePlayer").style.left = pct + "%";
-    tulisIkon($("routePlayer"), motorAktif().gowes ? "sepeda" : "motor", "");
+    tulisIkon($("routePlayer"), motorAktif().lari ? "lari" : motorAktif().gowes ? "sepeda" : "motor", "");
   }
   const namaSeg = L.segmen ? L.segmen.reduce((n, [m, nama]) => S.m >= m ? nama : n, "") : L.zona[indeksZona(S.m)];
   tulisIkon($("zonaNama"), "lokasi", namaSeg);
@@ -418,7 +456,7 @@ function gambarMinimap(){
   _lastMinimap = now;
   const cv = $("minimap"), wrap = $("minimapWrap");
   if (!cv || !wrap) return;
-  const gowes = !!motorAktif().gowes;
+  const gowes = !!(motorAktif().gowes || motorAktif().lari);          // lari juga olahraga Strava
   wrap.classList.toggle("strava", gowes);
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
   ctx.clearRect(0, 0, W, H);
@@ -711,6 +749,7 @@ function renderMotor(){
   const mp = motorAktif();
   if ($("infoMotor")) $("infoMotor").textContent = mp.nama;
   const kmj = Math.round(mp.topSpeed * 3.6);
+  if ($("cekSoundMenu")) tulisIkon($("cekSoundMenu"), mp.lari ? "lari" : "geber", mp.lari ? "Tes lari" : "Geber");
   const suaraNama = (typeof PROFIL_SUARA !== "undefined" && PROFIL_SUARA[mp.id]) ? PROFIL_SUARA[mp.id].nama : "Mesin Standar";
   if ($("ringkasMotor")){
     $("ringkasMotor").textContent = `${kmj} km/j · Handling ${mp.bar[3]}%`;
@@ -721,7 +760,7 @@ function renderMotor(){
   const label = [["Top speed", mp.bar[0], kmj + " km/j"], ["Akselerasi", mp.bar[1], mp.bar[1] + "%"], ["Pengereman", mp.bar[2], mp.bar[2] + "%"], ["Handling", mp.bar[3], mp.bar[3] + "%"]];
   box.innerHTML = `<div class="spekKet">${mp.ket}</div>` + label.map(([n, pct, val]) =>
     `<div class="spekBar"><span>${n}</span><i><b style="width:${pct}%"></b></i><em>${val}</em></div>`
-  ).join("") + `<div class="spekKaki"><span>${suaraNama}</span><button id="cekSound" type="button" class="miniAct kecil">${ikon("geber")}Geber</button></div>`;
+  ).join("") + `<div class="spekKaki"><span>${suaraNama}</span><button id="cekSound" type="button" class="miniAct kecil">${mp.lari ? ikon("lari") + "Tes lari" : ikon("geber") + "Geber"}</button></div>`;
   const btn = $("cekSound");
   if (btn) btn.onclick = () => { if (typeof SUARA !== "undefined") SUARA.geber(mp.id); };
 }
@@ -743,6 +782,10 @@ if ($("modeEndless")) $("modeEndless").onclick = () => {
 const _povPos = new THREE.Vector3(), _mata = {y:0, z:0, tunduk:0, bahu:.23};
 // Letak mata POV per kendaraan: mundur secukupnya sampai kedua kepalan masuk layar, lalu menunduk agar kepalan ada di sepertiga bawah
 function mataPOV(p){
+  if (p.lari){                                                         // lari: mata setinggi kepala, kepalan mengayun masuk layar
+    const n = pemain.userData.rig.keadaan.ninja;
+    _mata.y = 1.5 - n*.2; _mata.z = -.06 - n*.2; _mata.tunduk = .1; _mata.bahu = camera.aspect < 1 ? .16 : .2; return _mata;
+  }
   const tegak = camera.aspect < 1, th = Math.tan((tegak ? 84 : 72)*Math.PI/360), [x, y, z] = p.handR;
   const naik = tegak ? .42 : .32, dalam = (x + (tegak ? .062 : .05))/(th*camera.aspect);                 // kedalaman agar kepalan tidak terpotong samping
   const mundur = Math.max(.52, Math.min(1.04, dalam - naik*.12));

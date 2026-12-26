@@ -12,6 +12,7 @@
 // Spektrum harmonik Fourier (real=0, imag=amplitudo harmonik 1..12) untuk karakter suara alami tanpa dengung kasar
 const SPEKTRUM_MESIN = {
   matic_std:  [0, 1.0, 0.58, 0.28, 0.16, 0.08, 0.04, 0.02, 0.01],                // Bulat halus, rendah, tidak cempreng
+  matic_maxi: [0, 1.0, 0.74, 0.40, 0.25, 0.14, 0.08, 0.045, 0.02],               // Maxi scooter VVA: berisi & padat, masih sopan
   matic_race: [0, 1.0, 0.85, 0.52, 0.34, 0.22, 0.14, 0.09, 0.05, 0.03],          // Ngebas dalam mberr khas knalpot racing
   drag_brong: [0, 0.9, 1.0,  0.78, 0.56, 0.42, 0.30, 0.20, 0.14, 0.09, 0.05],    // Garang terbuka bore-up
   bebek_4t:   [0, 1.0, 0.65, 0.45, 0.28, 0.16, 0.09, 0.05, 0.02],                // Ketukan 4-tak 1 silinder tegas
@@ -25,12 +26,16 @@ const PROFIL_SUARA = {
   kalcer:    { nama:"Knalpot Skuter Kalcer",      spek:"matic_std",  transmisi:"cvt",      idleHz:31, maxHz:88,  subMul:0.5, subGain:0.45, lpIdle:220, lpCruise:540,  lpLoad:1080, peakHz:150, peakGain:4.2, noiseHz:380,  noiseVol:0.032, vol:0.18, backfire:0.0  },
   vespa_std: { nama:"Knalpot Vespa 4-Tak Halus",  spek:"matic_std",  transmisi:"cvt",      idleHz:32, maxHz:92,  subMul:0.5, subGain:0.44, lpIdle:230, lpCruise:560,  lpLoad:1120, peakHz:160, peakGain:4.5, noiseHz:400,  noiseVol:0.032, vol:0.18, backfire:0.0  },
   aerox:     { nama:"Knalpot Racing Matic Mberr", spek:"matic_race", transmisi:"cvt_vva",  idleHz:36, maxHz:116, subMul:0.5, subGain:0.58, lpIdle:310, lpCruise:800,  lpLoad:1800, peakHz:135, peakGain:7.0, noiseHz:560,  noiseVol:0.048, vol:0.22, backfire:0.42 },
+  nmax:      { nama:"Knalpot Maxi VVA Berisi",    spek:"matic_maxi", transmisi:"cvt_vva",  idleHz:35, maxHz:108, subMul:0.5, subGain:0.50, lpIdle:265, lpCruise:680,  lpLoad:1480, peakHz:148, peakGain:5.8, noiseHz:470,  noiseVol:0.040, vol:0.20, backfire:0.0  },
+  pcx:       { nama:"Knalpot Maxi eSP+ Halus",    spek:"matic_std",  transmisi:"cvt",      idleHz:29, maxHz:94,  subMul:0.5, subGain:0.54, lpIdle:205, lpCruise:500,  lpLoad:1040, peakHz:118, peakGain:5.2, noiseHz:350,  noiseVol:0.027, vol:0.19, backfire:0.0  },
   drag:      { nama:"Knalpot Racing Drag 250cc",  spek:"drag_brong", transmisi:"cvt_drag", idleHz:44, maxHz:152, subMul:0.5, subGain:0.52, lpIdle:420, lpCruise:1150, lpLoad:2350, peakHz:240, peakGain:7.5, noiseHz:880,  noiseVol:0.058, vol:0.24, backfire:0.82 },
   supra:     { nama:"Knalpot Bebek 4-Tak (4 Gigi)", spek:"bebek_4t", transmisi:"gigi",     idleHz:33, maxHz:124, subMul:0.5, subGain:0.46, lpIdle:270, lpCruise:740,  lpLoad:1560, peakHz:210, peakGain:5.4, noiseHz:520,  noiseVol:0.042, vol:0.20, backfire:0.12, gigi:[0, 6.2, 11.4, 16.5, 23] },
   rxking:    { nama:"Knalpot 2-Tak RX-King (5 Gigi)", spek:"duatak_rx", transmisi:"gigi",  idleHz:52, maxHz:215, subMul:0.5, subGain:0.24, lpIdle:520, lpCruise:1450, lpLoad:2950, peakHz:640, peakGain:6.8, noiseHz:1450, noiseVol:0.056, vol:0.21, backfire:0.35, gigi:[0, 5.8, 10.6, 15.4, 20.2, 26] },
   vespa_2t:  { nama:"Knalpot 2-Tak Vespa Klasik", spek:"duatak_vsp", transmisi:"gigi",     idleHz:40, maxHz:145, subMul:0.5, subGain:0.36, lpIdle:340, lpCruise:920,  lpLoad:1850, peakHz:390, peakGain:5.8, noiseHz:820,  noiseVol:0.045, vol:0.20, backfire:0.18, gigi:[0, 7.5, 13.8, 21] },
-  rb_canyon: { nama:"Freehub Roadbike (Adem)",    spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:500,  noiseVol:0.022, vol:0.045, backfire:0.0 },
-  rb_fixie:  { nama:"Doltrap Fixie (Senyap)",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:450,  noiseVol:0.018, vol:0.040, backfire:0.0 }
+  rb_canyon: { nama:"Freehub Roadbike (Adem)",    spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:500,  noiseVol:0.022, vol:0.045, backfire:0.0, freehub:1 },
+  rb_fixie:  { nama:"Doltrap Fixie (Senyap)",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:450,  noiseVol:0.018, vol:0.040, backfire:0.0 },
+  mtb:       { nama:"Ban Tahu & Freehub MTB",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:300,  noiseVol:0.030, vol:0.060, backfire:0.0, freehub:.72, banTahu:true },
+  lari:      { nama:"Derap Sepatu",               spek:"matic_std",  transmisi:"lari",     idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:300,  noiseVol:0.0,   vol:0.0,   backfire:0.0 }
 };
 
 function buatPinkNoise(ctx, dur = 3) {
@@ -289,18 +294,56 @@ const SUARA = {
   },
 
   // Klik mekanis freehub sepeda halus (HANYA saat coasting / mengerem, bukan saat mengayuh!)
-  klikFreehub(vol = 0.016) {
+  klikFreehub(vol = 0.016, nada = 1) {
     if (!ac || this.bisu) return;
     const t = ac.currentTime;
     try {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = "triangle";
-      o.frequency.setValueAtTime(2400 + Math.random() * 280, t);
-      o.frequency.exponentialRampToValueAtTime(1100, t + 0.014);
+      o.frequency.setValueAtTime((2400 + Math.random() * 280) * nada, t);
+      o.frequency.exponentialRampToValueAtTime(1100 * nada, t + 0.014);
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.0005, t + 0.016);
       o.connect(g).connect(ac.destination);
       o.start(t); o.stop(t + 0.018);
+    } catch (e) {}
+  },
+
+  // Satu langkah kaki: hentakan rendah + gesekan sol
+  tapak(kuat = 1, tunda = 0) {
+    if (!ac || this.bisu) return;
+    const t = ac.currentTime + tunda, acak = .9 + Math.random() * .25;
+    try {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(135 * acak, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.07);
+      g.gain.setValueAtTime(0.16 * kuat, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.085);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.09);
+      const n = ac.createBufferSource(), f = ac.createBiquadFilter(), h = ac.createGain();
+      n.buffer = this.ambilPink(); f.type = "bandpass"; f.frequency.value = 1150 * acak; f.Q.value = 0.8;
+      h.gain.setValueAtTime(0.13 * kuat, t); h.gain.exponentialRampToValueAtTime(0.0008, t + 0.05);
+      n.connect(f).connect(h).connect(ac.destination); n.start(t, Math.random() * 2, 0.06);
+    } catch (e) {}
+  },
+  // Kobaran api di kaki saat lari ninja (dibuat sekali, volumenya mengikuti BOOST)
+  kobar(nyala) {
+    if (!ac || (!this.apiRig && !nyala)) return;
+    if (!this.apiRig) {
+      const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      n.buffer = this.ambilPink(); n.loop = true; f.type = "bandpass"; f.frequency.value = 420; f.Q.value = 0.5; g.gain.value = 0.0001;
+      n.connect(f).connect(g).connect(ac.destination); n.start(); this.apiRig = { f, g };
+    }
+    const t = ac.currentTime;
+    this.apiRig.g.gain.setTargetAtTime(nyala ? 0.2 + Math.random() * 0.09 : 0.0001, t, nyala ? 0.05 : 0.09);
+    this.apiRig.f.frequency.setTargetAtTime(nyala ? 380 + Math.random() * 260 : 300, t, 0.05);
+  },
+  peluit() {
+    if (!this.aktif() || !ac) return;
+    const t = ac.currentTime;
+    try {
+      const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+      o.type = "square"; o.frequency.value = 2350; lfo.frequency.value = 32; lg.gain.value = 170; lfo.connect(lg).connect(o.frequency);
+      g.gain.setValueAtTime(0.0008, t); g.gain.linearRampToValueAtTime(0.05, t + 0.02); g.gain.setValueAtTime(0.05, t + 0.34); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.44);
+      o.connect(g).connect(ac.destination); o.start(t); lfo.start(t); o.stop(t + 0.46); lfo.stop(t + 0.46);
     } catch (e) {}
   },
 
@@ -310,6 +353,7 @@ const SUARA = {
     if (!this.aktif() || !ac) return;
     const p = PROFIL_SUARA[this.motorId] || PROFIL_SUARA.vario;
     if (p.transmisi === "sepeda") { this.belSepeda(); return; }
+    if (p.transmisi === "lari") { for (let i = 0; i < 6; i++) this.tapak(0.8 + i * 0.05, i * (0.17 - i * 0.012)); return; }
     const nowMs = performance.now();
     this.geberSampai = nowMs + 720;
     this.geberPuncak = nowMs + 240;
@@ -352,6 +396,8 @@ const SUARA = {
     if (!this.rig || !ac) return;
     const t = ac.currentTime, r = this.rig, nowMs = performance.now();
     const p = PROFIL_SUARA[this.motorId] || PROFIL_SUARA.vario;
+    const kobaran = p.transmisi === "lari" && jalan && !this.bisu && typeof S !== "undefined" && S && S.boosting;
+    this.kobar(kobaran);
     if (!jalan || this.bisu) {
       r.master.gain.setTargetAtTime(0.0001, t, 0.08);
       r.noiseGain.gain.setTargetAtTime(0.0001, t, 0.08);
@@ -361,23 +407,33 @@ const SUARA = {
       return;
     }
 
+    // Mode lari: mesin diam, tiap setengah putaran kaki terdengar satu langkah
+    if (p.transmisi === "lari") {
+      r.master.gain.setTargetAtTime(0.0001, t, 0.05);
+      const langkah = typeof S !== "undefined" && S ? Math.floor(S.m / 1.65) : 0;
+      if (langkah !== this.langkahLalu && v > 0.8 && !(wheelie > 0.95)) this.tapak(kobaran ? 0.75 : 1);
+      this.langkahLalu = langkah; this.vLalu = v;
+      return;
+    }
+
     // Mode Sepeda Gowes: Hening & nyaman saat mengayuh, klik freehub halus HANYA saat ngerem/coasting!
     if (p.transmisi === "sepeda") {
       const sp = Math.min(1, Math.max(0, v / 16));
-      r.master.gain.setTargetAtTime(v > 1.2 ? 0.015 : 0.0001, t, 0.08);
-      r.osc1.frequency.setTargetAtTime(28, t, 0.1);
+      const tahu = p.banTahu;                                  // kembangan ban MTB berdengung mengikuti laju
+      r.master.gain.setTargetAtTime(v > 1.2 ? (tahu ? 0.018 + sp * 0.03 : 0.015) : 0.0001, t, 0.08);
+      r.osc1.frequency.setTargetAtTime(tahu ? 24 + v * 7.5 : 28, t, 0.1);
       r.subGain.gain.setTargetAtTime(0.0001, t, 0.06);
       r.g2.gain.setTargetAtTime(0.0001, t, 0.06);
-      r.filtLP.frequency.setTargetAtTime(160, t, 0.1);
+      r.filtLP.frequency.setTargetAtTime(tahu ? 340 : 160, t, 0.1);
       // Desir ban & angin super pelan (tidak bikin pusing)
-      r.noiseFilt.frequency.setTargetAtTime(320 + sp * 460, t, 0.08);
-      r.noiseGain.gain.setTargetAtTime(v > 1.2 ? (0.008 + sp * 0.014) : 0.0001, t, 0.08);
+      r.noiseFilt.frequency.setTargetAtTime(tahu ? 210 + sp * 300 : 320 + sp * 460, t, 0.08);
+      r.noiseGain.gain.setTargetAtTime(v > 1.2 ? (0.008 + sp * 0.014) * (tahu ? 1.6 : 1) : 0.0001, t, 0.08);
       // Freehub jangkrik halus hanya saat mengerem/coasting (bukan Fixie doltrap!)
-      if (this.motorId === "rb_canyon" && rem && v > 2.5) {
-        const jedaMs = Math.max(48, 130 - v * 4.5);
+      if (p.freehub && rem && v > 2.5) {
+        const jedaMs = Math.max(48, 130 - v * 4.5) / p.freehub;
         if (nowMs - this.waktuKlikHub > jedaMs) {
           this.waktuKlikHub = nowMs;
-          this.klikFreehub(0.014 + sp * 0.01);
+          this.klikFreehub(0.014 + sp * 0.01, p.freehub);
         }
       }
       this.vLalu = v;

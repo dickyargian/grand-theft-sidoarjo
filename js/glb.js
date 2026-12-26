@@ -160,7 +160,10 @@
     { id:"vespa_std", file:"sketchfab/vespa_primavera_sprint.glb?v=2",          panjang:1.88, putarY:180, luruskan:{ sudut:-9, y:1.03, z:-.27, dari:.94, sampai:.985, depan:-.08 } },
     { id:"vespa_2t",  file:"sketchfab/vespa_150_2t.glb",                    panjang:1.82, putarY:180 },
     { id:"rb_canyon", file:"sketchfab/roadbike_canyon_aeroad.glb",          panjang:1.74, putarY:0 },
-    { id:"rb_fixie",  file:"sketchfab/roadbike_fixie_peacemaker.glb",       panjang:1.72, putarY:180 }
+    { id:"rb_fixie",  file:"sketchfab/roadbike_fixie_peacemaker.glb",       panjang:1.72, putarY:180 },
+    { id:"pcx",       file:"sketchfab/honda_pcx_160.glb",                   panjang:1.94, putarY:90 },
+    { id:"nmax",      file:"sketchfab/yamaha_nmax_155.glb",                 panjang:1.96, putarY:0 },
+    { id:"mtb",       file:"sketchfab/mtb_mongoose_tyax.glb",               panjang:1.84, putarY:-90 }
   ];
 
   // Model yang diparkir dengan stang berbelok: putar balik bagian di atas leher kemudi pada sumbu kemudinya (miring 27 derajat)

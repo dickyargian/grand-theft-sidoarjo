@@ -117,9 +117,9 @@ function putarTangan(mesh, x, belakang){
   mesh.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
 }
 // Tangan bebas (melambai, pinggang, kecebur): pergelangan tepat di ujung lengan bawah
-function tanganBebas(lengan){
+function tanganBebas(lengan, sumbu){
   _d.subVectors(lengan.S, lengan.U); _p.set(1, 0, 0); if (Math.abs(_d.x) > Math.abs(_d.y) + Math.abs(_d.z)) _p.set(0, 1, 0);
-  putarTangan(lengan.tangan, _p, _d);
+  putarTangan(lengan.tangan, sumbu || _p, _d);
   lengan.tangan.position.copy(lengan.U).addScaledVector(_y, -PERGELANGAN[0]).addScaledVector(_z, -PERGELANGAN[1]);
 }
 function kepala(T){
@@ -249,24 +249,31 @@ function buatPemain(i, motorId="kalcer", kustom={}){
     tas:gaya(d.tas,.8), uv:gaya(0x36383d,.75), manik:gaya(0xc2593f,.5), gantungan:gaya(0xd1a33a,.4,.5), kanvas:gaya(0x5e5346,.92), sadel:gaya(d.sadel,.65),
     aksenMat:gaya(d.aksen,.35,.5), helmTopi:null, cewek:d.cewek };
   const akar = new THREE.Group();
-  const roda = [];
+  const roda = [], lari = motorId === "lari";
+  if (lari && kustom.catWarna != null) T.sepatu = gaya(kustom.catWarna,.7);              // tanpa kendaraan: warna cat jadi warna sepatu
   const glbMotor = motorId && motorId !== "kalcer" && window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[motorId];
 
   if (glbMotor){
     const m = glbMotor.clone(true);
     let lampuGlb = null;
     const catCol = kustom.catWarna != null ? new THREE.Color(kustom.catWarna) : null;
+    let punyaCat = false;                          // model yang bodinya ditandai "cat_": hanya bagian itu yang ganti warna
+    m.traverse(o => { if (o.isMesh && o.material && /^cat_/.test(o.material.name)) punyaCat = true; });
     m.traverse(o => {
       if (!o.isMesh || !o.material) return;
       const mn = (o.material.name || "").toLowerCase();
       if (mn.includes("taillight")) lampuGlb = o;
-      if (catCol && !mn.includes("tire") && !mn.includes("ban") && !mn.includes("wheel") && !mn.includes("glass") && !mn.includes("light") && !mn.includes("chrome") && !mn.includes("seat") && !mn.includes("jok") && o.material.color){
+      if (punyaCat){
+        if (catCol && mn.startsWith("cat_")){ o.material = o.material.clone(); o.material.color.copy(catCol).convertSRGBToLinear(); }
+      } else if (catCol && !mn.includes("tire") && !mn.includes("ban") && !mn.includes("wheel") && !mn.includes("glass") && !mn.includes("light") && !mn.includes("chrome") && !mn.includes("seat") && !mn.includes("jok") && o.material.color){
         const lum = o.material.color.r*.3 + o.material.color.g*.59 + o.material.color.b*.11;
         if (lum > 0.14){ o.material = o.material.clone(); o.material.color.lerp(catCol, 0.72); }
       }
     });
     akar.add(m);
     akar.userData.lampu = lampuGlb || { material: M.rem };
+  } else if (lari){
+    akar.userData.lampu = { material: M.rem };
   } else {
     RODA_LEPAS = true;
     const m = gabung(motor(kustom.catWarna != null ? kustom.catWarna : d.rangka, null, d.nomor));
@@ -286,7 +293,7 @@ function buatPemain(i, motorId="kalcer", kustom={}){
   const leher = ruas(orang, T.kulit, .05, .046);
   const muka = kepala(T); orang.add(muka); muka.scale.setScalar(1.17);              // proporsi stylized: kepala dan helm lebih besar
   const buntut = d.cewek ? buntutRambut(T) : null; if (buntut){ muka.add(buntut); buntut.position.set(0,-.05,.11); }
-  const pose = POSE_MOTOR[glbMotor ? motorId : "kalcer"] || POSE_MOTOR.kalcer;
+  const pose = POSE_MOTOR[glbMotor || lari ? motorId : "kalcer"] || POSE_MOTOR.kalcer;
   const sisi = [-1,1].map(s => {
     const kaki = { paha:ruas(orang, T.celana, .092, .078), ujungCelana:ruas(orang, T.celana, .083, .08),
       saku:kotak(orang, T.celana, 0,0,0, .05,.1,.09), lutut:bola(orang, T.kulit, 0,0,0, .057),
@@ -295,12 +302,12 @@ function buatPemain(i, motorId="kalcer", kustom={}){
     orang.add(kaki.sepatu);
     const uv = !d.cewek && s < 0;
     const lengan = { atas:ruas(orang, T.jaket, .066, .052), manset:ruas(orang, T.jaketGelap, .056, .055), siku:bola(orang, uv ? T.uv : T.kulitLengan, 0,0,0, .041),
-      bawah:ruas(orang, uv ? T.uv : T.kulitLengan, .043, .028), tangan:tanganGenggam(T, s, pose.grip.r, pose.gowes),
+      bawah:ruas(orang, uv ? T.uv : T.kulitLengan, .043, .028), tangan:tanganGenggam(T, s, pose.grip.r, pose.tanduk),
       jam:s < 0 ? ruas(orang, M.hitam, .036, .035) : ruas(orang, T.manik, .033, .033), L:new THREE.Vector3(), S:new THREE.Vector3(), U:new THREE.Vector3() };
     orang.add(lengan.tangan);
     return {s, kaki, lengan};
   });
-  akar.userData.rig = { roda, pinggul, torso, leher, muka, buntut, sisi, orang, pose, keadaan:{condong:pose.leanIdle, kakiTurun:1, toleh:0, ayun:0, putar:0} };
+  akar.userData.rig = { roda, pinggul, torso, leher, muka, buntut, sisi, orang, pose, keadaan:{condong:pose.leanIdle, kakiTurun:1, toleh:0, ayun:0, putar:0, gerak:0, ninja:0} };
   beriOutline(torso, 1.045); beriOutline(muka, 1.045);
   animasi(akar.userData.rig, {v:0, belok:0, kena:0, basah:false, miring:0, t:0, jarak:0});
   return akar;
@@ -317,11 +324,16 @@ const POSE_MOTOR = {
   vespa_std: { seatY:0.875, seatZ:0.15, grip:{a:[0.205, 1.010, -0.285], b:[0.290, 1.013, -0.272], r:0.018}, foot:[0.16,  0.40, -0.15], footIdle:[-0.35, 0.12,  0.02], leanIdle:0.08, leanRide:0.18 },
   vespa_2t:  { seatY:0.825, seatZ:0.26, grip:{a:[0.310, 0.952, -0.353], b:[0.465, 0.940, -0.323], r:0.034}, foot:[0.18,  0.32, -0.10], footIdle:[-0.35, 0.12,  0.04], leanIdle:0.24, leanRide:0.36 },
   rb_canyon: { seatY:1.095, seatZ:0.26, grip:{a:[0.214, 0.918, -0.455], b:[0.219, 0.945, -0.545], r:0.02}, foot:[0.14,  0.39,  0.08], footIdle:[-0.30, 0.12,  0.08], leanIdle:0.65, leanRide:0.88, gowes:true, crank:[0.14, 0.39, 0.08, 0.165] },
-  rb_fixie:  { seatY:1.085, seatZ:0.24, grip:{a:[0.180, 0.942, -0.440], b:[0.180, 0.957, -0.535], r:0.017}, foot:[0.15,  0.36,  0.07], footIdle:[-0.30, 0.12,  0.07], leanIdle:0.56, leanRide:0.78, gowes:true, crank:[0.15, 0.36, 0.07, 0.165] }
+  rb_fixie:  { seatY:1.085, seatZ:0.24, grip:{a:[0.180, 0.942, -0.440], b:[0.180, 0.957, -0.535], r:0.017}, foot:[0.15,  0.36,  0.07], footIdle:[-0.30, 0.12,  0.07], leanIdle:0.56, leanRide:0.78, gowes:true, crank:[0.15, 0.36, 0.07, 0.165] },
+  pcx:       { seatY:0.830, seatZ:0.20, grip:{a:[0.218, 1.021, -0.206], b:[0.303, 1.003, -0.178], r:0.017}, foot:[0.17,  0.35, -0.20], footIdle:[-0.36, 0.12,  0.04], leanIdle:0.08, leanRide:0.18 },
+  nmax:      { seatY:0.770, seatZ:0.24, grip:{a:[0.285, 1.010, -0.095], b:[0.370, 1.002, -0.037], r:0.012}, foot:[0.17,  0.35, -0.18], footIdle:[-0.36, 0.12,  0.06], leanIdle:0.06, leanRide:0.15 },
+  mtb:       { seatY:1.055, seatZ:0.29, grip:{a:[0.225, 1.062, -0.331], b:[0.312, 1.062, -0.318], r:0.015}, foot:[0.15,  0.40,  0.12], footIdle:[-0.32, 0.12,  0.10], leanIdle:0.40, leanRide:0.54, gowes:true, stangRata:true, crank:[0.15, 0.40, 0.12, 0.165] },
+  lari:      { seatY:0.890, seatZ:0.00, grip:{a:[0.160, 1.120, -0.420], b:[0.240, 1.120, -0.420], r:0.012}, foot:[0.11,  0.09,  0.00], footIdle:[-0.11, 0.09,  0.00], leanIdle:0.00, leanRide:0.16, lari:true }
 };
 // grip = ujung dalam (a) & luar (b) karet stang kanan, r = tebalnya; stang kiri cerminannya. Tangan menggenggam di tengahnya.
 Object.values(POSE_MOTOR).forEach(p => {
   const t = p.grip.a.map((v, i) => (v + p.grip.b[i])/2);
+  p.tanduk = !!p.gowes && !p.stangRata;            // roadbike & fixie menggenggam tanduk; MTB menggenggam stang rata seperti motor
   p.handR = t; p.handL = [-t[0], t[1], t[2]];
 });
 
@@ -331,7 +343,7 @@ function animasi(r, a){
   const k = r.keadaan, p = r.pose || POSE_MOTOR.kalcer, halusK = a.t ? .14 : 1;
   if (a.foto){
     // Pose foto finish: karakter turun berdiri santai bersampingan dengan kendaraan, menghadap kamera!
-    r.orang.position.set(0.84, 0, 0.14);
+    r.orang.position.set(p.lari ? .3 : .84, 0, 0.14);
     r.orang.rotation.set(0, Math.PI * 0.90, 0);
     const sway = Math.sin(a.t * 2.4) * 0.025;
     const hy = 0.89, hz = 0;
@@ -370,6 +382,7 @@ function animasi(r, a){
     }
     return;
   }
+  if (p.lari) return animasiLari(r, a);
   r.orang.position.set(0, 0, 0);
   r.orang.rotation.set(0, 0, 0);
   const diam = a.v < 1 ? 1 : 0;                                  // Idle: satu kaki menapak aspal
@@ -428,9 +441,9 @@ function animasi(r, a){
     } else {
       // Tangan menempel di grip; pergelangan mengikuti arah lengan, lalu siku dihitung dari pergelangan
       const hg = s < 0 ? p.handL : p.handR, ga = p.grip.a, gb = p.grip.b;
-      if (p.gowes) _a.set(1, -s*.42, s*.12); else _a.set(gb[0] - ga[0], s*(gb[1] - ga[1]), s*(gb[2] - ga[2]));
-      _b.set(hg[0], hg[1], hg[2]); if (p.gowes) _b.x += s*.014;
-      _p.subVectors(lengan.L, _b); _p.y *= .4; if (p.gowes) _p.x *= .3;
+      if (p.tanduk) _a.set(1, -s*.42, s*.12); else _a.set(gb[0] - ga[0], s*(gb[1] - ga[1]), s*(gb[2] - ga[2]));
+      _b.set(hg[0], hg[1], hg[2]); if (p.tanduk) _b.x += s*.014;
+      _p.subVectors(lengan.L, _b); _p.y *= .4; if (p.tanduk) _p.x *= .3;
       lengan.tangan.position.copy(_b); putarTangan(lengan.tangan, _a, _p);
       lengan.U.copy(_b).addScaledVector(_y, PERGELANGAN[0]).addScaledVector(_z, PERGELANGAN[1]);
     }
@@ -443,5 +456,60 @@ function animasi(r, a){
   }
   k.putar = -a.jarak / .29;
   r.roda.forEach(o => o.rotation.x = k.putar % (Math.PI*2));
+}
+// ---------- lari kaki: lari biasa (tangan mengayun), dan lari ninja saat BOOST (badan condong, tangan lurus ke belakang) ----------
+const LANGKAH_LARI = 3.3;                                        // meter per putaran dua langkah
+const _tuju = new THREE.Vector3();
+function animasiLari(r, a){
+  const k = r.keadaan, kecebur = a.kecebur, halus = a.t ? .16 : 1, lompat = a.wheelie || 0;
+  r.orang.position.set(0, 0, 0); r.orang.rotation.set(0, 0, 0);
+  k.gerak += (Math.min(1, a.v/4) - k.gerak) * halus;
+  k.ninja += ((a.boost && !kecebur ? 1 : 0) - k.ninja) * halus;
+  k.toleh += ((kecebur ? Math.sin(a.t*16)*.72 : -a.belok*.35) - k.toleh) * halus;
+  const g = kecebur ? 1 : k.gerak, n = k.ninja, putar = kecebur ? a.t*15 : a.jarak * Math.PI*2/LANGKAH_LARI;
+  const goyang = a.kena > 0 ? Math.sin(a.t*34) * Math.min(1, a.kena) * .16 : 0;
+  const condong = (kecebur ? -.15 : g*.16 + n*.64 + Math.max(0, a.miring)*1.1 + (a.basah ? .1 : 0));
+  const hy = .89 - g*.035 - n*.1 + g*(1 - n*.6)*.04*Math.cos(putar*2) + (1 - g)*Math.sin(a.t*2.4)*.004, hz = n*.1;
+  r.pinggul.position.set(0, hy, hz); r.pinggul.rotation.y = g*.14*Math.sin(putar);
+  r.torso.position.set(0, hy + .02, hz);
+  r.torso.rotation.set(-condong + goyang*.6, k.toleh*.25 - g*(1 - n*.8)*.17*Math.sin(putar), goyang - a.belok*.07 + (kecebur ? Math.sin(a.t*18)*.16 : 0));
+  r.torso.updateMatrix();
+  tengkuk.set(0, .515, 0).applyMatrix4(r.torso.matrix);
+  r.muka.position.set(tengkuk.x, tengkuk.y + .135*Math.cos(condong*.5), tengkuk.z - .025 - .135*Math.sin(condong*.5));
+  r.muka.rotation.set(-.04 - n*.12 - goyang*.5, k.toleh, goyang*.7);               // badan menunduk, mata tetap ke depan
+  _a.copy(tengkuk); _a.y -= .02; _b.copy(r.muka.position); _b.y -= .06; arahkan(r.leher, _a, _b);
+  if (r.buntut){
+    k.ayun += (a.belok*.55 - k.toleh*.4 - k.ayun) * .07;
+    r.buntut.rotation.set(-Math.min(.6, a.v*.05) - n*.55 + Math.sin(putar*2)*.12*g, 0, k.ayun + Math.sin(putar)*.12*g);
+  }
+  for (const {s, kaki, lengan} of r.sisi){
+    const th = putar + (s > 0 ? 0 : Math.PI), sn = Math.sin(th), angkat = Math.max(0, -Math.cos(th + .6)), blkg = (1 + sn)/2;
+    kaki.L.set(s*.095, hy - .025, hz);
+    // telapak: menapak sambil terdorong ke belakang, lalu terangkat dan diayun ke depan
+    kaki.U.set(s*(.11 - g*.035), .085 + g*(.32 + n*.08)*angkat + lompat*.2, g*(.37 + n*.12)*sn + (1 - g)*s*.03 + n*.06);
+    tekuk(kaki.L, kaki.U, .43, .43, kutubKaki.set(s*.12, .1, -1), kaki.P);
+    arahkan(kaki.paha, kaki.L, kaki.P, 0, .88); arahkan(kaki.ujungCelana, kaki.L, kaki.P, .86, .98);
+    kaki.saku.position.copy(kaki.L).lerp(kaki.P, .66); kaki.saku.position.x += s*.072; kaki.saku.quaternion.copy(kaki.paha.quaternion);
+    kaki.lutut.position.copy(kaki.P);
+    arahkan(kaki.betis, kaki.P, kaki.U); arahkan(kaki.kaus, kaki.P, kaki.U, .56, 1.02); arahkan(kaki.g1, kaki.P, kaki.U, .6, .64); arahkan(kaki.g2, kaki.P, kaki.U, .67, .7);
+    const jinjit = g*(angkat*(.35 - 1.55*blkg) - .4*Math.max(0, sn)**2), cj = Math.cos(jinjit), sj = Math.sin(jinjit);
+    kaki.sepatu.position.set(kaki.U.x, kaki.U.y - .035*cj + .03*sj, kaki.U.z - .035*sj - .03*cj); kaki.sepatu.rotation.set(jinjit, -s*.06*(1 - g), 0);
+
+    lengan.L.set(s*(r.buntut ? .165 : .188), .43, 0).applyMatrix4(r.torso.matrix);
+    if (a.pov) lengan.L.set(s*a.pov.bahu, a.pov.y - .27, a.pov.z + .04);
+    if (kecebur) lengan.U.set(s*(.38 + Math.sin(a.t*19 + s)*.09), hy + .82 + Math.cos(a.t*17 + s)*.1, hz - .05);
+    else {
+      const maju = Math.max(0, sn);                                // kaki kanan di belakang = tangan kanan di depan
+      lengan.U.set(s*.05, -.565, -.03).lerp(_tuju.set(-s*(.02 + .07*maju), -.29 + .2*maju + (a.pov ? .13*maju : 0), -.13 - (a.pov ? .32 : .27)*sn), g);
+      lengan.U.lerp(_tuju.set(s*(.2 + Math.sin(a.t*31 + s)*.012), .15 + Math.sin(a.t*37 + s*2)*.014, .54), n);
+      if (lompat > .05 && !a.pov) lengan.U.lerp(_tuju.set(s*.3, .42, -.1), Math.min(1, lompat)*(1 - n));
+      lengan.U.add(lengan.L);
+    }
+    tekuk(lengan.L, lengan.U, .305, .3, kutubTangan.set(s*.4, -.5, 1 - n*.9), lengan.S);
+    arahkan(lengan.atas, lengan.L, lengan.S, 0, .86); arahkan(lengan.manset, lengan.L, lengan.S, .8, .9);
+    lengan.siku.position.copy(lengan.S);
+    arahkan(lengan.bawah, lengan.S, lengan.U); arahkan(lengan.jam, lengan.S, lengan.U, .84, .9);
+    tanganBebas(lengan, kecebur ? null : _tuju.set(1 - g*(1 - n), -s*g*(1 - n), 0));   // berlari: kepalan tegak, jempol di atas
+  }
 }
 const PEMAIN_GAYA = [(mId, kustom) => buatPemain(0, mId, kustom), (mId, kustom) => buatPemain(1, mId, kustom)];

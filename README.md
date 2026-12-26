@@ -33,8 +33,9 @@ Pemain berangkat dari rumah di **Kahuripan, Sidoarjo** menuju deretan **coffeesh
 
 ### 2. Kendaraan Pemain, Pose IK & NPC
 - **Koleksi Kendaraan Pemain** (`js/inti.js`, `js/model.js`, `aset/model/sketchfab/`):
-  - Motor matic & sport standar/modif (Vario, Aerox 155 Standar & Sport, Supra, RX-King, Vario Drag Modif, F1Z-R 2-Tak, Vespa 2-Tak, Vespa Sprint Standar & Modif).
-  - **5 Sepeda Roadbike Gowes** (Trek Madone, Canyon Ultimate, Vintage Bike, Cannondale SuperSix, S-Works Venge) lengkap dengan **animasi mengayuh (gowes)**.
+  - **Lari Kaki**: tanpa kendaraan. Saat BOOST berubah jadi lari ninja (tangan lurus ke belakang, kaki berapi); tombol STAND menjadi LOMPAT.
+  - Motor matic & sport standar/modif (Vario, Aerox 155 Standar & Sport, NMAX 155, PCX 160, Supra, RX-King, Vario Drag Modif, F1Z-R 2-Tak, Vespa 2-Tak, Vespa Sprint Standar & Modif).
+  - **5 Sepeda Roadbike Gowes** (Trek Madone, Canyon Ultimate, Vintage Bike, Cannondale SuperSix, S-Works Venge) dan **MTB Mongoose Tyax**, lengkap dengan **animasi mengayuh (gowes)**.
   - Setiap kendaraan punya **4 bar spesifikasi** (*Top Speed*, *Akselerasi*, *Pengereman*, *Handling*) dan **kalibrasi pose IK per kendaraan** (`POSE_MOTOR` di `js/karakter.js`) agar posisi duduk jok, tangan di grip stang, dan kaki pas.
   - Kustomisasi **Garasi**: Nama tokoh, Pemuda/Pemudi, Outfit Jaket, 4 Helm Kalcer, dan 6 Warna Cat.
 - **Kendaraan NPC Indonesia**: Innova Reborn, Alphard 2025, Honda HR-V, Honda CR-V, Truk Brimob Water Cannon, Toyota Dyna, Hino 300, Angkot, dan lainnya.

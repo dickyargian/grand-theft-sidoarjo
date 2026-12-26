@@ -12,6 +12,8 @@ const GAMBAR_IKON = {
   // kendaraan
   motor:`.....ww.......|....wwwk......|.....tt...k...|....tttttkk...|.NNNttrrrrr...|.rrrbbrrrr.r..|.GGGrggrr.GGG.|GkwkGggg.GkwkG|GwgwGgg..GwgwG|GkwkG....GkwkG|.GGG......GGG.`,
   sepeda:`.....ww.......|....wwwk......|.....oo...k...|....ooooo.k...|...NN.o.rrr...|....r.b..rr...|.GGGrrbrr.GGG.|G...Gr.r.G.r.G|G.r.Grgr.G.r.G|G...G....G...G|.GGG......GGG.`,
+  lari:`........www...|.......wwwwk..|........pp....|pwtttttttt....|......ttttt...|.....ttt.pp...|.....bbb......|o..bbb.bbb....|yob.......bb..|oyyr......bb..|.oo.......rrr.`,
+  lompat:`.p...ww...p...|..p.wwww.p....|...t.pp.t.....|...tttttt.....|....tttt......|....tttt......|....bbbb......|...bb..bb.....|...b....b.....|...rr...rr....|..............|..gg.gg.gg....`,
   // HUD & kontrol
   suara:`.....w........|....ww...c....|...www....c...|wwwwww..c..c..|wwwwww...c.c..|ggwwww...c.c..|ggggww..c..c..|...ggg....c...|....gg...c....|.....g........`,
   bisu:`.....w........|....ww........|...www.r...r..|wwwwww..r.r...|wwwwww...r....|ggwwww..r.r...|ggggww.r...r..|...ggg........|....gg........|.....g........`,

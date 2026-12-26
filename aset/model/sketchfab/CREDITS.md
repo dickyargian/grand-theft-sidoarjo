@@ -20,6 +20,9 @@ Semua model 3D di folder ini diunduh gratis & legal dari **Sketchfab** (Creative
 - `vespa_150_2t.glb` — **Vespa 150** by kray3d (`https://sketchfab.com/3d-models/none-a324799f5b0e40499c5b846a2b1e4c05`)
 - `roadbike_canyon_aeroad.glb` — **Canyon Aeroad | Road Bike** by hipoojan (`https://sketchfab.com/3d-models/none-bf3133aacf9043b287525aa9d47cbacc`)
 - `roadbike_fixie_peacemaker.glb` — **Bicycle Fixie Inc Peacemaker** by mmaarriioo (`https://sketchfab.com/3d-models/none-fe0a6cc81b5f435397456870696ede8d`)
+- `honda_pcx_160.glb` — **Honda PCX** by DevanirGrau (CC BY 4.0, `https://sketchfab.com/3d-models/honda-pcx-cb4b2c153e204b88bd3848af1157eb47`)
+- `yamaha_nmax_155.glb` — **Nmax Motorbike** by muhecsad (**CC BY-NC-SA 4.0**: non-komersial, versi modifikasi ini dibagikan dengan lisensi yang sama, `https://sketchfab.com/3d-models/nmax-motorbike-b4754cbe95fb4c39be1524300e93833b`)
+- `mtb_mongoose_tyax.glb` — **MTB Mongoose Tyax** by Saushkin (CC BY 4.0, `https://sketchfab.com/3d-models/mtb-mongoose-tyax-d5c7ab157aa84eb08e2deaee6165e764`)
 - `toyota_alphard_2025.glb` — **Toyota Alphard (2025)** by geyges (`https://sketchfab.com/3d-models/toyota-alphard-2025-22ff91c22fd84ef68384a8fa388b88d6`)
 - `truk_brimob_wc.glb` — **Daeji Car GWC 6500 (Police Water Cannon Truck)** by drcrazzie (`https://sketchfab.com/3d-models/daeji-car-gwc-6500-police-water-cannon-truck-daf6506302c94445a98c7ab6aed9861b`)
 - `honda_hrv_2022.glb` — **2022 Honda HR-V e:Hev** by tonielpro520 (`https://sketchfab.com/3d-models/2022-honda-hr-v-ehev-e9128a46adc34e5e995ab7e8ad36339c`)
@@ -30,3 +33,5 @@ Semua model 3D di folder ini diunduh gratis & legal dari **Sketchfab** (Creative
 - `fortuner_ugal.glb` — "Toyota Fortuner Gen 3 Offroad Mod" by Knitro Builds (Sketchfab, CC-BY) — https://sketchfab.com/3d-models/toyota-fortuner-gen-3-offroad-mod-knitro-builds-3ccacfd8826a497b9f080a6a7caf150c
 
 Catatan modifikasi: `toyota_alphard_2025`, `fortuner_ugal`, `pajero_ugal`, `honda_vario_led_old_250cc_dragspec`, `yamaha_aerox_155`, dan `vespa_primavera_sprint` disederhanakan (jumlah segitiga dan data yang tidak terpakai dikurangi) supaya ringan di HP.
+
+`honda_pcx_160`, `yamaha_nmax_155`, dan `mtb_mongoose_tyax` juga disederhanakan dan materialnya digabung (`alat/siapkan.py`, `alat/ringan.mjs`, `alat/gambar.py`). PCX: plat nomor diganti. NMAX: dibalik kiri-kanan, standar dilepas, kemiringan diluruskan. MTB: dilebarkan ke samping, tekstur dikecilkan.
