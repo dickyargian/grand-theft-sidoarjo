@@ -64,6 +64,8 @@ const SUARA = {
   motorId: "vario",
   rig: null,
   dieselRig: null,
+  klaksonUgalBuf: null,
+  klaksonUgalMuat: false,
   pinkBuf: null,
   waveCache: {},
   gigiAktif: 1,
@@ -148,7 +150,18 @@ const SUARA = {
       osc1.start(); osc2.start(); oscSub.start(); noiseSrc.start();
       this.rig = { osc1, osc2, oscSub, g2, subGain, filtPeak, filtLP, noiseFilt, noiseGain, master };
       this.siapkanDiesel();
+      this.muatKlaksonUgal();
     } catch (e) {}
+  },
+
+  muatKlaksonUgal() {
+    if (this.klaksonUgalBuf || this.klaksonUgalMuat || !ac) return;
+    this.klaksonUgalMuat = true;
+    fetch("aset/suara/klakson_ugal.mp3")
+      .then(r => r.ok ? r.arrayBuffer() : null)
+      .then(ab => ab ? ac.decodeAudioData(ab) : null)
+      .then(buf => { if (buf) this.klaksonUgalBuf = buf; })
+      .catch(() => {});
   },
 
   // Rig terpisah untuk suara Turbo-Diesel Pajero/Fortuner Ugal (hanya berbunyi saat mendekat/menyalip - Doppler pass-by!)
@@ -430,9 +443,20 @@ const SUARA = {
     });
   },
   totWuk() {
-    if (!this.aktif()) return;
-    [[640,0,.11],[640,140,.11],[480,300,.14],[740,460,.16]].forEach(([f, ms, d]) => {
-      setTimeout(() => { try { bunyi(f, d, "triangle", 0.08); } catch (e) {} }, ms);
+    if (!this.aktif() || !ac) return;
+    if (!this.klaksonUgalBuf) this.muatKlaksonUgal();
+    if (this.klaksonUgalBuf) {
+      try {
+        const src = ac.createBufferSource(), g = ac.createGain();
+        src.buffer = this.klaksonUgalBuf;
+        g.gain.value = 0.52; // Lantang & jernih rekaman sirine patwal tot-tot-wuk-wuk asli!
+        src.connect(g).connect(ac.destination);
+        src.start();
+        return;
+      } catch (e) {}
+    }
+    [[680,0,.13],[680,150,.13],[500,320,.16],[780,490,.18]].forEach(([f, ms, d]) => {
+      setTimeout(() => { try { bunyi(f, d, "sawtooth", 0.16); } catch (e) {} }, ms);
     });
   },
   mogok(jenis) {

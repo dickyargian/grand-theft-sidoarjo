@@ -75,21 +75,37 @@
   .utama { width:100%; background:var(--aksen); border-color:var(--aksen); color:#fff; font-size:17px; padding:12px 16px; border-radius:13px; margin-top:4px; box-shadow:0 8px 20px rgba(232,85,45,.32); }
   .utama:hover:not(:disabled) { background:#d84922; }
   .sembunyi { display:none !important; }
-  .tombol { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); width:78px; height:64px; font-size:16px; border:0; color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.4); }
-  #rem { left:14px; background:rgba(220,60,50,.9); }
-  #bst { left:100px; width:74px; background:linear-gradient(135deg,#0ea5e9,#2563eb); font-size:13px; }
-  #tin { right:14px; background:rgba(235,160,20,.95); }
-  #whl { right:100px; width:72px; background:rgba(232,85,45,.92); font-size:12.5px; }
-  #gbr { right:180px; width:68px; background:rgba(168,42,42,.92); font-size:12.5px; }
-  #minimapWrap { position:relative; width:196px; padding:12px 7px 14px; border-radius:22px; background:linear-gradient(160deg,#252830,#101216); border:2px solid #3c404a; box-shadow:0 10px 24px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08); pointer-events:none; margin-top:8px; }
+  /* Dock tombol aksi HP 4 kolom rapi (tidak pernah bertumpuk; REM cukup tekan tengah layar!) */
+  #aksiHP { position:fixed; left:10px; right:10px; bottom:calc(12px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,1fr); gap:8px; z-index:8; pointer-events:none; }
+  #aksiHP button { pointer-events:auto; height:52px; padding:0 4px; font-size:12px; font-weight:800; border:0; border-radius:13px; color:#fff; box-shadow:0 6px 16px rgba(0,0,0,.38); backdrop-filter:blur(4px); }
+  #bst { background:linear-gradient(135deg,rgba(14,165,233,.92),rgba(37,99,235,.92)); }
+  #gbr { background:rgba(176,42,42,.9); }
+  #whl { background:rgba(232,85,45,.9); }
+  #tin { background:rgba(235,160,20,.92); color:#1a1714 !important; }
+  #minimapWrap { position:relative; width:196px; padding:12px 7px 14px; border-radius:22px; background:linear-gradient(160deg,rgba(37,40,48,.76),rgba(16,18,22,.78)); border:2px solid rgba(255,255,255,.22); box-shadow:0 8px 20px rgba(0,0,0,.38); pointer-events:none; margin-top:8px; opacity:.80; }
   #minimapWrap::before { content:""; position:absolute; top:5px; left:50%; transform:translateX(-50%); width:42px; height:4px; border-radius:4px; background:#090a0d; box-shadow:0 0 0 1px rgba(255,255,255,.1); }
   #minimapWrap::after { content:""; position:absolute; bottom:5px; left:50%; transform:translateX(-50%); width:48px; height:3.5px; border-radius:4px; background:rgba(255,255,255,.38); }
-  #minimapWrap.strava { width:204px; padding:12px 10px 20px; border-radius:20px 20px 26px 26px; background:linear-gradient(175deg,#2b2e35,#16181d); border:2.5px solid #3d414a; box-shadow:0 10px 26px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.16); color:#222; text-shadow:none; }
-  #minimapWrap.strava::before { content:"GARMIN · SDA"; top:2.5px; width:auto; height:auto; background:none; box-shadow:none; font-size:7px; font-weight:900; letter-spacing:1.4px; color:rgba(255,255,255,.52); }
+  #minimapWrap.strava { width:204px; padding:12px 10px 20px; border-radius:20px 20px 26px 26px; background:linear-gradient(175deg,rgba(43,46,53,.8),rgba(22,24,29,.82)); border:2.5px solid rgba(255,255,255,.24); box-shadow:0 8px 22px rgba(0,0,0,.42); color:#222; text-shadow:none; opacity:.82; }
+  #minimapWrap.strava::before { content:"GARMIN · SDA"; top:2.5px; width:auto; height:auto; background:none; box-shadow:none; font-size:7px; font-weight:900; letter-spacing:1.4px; color:rgba(255,255,255,.62); }
   #minimapWrap.strava::after { bottom:5px; width:26px; height:8px; border-radius:4px; background:#fc4c02; box-shadow:-38px 0 0 #3a3e47, 38px 0 0 #3a3e47; }
   #minimap { display:block; width:100%; height:186px; border-radius:10px; }
   #minimapWrap.strava #minimap { height:200px; border-radius:8px; border:1.5px solid #0e1013; }
-  @media (max-aspect-ratio:1/1) { #minimapWrap { width:154px; padding:10px 6px 12px; } #minimap { height:146px; } #minimapWrap.strava { width:160px; padding:9px 8px 16px; } #minimapWrap.strava #minimap { height:156px; } #tengah { width:min(260px,58vw); top:6px; } }
+  /* Tata ulang HUD HP portrait: Baris 1 (kiri bar + kanan timer/pause), Baris 2 (Route Tracker penuh tanpa tabrakan), Baris 3 (Mini-map tembus pandang mungil) */
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    #kiriAtas { left:10px; top:8px; }
+    .meter span { width:40px; font-size:10.5px; }
+    .meter i { width:64px; height:7px; }
+    #kananAtas { right:60px; top:6px; }
+    #detik { font-size:20px; }
+    #pauseBtn { right:10px; top:8px; width:42px; height:42px; }
+    #tengah { top:74px; width:min(94vw, 380px); }
+    #zona { font-size:10.5px; padding:2px 8px; margin-top:3px; }
+    #spionUgal { top:130px; font-size:11px; padding:5px 11px; }
+    #minimapWrap { position:fixed; left:10px; top:134px; width:116px; padding:8px 5px 10px; border-radius:16px; margin-top:0; opacity:.66; }
+    #minimap { height:112px; border-radius:7px; }
+    #minimapWrap.strava { width:122px; padding:9px 6px 14px; border-radius:16px 16px 20px 20px; opacity:.70; }
+    #minimapWrap.strava #minimap { height:120px; }
+  }
   #hud { position:fixed; inset:0; pointer-events:none; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.8); font-weight:700; font-size:12px; }
   #kiriAtas { position:absolute; left:12px; top:10px; }
   .meter { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
@@ -161,11 +177,12 @@
   <div id="pesan"></div>
 </div>
 
-<button id="rem" class="tombol sembunyi">REM</button>
-<button id="bst" class="tombol sembunyi">BOOST</button>
-<button id="gbr" class="tombol sembunyi">GEBER</button>
-<button id="whl" class="tombol sembunyi">WHEELIE</button>
-<button id="tin" class="tombol sembunyi">TIN!</button>
+<div id="aksiHP" class="sembunyi">
+  <button id="bst">⚡ BOOST</button>
+  <button id="gbr">🔥 GEBER</button>
+  <button id="whl">🏍️ STAND</button>
+  <button id="tin">📣 TIN!</button>
+</div>
 
 <div id="menu" class="layar">
   <div class="kartu">
@@ -273,7 +290,7 @@
         <b>Spasi</b> — Klakson (Telolet Bus, Terop Manten, Pak Ogah, Bel Sepeda)<br>
         <b>Esc / P</b> — Jeda (Pause) permainan</p>
         <div class="secLbl">HP / Layar Sentuh</div>
-        <p>Tahan sisi <b>kiri / kanan layar</b> untuk belok, gunakan tombol <b>REM</b>, <b>BOOST</b>, <b>GEBER</b>, <b>WHEELIE</b>, dan <b>TIN!</b> di bagian bawah layar.</p>
+        <p>Tahan <b>kiri layar</b> (belok kiri), <b>tengah layar</b> (<b>REM</b>), atau <b>kanan layar</b> (belok kanan). Gunakan 4 tombol rapi di bawah untuk <b>BOOST</b>, <b>GEBER</b>, <b>STAND (Wheelie)</b>, dan <b>TIN!</b>.</p>
       </div>
     </div>
   </div>
@@ -325,8 +342,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="js/stage.js?v=24"></script>
-<script src="js/suara.js?v=32"></script>
+<script src="js/stage.js?v=37"></script>
+<script src="js/suara.js?v=37"></script>
 <script src="js/mesin.js?v=28"></script>
 <script src="js/jalan.js?v=7"></script>
 <script src="js/model.js"></script>
@@ -335,12 +352,12 @@
 <script src="js/rambu.js?v=29"></script>
 <script src="js/prop.js?v=9"></script>
 <script src="js/landmark.js?v=18"></script>
-<script src="js/dunia.js?v=28"></script>
+<script src="js/dunia.js?v=37"></script>
 <script src="js/alam.js?v=6"></script>
 <script src="js/koridor.js?v=7"></script>
 <script src="js/koridor2.js"></script>
 <script src="js/horizon.js?v=9"></script>
-<script src="js/inti.js?v=36"></script>
-<script src="js/tampil.js?v=36"></script>
+<script src="js/inti.js?v=37"></script>
+<script src="js/tampil.js?v=37"></script>
 </body>
 </html>

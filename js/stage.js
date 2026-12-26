@@ -135,9 +135,9 @@ const CUACA_LIST = [
   { id:"salju",   nama:"❄️ Salju" }
 ];
 const DIFF_LIST = [
-  { id:"cupu",  nama:"CUPU",       ket:"Sepi, waktu longgar, banjir/salju nggak bikin langsung mogok",      rapat:1.35, dobel:0.5, lubang:0.6,  laju:0.86, waktu:1.30, dmg:0.65, angkot:0.04, poin:1.0  },
-  { id:"umume", nama:"UMUME",      ket:"Rame standar jalanan Sidoarjo pas jam berangkat (1.25x Poin)",      rapat:1.00, dobel:1.0, lubang:1.0,  laju:1.00, waktu:1.00, dmg:1.00, angkot:0.08, poin:1.25 },
-  { id:"darjo", nama:"DARJO NYEL", ket:"Macet pol, emak sein kiri belok kanan & lawan arah! (2x Poin)",     rapat:0.72, dobel:1.6, lubang:1.55, laju:1.18, waktu:0.82, dmg:1.35, angkot:0.15, poin:2.0  }
+  { id:"cupu",  nama:"CUPU",       ket:"Lega santai, waktu panjang, banjir/salju nggak bikin langsung mogok",   rapat:1.65, dobel:0.30, lubang:0.50, laju:0.80, waktu:1.45, dmg:0.55, angkot:0.03, poin:1.0  },
+  { id:"umume", nama:"UMUME",      ket:"Rame pas & nyaman ala Sidoarjo (1.25x Poin)",                           rapat:1.35, dobel:0.55, lubang:0.72, laju:0.88, waktu:1.28, dmg:0.72, angkot:0.04, poin:1.25 },
+  { id:"darjo", nama:"DARJO NYEL", ket:"Macet pol, emak sein kiri belok kanan & lawan arah! (2x Poin)",          rapat:0.95, dobel:1.20, lubang:1.25, laju:1.06, waktu:0.98, dmg:1.15, angkot:0.12, poin:2.0  }
 ];
 
 // Referensi bentuk jalur Google Maps nyata + jarak km & elevasi realistis tiap Stage 1..12 (untuk Strava Finish Overlay!)

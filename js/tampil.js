@@ -52,10 +52,12 @@ const texSorotDim = tekstur(256, 512, (x, w, h) => {
   });
 });
 const matSorotDim = new THREE.MeshBasicMaterial({ map: texSorotDim, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-const SOROT_DIM_UGAL = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 28), matSorotDim);
+const SOROT_DIM_WRAP = new THREE.Group();
+const SOROT_DIM_UGAL = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 28), matSorotDim);
 SOROT_DIM_UGAL.rotation.x = -Math.PI / 2;
-SOROT_DIM_UGAL.visible = false;
-scene.add(SOROT_DIM_UGAL);
+SOROT_DIM_WRAP.add(SOROT_DIM_UGAL);
+SOROT_DIM_WRAP.visible = false;
+scene.add(SOROT_DIM_WRAP);
 let _faseDim = 0, _lastDimMs = performance.now();
 const API_KNALPOT = new THREE.Mesh(
   new THREE.ConeGeometry(.11, .56, 8),
@@ -252,18 +254,18 @@ function gambar(kini){
     }
     lampuDimUgal.position.set(xLajur + belokJalan(S.m - 2), yP + 1.45, -S.m + 2.4);
     lampuDimUgal.intensity = nyalaDim ? (1.8 + dekat * 4.5) : 0;
-    // 2 berkas sorot lampu tembak lurus memanjang di atas aspal sepanjang lajur tujuan mobil ugal!
-    SOROT_DIM_UGAL.visible = nyalaDim;
+    // 2 berkas sorot lampu tembak lurus memanjang rata di atas aspal (tanpa miring/gimbal roll!)
+    SOROT_DIM_WRAP.visible = nyalaDim;
     if (nyalaDim){
       const mSorot = S.m + 8;
-      SOROT_DIM_UGAL.position.set(xLajur + belokJalan(mSorot), tinggi(mSorot) + 0.08, -mSorot);
-      SOROT_DIM_UGAL.rotation.set(-Math.PI / 2 + Math.atan(miring(mSorot)), 0, sudutJalan(mSorot), "YXZ");
+      SOROT_DIM_WRAP.position.set(xLajur + belokJalan(mSorot), tinggi(mSorot) + 0.08, -mSorot);
+      SOROT_DIM_WRAP.rotation.set(Math.atan(miring(mSorot)), -sudutJalan(mSorot), 0, "YXZ");
       matSorotDim.opacity = 0.42 + dekat * 0.56;
     }
   } else {
     if (dimEl) dimEl.style.opacity = "0";
     lampuDimUgal.intensity = 0;
-    SOROT_DIM_UGAL.visible = false;
+    SOROT_DIM_WRAP.visible = false;
   }
   for (const ad of ASAP_DIESEL){
     if (!ugalDekat || ugalDekat.v < 4){ ad.m.visible = false; continue; }
@@ -587,7 +589,7 @@ function mulai(dariSesi = null){
   if (typeof SUARA !== "undefined") SUARA.mulaiMesin(motorAktif().id);
   $("menu").classList.add("sembunyi"); $("hasil").classList.add("sembunyi"); $("hud").classList.remove("sembunyi");
   document.activeElement.blur();
-  if (matchMedia("(pointer: coarse)").matches || innerWidth < 700){ $("rem").classList.remove("sembunyi"); $("tin").classList.remove("sembunyi"); if ($("bst")) $("bst").classList.remove("sembunyi"); if ($("whl")) $("whl").classList.remove("sembunyi"); if ($("gbr")) $("gbr").classList.remove("sembunyi"); }
+  if (matchMedia("(pointer: coarse)").matches || innerWidth < 760){ if ($("aksiHP")) $("aksiHP").classList.remove("sembunyi"); }
   pesan(dariSesi ? `Lanjut dari ${Math.round(S.m)} m, Gas!` : "Budal, " + (baca("gts.nama","") || "Rek") + "!"); hud();
 }
 function pilih(i){
@@ -759,7 +761,7 @@ if ($("ulangiPause")) $("ulangiPause").onclick = () => { toggleJeda(false); mula
 if ($("menuPause")) $("menuPause").onclick = () => {
   S.jalan = false; S.jeda = false; lepasSemua();
   if ($("modalPause")) $("modalPause").classList.add("sembunyi");
-  ["rem","tin","bst","whl","gbr","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
+  ["aksiHP","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
   baru(); tampilMenu(); $("menu").classList.remove("sembunyi");
 };
 if ($("muteBtn")) $("muteBtn").onclick = () => {
@@ -767,7 +769,14 @@ if ($("muteBtn")) $("muteBtn").onclick = () => {
   $("muteBtn").textContent = bisu ? "🔇 Bisu" : "🔊 Suara";
 };
 if ($("muteBtn") && typeof SUARA !== "undefined") $("muteBtn").textContent = SUARA.bisu ? "🔇 Bisu" : "🔊 Suara";
-function gantiLevel(n){ level = Math.max(0, Math.min(LEVEL.length - 1, n)); if (level <= terbuka) tulis("gts.level", level); baru(); tampilMenu(); }
+function gantiLevel(n){
+  level = Math.max(0, Math.min(LEVEL.length - 1, n));
+  if (level <= terbuka){
+    tulis("gts.level", level);
+    try { baru(); } catch(e){ console.warn("[Stage] fallback preview:", e); }
+  }
+  tampilMenu();
+}
 [0,1].forEach(i => $("p"+i).onclick = () => pilih(i));
 $("nama").value = baca("gts.nama", "");
 $("nama").addEventListener("input", e => tulis("gts.nama", e.target.value));

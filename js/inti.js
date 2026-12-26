@@ -17,16 +17,16 @@ let terbuka = Math.min(LEVEL.length - 1, Math.max(0, +baca("gts.terbuka", 0) || 
 let level = Math.min(terbuka, Math.max(0, +baca("gts.level", 0) || 0));
 let modeEndless = false, totalJarakEndless = 0;
 const MOTOR_PEMAIN = [
-  { id:"vario",     nama:"Honda Vario Standar",      ket:"Lincah selap-selip macet, rem pakem",          topSpeed:20.0, aksel:8.8,  rem:29, handling:5.7, tanjak:24, bar:[74, 78, 88, 94] },
-  { id:"supra",     nama:"Honda Supra X 125",        ket:"Bebek legendaris, rem & stabilitas mantap",    topSpeed:21.5, aksel:8.2,  rem:30, handling:5.3, tanjak:22, bar:[80, 74, 92, 86] },
-  { id:"drag",      nama:"Vario 250cc Drag Modif",   ket:"Ngebut brutal! Rem tipis, handling liar",      topSpeed:25.5, aksel:12.4, rem:18, handling:4.1, tanjak:16, bar:[98, 98, 54, 64] },
-  { id:"aerox",     nama:"Yamaha Aerox 155 Sport",   ket:"Seimbang kencang di tanjakan flyover",         topSpeed:23.0, aksel:10.0, rem:27, handling:5.2, tanjak:19, bar:[88, 86, 82, 84] },
-  { id:"rxking",    nama:"Yamaha RX-King 2-Tak",     ket:"Raja jalanan! Tarikan 2-tak jambak, ngebut",   topSpeed:24.5, aksel:11.6, rem:23, handling:4.9, tanjak:15, bar:[94, 95, 70, 78] },
-  { id:"vespa_std", nama:"Vespa Primavera Sprint",   ket:"Kalcer elegan, nyaman & stabil buat ngopi",    topSpeed:19.5, aksel:8.0,  rem:27, handling:5.4, tanjak:25, bar:[72, 72, 84, 88] },
-  { id:"vespa_2t",  nama:"Vespa 150 Klasik 2-Tak",   ket:"Skuter 2-tak klasik, santai berkarakter",      topSpeed:18.5, aksel:7.6,  rem:24, handling:5.1, tanjak:27, bar:[68, 68, 74, 82] },
-  { id:"rb_canyon", nama:"Roadbike Canyon Aeroad",   ket:"Gowes aero super ringan, lincah maksimal!",    topSpeed:13.8, aksel:6.8,  rem:32, handling:6.4, tanjak:34, bar:[52, 64, 95, 99], gowes:true },
-  { id:"rb_fixie",  nama:"Fixie Inc Peacemaker",     ket:"Gowes kalcer doltrap, gesit selap-selip",      topSpeed:12.8, aksel:6.4,  rem:22, handling:6.2, tanjak:36, bar:[48, 60, 68, 96], gowes:true },
-  { id:"kalcer",    nama:"Skuter Kalcer Klasik",     ket:"Santai & stabil buat keliling kota",           topSpeed:18.0, aksel:7.4,  rem:24, handling:4.8, tanjak:28, bar:[65, 68, 72, 78] }
+  { id:"vario",     nama:"Honda Vario Standar",      ket:"Lincah selap-selip macet, rem pakem",          topSpeed:15.2, aksel:7.6,  rem:29, handling:5.6, tanjak:20, bar:[74, 78, 88, 94] },
+  { id:"supra",     nama:"Honda Supra X 125",        ket:"Bebek legendaris, rem & stabilitas mantap",    topSpeed:16.0, aksel:7.2,  rem:30, handling:5.3, tanjak:18, bar:[80, 74, 92, 86] },
+  { id:"drag",      nama:"Vario 250cc Drag Modif",   ket:"Ngebut brutal! Rem tipis, handling liar",      topSpeed:19.2, aksel:10.5, rem:20, handling:4.3, tanjak:14, bar:[98, 98, 54, 64] },
+  { id:"aerox",     nama:"Yamaha Aerox 155 Sport",   ket:"Seimbang kencang di tanjakan flyover",         topSpeed:17.2, aksel:8.8,  rem:27, handling:5.2, tanjak:16, bar:[88, 86, 82, 84] },
+  { id:"rxking",    nama:"Yamaha RX-King 2-Tak",     ket:"Raja jalanan! Tarikan 2-tak jambak, ngebut",   topSpeed:18.2, aksel:9.8,  rem:24, handling:5.0, tanjak:14, bar:[94, 95, 70, 78] },
+  { id:"vespa_std", nama:"Vespa Primavera Sprint",   ket:"Kalcer elegan, nyaman & stabil buat ngopi",    topSpeed:15.0, aksel:7.2,  rem:27, handling:5.4, tanjak:20, bar:[72, 72, 84, 88] },
+  { id:"vespa_2t",  nama:"Vespa 150 Klasik 2-Tak",   ket:"Skuter 2-tak klasik, santai berkarakter",      topSpeed:14.6, aksel:6.8,  rem:25, handling:5.1, tanjak:22, bar:[68, 68, 74, 82] },
+  { id:"rb_canyon", nama:"Roadbike Canyon Aeroad",   ket:"Gowes aero super ringan, lincah maksimal!",    topSpeed:11.6, aksel:6.2,  rem:32, handling:6.2, tanjak:26, bar:[52, 64, 95, 99], gowes:true },
+  { id:"rb_fixie",  nama:"Fixie Inc Peacemaker",     ket:"Gowes kalcer doltrap, gesit selap-selip",      topSpeed:10.8, aksel:5.8,  rem:24, handling:6.0, tanjak:28, bar:[48, 60, 68, 96], gowes:true },
+  { id:"kalcer",    nama:"Skuter Kalcer Klasik",     ket:"Santai & stabil buat keliling kota",           topSpeed:14.4, aksel:6.8,  rem:25, handling:5.0, tanjak:22, bar:[65, 68, 72, 78] }
 ];
 let motorPilihan = Math.max(0, MOTOR_PEMAIN.findIndex(m => m.id === baca("gts.motor", "vario")));
 const motorAktif = () => MOTOR_PEMAIN[motorPilihan] || MOTOR_PEMAIN[0];
@@ -165,12 +165,22 @@ function isiJalan(){
 // ---------- kendali ----------
 const tahan = { kiri:false, kanan:false, rem:false, boost:false, wheelie:false };
 const jari = new Map();
-function hitungJari(){ const s = [...jari.values()]; tahan.kiri = s.includes("kiri"); tahan.kanan = s.includes("kanan"); }
-$("game").addEventListener("pointerdown", e => { if (!S.jalan) return; jari.set(e.pointerId, e.clientX < innerWidth/2 ? "kiri" : "kanan"); hitungJari(); });
+function hitungJari(){
+  const s = [...jari.values()];
+  tahan.kiri = s.includes("kiri");
+  tahan.kanan = s.includes("kanan");
+  tahan.rem = s.includes("rem");
+}
+// Layar sentuh HP dibagi 3 zona alami: Kiri (0-33%) = belok kiri, Tengah (33-67%) = REM, Kanan (67-100%) = belok kanan!
+$("game").addEventListener("pointerdown", e => {
+  if (!S.jalan || S.jeda) return;
+  const rx = e.clientX / Math.max(1, innerWidth);
+  const zona = rx < 0.33 ? "kiri" : rx > 0.67 ? "kanan" : "rem";
+  jari.set(e.pointerId, zona);
+  hitungJari();
+});
 ["pointerup","pointercancel"].forEach(n => addEventListener(n, e => { if (jari.delete(e.pointerId)) hitungJari(); }));
-$("rem").addEventListener("pointerdown", e => { e.preventDefault(); $("rem").setPointerCapture(e.pointerId); tahan.rem = true; });
-["pointerup","pointercancel","lostpointercapture"].forEach(n => $("rem").addEventListener(n, () => tahan.rem = false));
-$("tin").addEventListener("pointerdown", e => { e.preventDefault(); klakson(); });
+if ($("tin")) $("tin").addEventListener("pointerdown", e => { e.preventDefault(); klakson(); });
 if ($("gbr")) $("gbr").addEventListener("pointerdown", e => { e.preventDefault(); geberKnalpot(); });
 if ($("bst")){
   $("bst").addEventListener("pointerdown", e => { e.preventDefault(); $("bst").setPointerCapture(e.pointerId); tahan.boost = true; });
@@ -371,9 +381,9 @@ function maju(dt){
     S.boosting = false;
     S.boost = Math.min(100, S.boost + 12 * dt);
   }
-  const topEfektif = S.boosting ? mp.topSpeed * 1.34 : mp.topSpeed;
-  const akselEfektif = S.boosting ? mp.aksel * 2.25 : mp.aksel;
-  const target = tahan.rem ? 0 : Math.max(11, Math.min(topEfektif + 2.5, topEfektif - miring(S.m) * mp.tanjak));
+  const topEfektif = S.boosting ? mp.topSpeed * 1.38 : mp.topSpeed;
+  const akselEfektif = S.boosting ? mp.aksel * 2.3 : mp.aksel;
+  const target = tahan.rem ? 0 : Math.max(8, Math.min(topEfektif + 2.5, topEfektif - miring(S.m) * mp.tanjak));
   S.v += Math.max(-mp.rem * dt, Math.min(akselEfektif * dt, target - S.v));
   const sebelum = S.m;
   S.m += S.v * dt;
@@ -736,7 +746,7 @@ function gambarJalurStrava(ctx, pts, x0, y0, w, h, tebal = 6.5){
 
 function selesai(sampai, alasan){
   S.jalan = false; S.parkir = false; S.fotoFinish = !!sampai; hapusSesi(); lepasSemua();
-  ["rem","tin","bst","whl","gbr","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
+  ["aksiHP","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
   const nama = baca("gts.nama", "") || "Rek", akhir = level === LEVEL.length-1;
   let isi = alasan;
   const hasilEl = $("hasil");

@@ -249,6 +249,7 @@ function buatCuacaVisual(cId, wId, L, dariM, sampaiM){
     s.sinar = isMalam ? 0xa8c4f0 : 0xf4f8ff; s.rumput = isMalam ? 0x4e6078 : 0xdbe6ef; s.kabut = [38, 160];
   }
   scene.fog = new THREE.Fog(new THREE.Color(s.bawah).convertSRGBToLinear(), s.kabut ? s.kabut[0] : 55, s.kabut ? s.kabut[1] : 215);
+  if (scene.background && typeof scene.background.dispose === "function") scene.background.dispose();
   scene.background = tekstur(4, 256, (x,w,h) => {
     const gr = x.createLinearGradient(0,0,0,h), hex = c => "#" + c.toString(16).padStart(6,"0");
     gr.addColorStop(0, hex(s.atas)); gr.addColorStop(.48, hex(s.bawah)); gr.addColorStop(1, hex(s.bawah)); x.fillStyle = gr; x.fillRect(0,0,w,h);
