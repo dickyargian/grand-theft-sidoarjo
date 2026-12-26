@@ -56,18 +56,38 @@ function tiang(nyala){
   return g;
 }
 const texAir = bahan(0x3f6d78,.05,.85), PADI = [bahan(0x86ad3c,.95), bahan(0xa9b83f,.95)];
-function petak(jenis){
+const texPadi = tekstur(128, 128, (x,w,h) => {
+  x.fillStyle = "#769c32"; x.fillRect(0,0,w,h);
+  for (let y=0;y<h;y+=8){
+    x.fillStyle = y%16 ? "#8cb43e" : "#678c2a"; x.fillRect(0,y,w,5);
+    for (let px=0;px<w;px+=10){ x.fillStyle = (px+y)%20 ? "#a9c848" : "#5d8225"; x.fillRect(px,y,4,4); }
+  }
+});
+texPadi.wrapS = texPadi.wrapT = THREE.RepeatWrapping; texPadi.repeat.set(3,3);
+const matPadiHamparan = bahan(0xffffff, .94, 0, {map:texPadi});
+const matPematang = bahan(0x7c6b4e, .98);
+const geoRumpun = new THREE.ConeGeometry(.38, .48, 4);
+function buatPetak(jenis){
   const g = new THREE.Group();
   if (jenis === "tambak"){
     const a = kotak(g, texAir, -5,.0,0, 12,.02,11); a.castShadow = false;
-    kotak(g, bahan(0x8b7a5a,1), -5,.08,6, 12.4,.2,.7);
-    kotak(g, M.putih, -3,.35,0, 1.4,.1,.1); for (let i=0;i<4;i++) kotak(g, M.hitam, -3+(i-1.5)*.4,.25,0, .08,.6,.6);
+    kotak(g, matPematang, -5,.08,6, 12.4,.2,.7).castShadow = false;
+    kotak(g, M.putih, -3,.35,0, 1.4,.1,.1).castShadow = false;
+    for (let i=0;i<4;i++) kotak(g, M.hitam, -3+(i-1.5)*.4,.25,0, .08,.6,.6).castShadow = false;
   } else {
-    for (let x=-10;x<=0;x+=.9) for (let z=-5;z<=5;z+=.9){
-      const r = pasang(g, geoDaun, PADI[(x*3+z|0)&1], x-.5+Math.random()*.3, .2, z, .25, .35, .25); r.castShadow = false;
+    // Hamparan sawah ringan (< 200 vertex/petak, hemat 500x VRAM di Safari HP!) + pematang + rumpun padi
+    kotak(g, matPadiHamparan, -5, .03, 0, 11.4, .06, 10.6).castShadow = false;
+    kotak(g, matPematang, -5, .11, 5.45, 11.8, .22, .55).castShadow = false;
+    kotak(g, matPematang, .75, .11, 0, .55, .22, 11.2).castShadow = false;
+    for (let i=0;i<10;i++){
+      const rx = -9.2 + (i % 5) * 2.1 + ((i*7)%3)*0.2, rz = -3.2 + Math.floor(i / 5) * 5.8 + ((i*3)%3)*0.3;
+      const r = pasang(g, geoRumpun, PADI[i & 1], rx, .26, rz, 1.1, .9, 1.1); r.castShadow = false;
     }
   }
   return g;
+}
+function petak(jenis){
+  return dariCetakan("petak_" + jenis, () => buatPetak(jenis));
 }
 function monumen(){                                   // tugu bandeng Alun-alun, versi sederhana
   const g = new THREE.Group(), batu = bahan(0xe5e1d6,.8), emas = bahan(0xcfa23a,.35,.9), ikan = bahan(0xaebfca,.3,.85);
@@ -190,8 +210,10 @@ function zonaRelKA(L, m, margin = 12){
   return (L.kereta || []).some(km => Math.abs(m - km) < margin);
 }
 function isiLatarPadat(L, malam){
-  // Isi 2 baris padat kampung & pepohonan di belakang gedung pinggir jalan (barat & timur) supaya tidak ada lahan kosong!
-  for (let m = -20, i = 0; m < L.jarak + 95; m += 13, i++){
+  // Isi baris padat kampung & pepohonan di belakang gedung pinggir jalan (hemat memori di layar HP)
+  const isHP = matchMedia("(pointer: coarse)").matches || innerWidth < 760;
+  const langkah = isHP ? 20 : 13;
+  for (let m = -20, i = 0; m < L.jarak + 95; m += langkah, i++){
     if (zonaRelKA(L, m, 14)) continue; // kosongkan koridor rel kereta kiri-kanan agar kereta tidak menembus rumah!
     const zonaAlun = L.khusus === "stage1" && m > 455 && m < 745;
     const zonaMuseum = L.khusus === "stage1" && m > 1335 && m < 1465;
@@ -227,8 +249,15 @@ function taruh(obj, x, m, putar=0){
   obj.rotation.y = putar - sd;
   dunia.add(obj); pemandangan.push({obj, m}); return obj;
 }
+const GEO_SHARED = new Set([KOTAK, SILINDER, BOLA, BOLA_UJUNG, geoDaun, geoAtap, geoRumpun]);
 function bersihkan(grup){
-  grup.traverse(o => { if (o.isMesh && o.userData.gumpal) o.geometry.dispose(); if (o.isMesh && !o.userData.tetap && o.material.map && o.material.isMeshBasicMaterial){ o.material.map.dispose(); o.material.dispose(); } });
+  grup.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.userData.gumpal || (!o.userData.tetap && o.geometry && !GEO_SHARED.has(o.geometry))) o.geometry.dispose();
+    if (!o.userData.tetap && o.material && !Array.isArray(o.material) && o.material.map && o.material.isMeshBasicMaterial){
+      o.material.map.dispose(); o.material.dispose();
+    }
+  });
   grup.parent && grup.parent.remove(grup);
 }
 function waktuEfektif(L){
@@ -249,11 +278,13 @@ function buatCuacaVisual(cId, wId, L, dariM, sampaiM){
     s.sinar = isMalam ? 0xa8c4f0 : 0xf4f8ff; s.rumput = isMalam ? 0x4e6078 : 0xdbe6ef; s.kabut = [38, 160];
   }
   scene.fog = new THREE.Fog(new THREE.Color(s.bawah).convertSRGBToLinear(), s.kabut ? s.kabut[0] : 55, s.kabut ? s.kabut[1] : 215);
-  if (scene.background && typeof scene.background.dispose === "function") scene.background.dispose();
-  scene.background = tekstur(4, 256, (x,w,h) => {
+  if (scene.userData.bgGradasi){ scene.userData.bgGradasi.dispose(); scene.userData.bgGradasi = null; }
+  const bgBaru = tekstur(4, 256, (x,w,h) => {
     const gr = x.createLinearGradient(0,0,0,h), hex = c => "#" + c.toString(16).padStart(6,"0");
     gr.addColorStop(0, hex(s.atas)); gr.addColorStop(.48, hex(s.bawah)); gr.addColorStop(1, hex(s.bawah)); x.fillStyle = gr; x.fillRect(0,0,w,h);
   });
+  scene.userData.bgGradasi = bgBaru;
+  scene.background = bgBaru;
   hemi.intensity = s.hemi * .8; matahari.color.setHex(s.sinar).convertSRGBToLinear(); matahari.intensity = s.kuat * 1.45;
   aspal.material.roughness = isHujan ? .28 : isGerimis ? .55 : isSalju ? .72 : 1;
   aspal.material.metalness = isHujan ? .52 : isGerimis ? .25 : 0;
@@ -263,15 +294,17 @@ function buatCuacaVisual(cId, wId, L, dariM, sampaiM){
   renderer.toneMappingExposure = s.paparan || (isMalam ? 1.12 : 1.05);
 
   if (isHujan || isSalju || isMalam){
-    scene.environment = pantulan(scene.background).texture;
+    if (scene.userData.rt){ scene.userData.rt.dispose(); scene.userData.rt = null; }
+    scene.userData.rt = pantulan(scene.background);
+    scene.environment = scene.userData.rt.texture;
     warnaiHorizon(isSalju ? "salju" : isHujan ? "hujan" : "malam");
     if (typeof langitSiap === "function") langitSiap();
   } else {
     pasangLangit(wId === "pagi" ? "siang" : wId, scene.background);
     warnaiHorizon(wId);
   }
-  if (hujan){ scene.remove(hujan); hujan = null; }
-  if (salju){ scene.remove(salju); salju = null; }
+  if (hujan){ hujan.geometry.dispose(); hujan.material.dispose(); scene.remove(hujan); hujan = null; }
+  if (salju){ salju.geometry.dispose(); salju.material.dispose(); scene.remove(salju); salju = null; }
   if (isHujan || isGerimis){
     const p = [], jml = isHujan ? 1400 : 480;
     for (let i=0;i<jml;i++){ const x = Math.random()*38-19, y = Math.random()*14, z = Math.random()*54-42; p.push(x,y,z, x+.04,y-(isHujan?.68:.38),z); }

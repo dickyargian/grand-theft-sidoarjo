@@ -802,9 +802,9 @@ if ($("btnImporSave")) $("btnImporSave").onclick = () => {
 };
 $("lagi").onclick = () => mulai(null);
 if ($("simpanFoto")) $("simpanFoto").onclick = unduhKartuFoto;
-$("lanjut").onclick = () => { level++; tulis("gts.level", level); mulai(null); };
+$("lanjut").onclick = () => { level = Math.min(LEVEL.length - 1, level + 1); tulis("gts.level", level); mulai(null); };
 $("keMenu").onclick = () => { baru(); tampilMenu(); $("hasil").classList.add("sembunyi"); $("menu").classList.remove("sembunyi"); };
-if ($("stLanjut")) $("stLanjut").onclick = () => { level++; tulis("gts.level", level); mulai(null); };
+if ($("stLanjut")) $("stLanjut").onclick = () => { level = Math.min(LEVEL.length - 1, level + 1); tulis("gts.level", level); mulai(null); };
 if ($("stSimpan")) $("stSimpan").onclick = unduhKartuFoto;
 if ($("stLagi"))   $("stLagi").onclick   = () => mulai(null);
 if ($("stMenu"))   $("stMenu").onclick   = () => { baru(); tampilMenu(); $("hasil").classList.add("sembunyi"); $("menu").classList.remove("sembunyi"); };
