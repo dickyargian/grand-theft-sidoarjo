@@ -1,7 +1,6 @@
 # Grand Theft Sidoarjo 🏍️☕
 
-**Live Demo Utama (Cloudflare Pages — Unlimited Bandwidth & CDN Indonesia):** [https://grand-theft-sidoarjo.pages.dev/](https://grand-theft-sidoarjo.pages.dev/)
-**Mirror (Vercel):** [https://grand-theft-sidoarjo.vercel.app/](https://grand-theft-sidoarjo.vercel.app/)
+**Live Demo (Cloudflare Pages — Unlimited Bandwidth & CDN Indonesia):** [https://grand-theft-sidoarjo.pages.dev/](https://grand-theft-sidoarjo.pages.dev/)
 
 ---
 
