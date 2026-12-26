@@ -358,9 +358,12 @@ function gambar(kini){
     }
   } else {                                                    // pratinjau tokoh di menu
     camera.up.set(0, 1, 0);
+    const mFov = tegak ? 60 : 50;
+    if (Math.abs(camera.fov - mFov) > .1){ camera.fov = mFov; camera.updateProjectionMatrix(); }
     const a = Math.sin(kini/2600)*.45 + .35;
-    camera.position.set(pxDunia + Math.sin(a)*4.4, 2.1, Math.cos(a)*4.4);
-    camera.lookAt(pxDunia + (tegak ? 0 : 1.1), tegak ? -.2 : 1, 0);
+    const dist = tegak ? 4.05 : 4.35;
+    camera.position.set(pxDunia + Math.sin(a)*dist, yP + (tegak ? 1.55 : 2.0), Math.cos(a)*dist);
+    camera.lookAt(pxDunia + (tegak ? 0 : 1.05), yP + (tegak ? -0.14 : 0.96), 0);
   }
   const zBayang = Math.round(-S.m*2)/2;                        // digeser bertahap agar tepi bayangan tidak bergetar
   matahari.position.set(pxDunia - 14, yP + 22, zBayang + 12); matahari.target.position.set(pxDunia, yP, zBayang - 10);

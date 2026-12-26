@@ -41,7 +41,26 @@
   .stBtns .stNext { background:var(--aksen); color:#fff; flex:1; min-width:150px; }
   .stBtns .stSave { background:#fc4c02; color:#fff; }
   .stBtns .stSub  { background:rgba(247,244,238,.92); color:var(--gelap); }
-  @media (max-aspect-ratio:1/1) { #menu .kartu { margin:auto auto 0; padding:18px 16px; } }
+  @media (max-aspect-ratio:1/1) {
+    #menu { padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
+    #menu .kartu { margin:auto auto 0; width:min(390px,100%); padding:12px 13px; border-radius:18px; background:rgba(247,244,238,.91); }
+    #menu .menuTop { margin-bottom:4px; }
+    #menu h1 { font-size:20px; margin-bottom:1px; }
+    #menu .menuSub { font-size:11px; margin:0 0 8px; }
+    #menu .pickBox { padding:7px 8px; margin-bottom:6px; border-radius:12px; }
+    #menu .pickLbl { font-size:9.5px; margin-bottom:3px; }
+    #menu .navBtn { width:30px; height:30px; font-size:16px; }
+    #menu #infoMotor { font-size:12.5px !important; }
+    #menu #infoLevel { font-size:11.5px; line-height:1.25; }
+    #menu .ringkasBar { margin-top:5px; padding-top:5px; font-size:11px; }
+    #menu .utama { font-size:15px; padding:9px 12px; margin-top:2px; }
+    #menu .modeBtn { margin-top:5px; font-size:12px; padding:6px 8px; }
+    #menu .lanjutSesiBtn { margin-top:5px; font-size:12px; padding:7px 10px; }
+    #menu .aksiGrid { margin-top:6px; gap:6px; }
+    #menu .sekunderBtn { padding:8px 6px; font-size:12px; }
+    #modalSetting { align-items:flex-end; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); background:rgba(14,17,22,.16); backdrop-filter:none; }
+    #modalSetting .modalBox { max-height:54dvh; }
+  }
   h1 { font-size:26px; font-weight:900; line-height:1.06; letter-spacing:-.6px; margin-bottom:4px; }
   h1 span { color:var(--aksen); }
   h2 { font-size:20px; font-weight:800; margin-bottom:8px; letter-spacing:-.3px; }
@@ -397,6 +416,6 @@
 <script src="js/koridor2.js?v=38"></script>
 <script src="js/horizon.js?v=9"></script>
 <script src="js/inti.js?v=42"></script>
-<script src="js/tampil.js?v=42"></script>
+<script src="js/tampil.js?v=44"></script>
 </body>
 </html>
