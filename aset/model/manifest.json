@@ -1,0 +1,40 @@
+{
+  "mobil": [
+    { "file": "sketchfab/indonesian_lmpv_1.glb", "panjang": 4.35, "putarY": 180, "tahap": 1, "pelat": true, "pelatY": 0.62, "pelatZ": 0.04, "pelatW": 0.44 },
+    { "file": "sketchfab/2005_-_2008_innova_v_2.7_tgn41.glb", "panjang": 4.55, "putarY": 180, "tahap": 1, "pelat": true, "pelatY": 0.64, "pelatZ": 0.04, "pelatW": 0.44 },
+    { "file": "sketchfab/2012_honda_brio_widebody_3_door.glb", "panjang": 3.85, "putarY": 0, "tahap": 1, "pelat": true, "pelatY": 0.56, "pelatZ": 0.04, "pelatW": 0.42 },
+    { "file": "sketchfab/honda_hrv_2022.glb", "panjang": 4.38, "putarY": 180, "tahap": 2, "pelat": true, "pelatY": 0.52, "pelatZ": 0.04, "pelatW": 0.42 },
+    { "file": "sketchfab/toyota_hiace_2013.glb", "panjang": 4.85, "putarY": 180, "tahap": 2, "pelat": true, "pelatY": 0.58, "pelatZ": 0.04, "pelatW": 0.44 },
+    { "file": "sketchfab/toyota_alphard_2025.glb", "panjang": 4.95, "putarY": 0, "tahap": 4, "pelat": true, "pelatY": 0.58, "pelatZ": 0.04, "pelatW": 0.44 }
+  ],
+  "motor": [
+    { "file": "sketchfab/vario_psx_style_-_han66st.glb", "panjang": 1.92, "putarY": 180, "pelat": false, "pengendaraMotor": true, "tinggiOrang": 0.0, "zOrang": -0.90 },
+    { "file": "sketchfab/honda_vario_led_old_250cc_dragspec.glb", "panjang": 2.02, "putarY": 0, "pelat": false, "pengendaraMotor": true, "tinggiOrang": -0.08, "zOrang": -0.95 },
+    { "file": "sketchfab/honda_supra_x_125.glb", "panjang": 1.94, "putarY": 0, "pelat": false, "pengendaraMotor": true, "tinggiOrang": -0.02, "zOrang": -0.92 }
+  ],
+  "angkot": [
+    { "file": "sketchfab/angkot_indonesia.glb", "panjang": 4.0, "putarY": 180, "pelat": true, "pelatKuning": true, "pelatY": 0.48, "pelatZ": 0.04, "pelatW": 0.42 },
+    { "file": "angkot_sda.glb", "panjang": 3.98, "putarY": 0, "pelat": true, "pelatKuning": true, "pelatY": 0.46, "pelatZ": 0.04, "pelatW": 0.44 }
+  ],
+  "pickup": [
+    { "file": "sketchfab/carry_pickup__suzuki__game_ready.glb", "panjang": 4.15, "putarY": 180, "pelat": true, "pelatY": 0.56, "pelatZ": 0.04, "pelatW": 0.42 },
+    { "file": "pickup_granmax.glb", "panjang": 4.2, "putarY": 0, "pelat": true, "pelatY": 0.60, "pelatZ": 0.04, "pelatW": 0.42, "namaMatWarna": "PickupWhite", "warnaAcak": [15723748, 12567754, 2501166, 2311790] }
+  ],
+  "truk": [
+    { "file": "sketchfab/hino_dutro_box.glb", "panjang": 5.6, "putarY": 90, "tahap": 3, "pelat": true, "pelatKuning": true, "pelatY": 0.54, "pelatZ": 0.04, "pelatW": 0.46 },
+    { "file": "sketchfab/isuzu_elf_truck_free.glb", "panjang": 6.1, "putarY": 180, "tahap": 4, "pelat": true, "pelatKuning": true, "pelatY": 0.52, "pelatZ": 0.04, "pelatW": 0.46 },
+    { "file": "sketchfab/truk_brimob_wc.glb", "panjang": 7.2, "putarY": 0, "tahap": 5, "pelat": false },
+    { "file": "truk_canter.glb", "panjang": 5.9, "putarY": 0, "tahap": 3, "pelat": true, "pelatKuning": true, "pelatY": 0.50, "pelatZ": 0.04, "pelatW": 0.46, "namaMatWarna": "TarpBlue", "warnaAcak": [2056102, 14248743, 3553599] }
+  ],
+  "bus": [
+    { "file": "sketchfab/2024_mitsubishi_fuso_canter_jb_5_md.glb", "panjang": 8.6, "putarY": 180, "pelat": true, "pelatKuning": true, "pelatY": 0.78, "pelatZ": 0.04, "pelatW": 0.50 },
+    { "file": "bus_transjatim.glb", "panjang": 8.8, "putarY": 0, "pelat": true, "pelatKuning": true, "pelatY": 0.78, "pelatZ": 0.04, "pelatW": 0.50 }
+  ],
+  "ontel": [
+    { "file": "sketchfab/low-poly_vintage_bicycle_model.glb", "panjang": 1.8, "putarY": 0, "pelat": false, "pengendaraOntel": true }
+  ],
+  "ugal": [
+    { "file": "sketchfab/pajero_ugal.glb", "panjang": 4.78, "putarY": 180, "pelat": true, "pelatY": 0.68, "pelatZ": 0.04, "pelatW": 0.46 },
+    { "file": "sketchfab/fortuner_ugal.glb", "panjang": 4.82, "putarY": 180, "pelat": true, "pelatY": 0.72, "pelatZ": 0.04, "pelatW": 0.46 }
+  ]
+}

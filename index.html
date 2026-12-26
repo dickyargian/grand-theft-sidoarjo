@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Grand Theft Sidoarjo</title>
+<meta name="claude:search" content="Game motor 3D dengan tampak belakang, berlatar jalanan macet Sidoarjo. Pemain memberi nama tokohnya, menyelip di antara motor, mobil, angkot, dan truk, menghindari lubang dan genangan, lalu sampai ke coffeeshop sebelum tutup. Enam level yang makin sulit, bisa dimainkan dengan keyboard atau layar sentuh.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+  :root { --gelap:#14171c; --kertas:#f7f4ee; --aksen:#e8552d; --kuning:#ffc23d; --toska:#1c8c84; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:100%; height:100%; overflow:hidden; background:var(--gelap); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--gelap); }
+  body { touch-action:none; user-select:none; -webkit-user-select:none; }
+  canvas#game { display:block; width:100vw; height:100vh; height:100dvh; }
+  .layar { position:fixed; inset:0; display:flex; padding:20px; overflow:auto; touch-action:pan-y; }
+  .kartu { margin:auto 0 auto auto; width:min(352px,100%); background:rgba(247,244,238,.94); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.7); border-radius:20px; box-shadow:0 20px 50px rgba(14,17,22,.34); padding:22px 20px; text-align:center; }
+  #hasil .kartu { margin:auto; }
+  /* Mode Finish ala Strava Transparent Story Overlay (karakter berdiri di sebelah motor + coffeeshop di belakang!) */
+  #hasil.stravaMode { padding:0; pointer-events:none; background:linear-gradient(180deg,rgba(8,14,26,.34) 0%,rgba(8,14,26,.06) 44%,rgba(8,14,26,0) 68%,rgba(8,14,26,.58) 100%); flex-direction:column; justify-content:space-between; align-items:center; }
+  #hasil.stravaMode .kartu { display:none; }
+  #stravaOverlay { display:none; width:100%; height:100%; flex-direction:column; justify-content:space-between; align-items:center; padding:22px 16px 18px; text-align:center; color:#fff; pointer-events:none; }
+  #hasil.stravaMode #stravaOverlay { display:flex; }
+  .stStats { display:flex; flex-direction:column; align-items:center; gap:6px; text-shadow:0 2px 10px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.75); }
+  .stLbl { font-size:12px; font-weight:700; letter-spacing:.5px; opacity:.92; }
+  .stVal { font-size:29px; font-weight:900; line-height:1.05; letter-spacing:-.4px; margin-bottom:2px; }
+  .stRow2 { display:flex; gap:26px; justify-content:center; margin-top:2px; }
+  .stRow2 .stVal { font-size:21px; }
+  #stravaRouteCv { display:block; margin:4px auto 0; filter:drop-shadow(0 3px 8px rgba(0,0,0,.45)); }
+  .stLogo { font-size:21px; font-weight:900; letter-spacing:3.2px; text-transform:uppercase; margin-top:-2px; text-shadow:0 2px 10px rgba(0,0,0,.55); }
+  .stBottom { pointer-events:auto; width:min(540px,100%); display:flex; flex-direction:column; align-items:center; gap:9px; }
+  .stCap { background:rgba(16,19,24,.64); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.22); border-radius:14px; padding:8px 14px; font-size:12.5px; line-height:1.45; color:#f7f4ee; max-width:100%; }
+  .stBtns { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; width:100%; }
+  .stBtns button { padding:10px 14px; font-size:13px; border-radius:12px; border:0; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+  .stBtns .stNext { background:var(--aksen); color:#fff; flex:1; min-width:150px; }
+  .stBtns .stSave { background:#fc4c02; color:#fff; }
+  .stBtns .stSub  { background:rgba(247,244,238,.92); color:var(--gelap); }
+  @media (max-aspect-ratio:1/1) { #menu .kartu { margin:auto auto 0; padding:18px 16px; } }
+  h1 { font-size:26px; font-weight:900; line-height:1.06; letter-spacing:-.6px; margin-bottom:4px; }
+  h1 span { color:var(--aksen); }
+  h2 { font-size:20px; font-weight:800; margin-bottom:8px; letter-spacing:-.3px; }
+  p { font-size:13px; line-height:1.5; margin:4px 0; color:#4b4740; }
+  .menuTop { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .poinPill { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; background:#efeae0; border:1px solid #dbd4c6; font-size:11.5px; font-weight:800; color:#3a352e; }
+  .tagPill { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; background:rgba(28,140,132,.12); color:var(--toska); font-size:11px; font-weight:800; }
+  .menuSub { font-size:12.5px; color:#635e56; margin:2px 0 14px; }
+  .pickBox { background:#fff; border:1.5px solid #dfd8cb; border-radius:14px; padding:10px 10px; margin-bottom:10px; }
+  .pickLbl { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.8px; color:#867f73; margin-bottom:5px; text-align:left; padding-left:2px; }
+  .pickRow { display:flex; align-items:center; gap:8px; }
+  .navBtn { width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:10px; font-size:18px; line-height:1; border:1.5px solid #d8d0c3; background:#f8f5ef; flex-shrink:0; }
+  .navBtn:hover:not(:disabled) { background:#efeae0; }
+  .ringkasBar { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:8px; padding-top:8px; border-top:1px dashed #e5dfd2; font-size:11.5px; color:#575149; font-weight:600; }
+  .miniAct { padding:4px 10px; font-size:11px; border-radius:8px; border:1.5px solid #d8d0c3; background:#f8f5ef; }
+  .aksiGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .sekunderBtn { padding:10px 8px; font-size:12.5px; border-radius:12px; border:1.5px solid #d5cec0; background:#fff; color:#26231e; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .sekunderBtn:hover { background:#f3eee5; }
+  /* Modal Pop-up Garasi & Pengaturan */
+  .modalBg { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(14,17,22,.52); backdrop-filter:blur(4px); }
+  .modalBox { width:min(430px,100%); max-height:86dvh; display:flex; flex-direction:column; background:var(--kertas); border-radius:20px; border:1px solid rgba(255,255,255,.75); box-shadow:0 24px 64px rgba(0,0,0,.48); overflow:hidden; }
+  .modalHead { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 10px; border-bottom:1px solid #e2dcd0; }
+  .modalTabs { display:flex; gap:6px; }
+  .tabBtn { padding:7px 12px; font-size:12px; border-radius:10px; border:1.5px solid #d8d1c4; background:#fff; color:#4b4740; }
+  .tabBtn[aria-selected="true"] { background:var(--gelap); border-color:var(--gelap); color:#fff; }
+  .tutupBtn { width:32px; height:32px; padding:0; border-radius:10px; font-size:15px; border:1.5px solid #d8d1c4; background:#fff; }
+  .modalBody { padding:14px 16px 18px; overflow-y:auto; text-align:left; }
+  .secLbl { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.7px; color:#746e63; margin:12px 0 6px; }
+  .secLbl:first-child { margin-top:0; }
+  input { width:100%; font:inherit; font-size:15px; text-align:center; padding:9px 12px; border:1.5px solid #cfc9bd; border-radius:12px; background:#fff; user-select:text; -webkit-user-select:text; }
+  button { font:inherit; font-weight:700; border:1.5px solid #cfc9bd; border-radius:11px; background:#fff; color:var(--gelap); padding:9px 12px; cursor:pointer; touch-action:none; transition:background .15s, transform .1s; }
+  button:active:not(:disabled) { transform:scale(.98); }
+  button:disabled { opacity:.35; cursor:default; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--toska); outline-offset:2px; }
+  .baris { display:flex; gap:8px; margin:8px 0; align-items:center; }
+  .baris > button.pilih { flex:1; }
+  .pilih[aria-pressed="true"] { background:var(--toska); border-color:var(--toska); color:#fff; }
+  #infoLevel { flex:1; font-size:12.5px; line-height:1.35; text-align:center; }
+  .utama { width:100%; background:var(--aksen); border-color:var(--aksen); color:#fff; font-size:17px; padding:12px 16px; border-radius:13px; margin-top:4px; box-shadow:0 8px 20px rgba(232,85,45,.32); }
+  .utama:hover:not(:disabled) { background:#d84922; }
+  .sembunyi { display:none !important; }
+  .tombol { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); width:78px; height:64px; font-size:16px; border:0; color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.4); }
+  #rem { left:14px; background:rgba(220,60,50,.9); }
+  #bst { left:100px; width:74px; background:linear-gradient(135deg,#0ea5e9,#2563eb); font-size:13px; }
+  #tin { right:14px; background:rgba(235,160,20,.95); }
+  #whl { right:100px; width:72px; background:rgba(232,85,45,.92); font-size:12.5px; }
+  #gbr { right:180px; width:68px; background:rgba(168,42,42,.92); font-size:12.5px; }
+  #minimapWrap { position:relative; width:196px; padding:12px 7px 14px; border-radius:22px; background:linear-gradient(160deg,#252830,#101216); border:2px solid #3c404a; box-shadow:0 10px 24px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08); pointer-events:none; margin-top:8px; }
+  #minimapWrap::before { content:""; position:absolute; top:5px; left:50%; transform:translateX(-50%); width:42px; height:4px; border-radius:4px; background:#090a0d; box-shadow:0 0 0 1px rgba(255,255,255,.1); }
+  #minimapWrap::after { content:""; position:absolute; bottom:5px; left:50%; transform:translateX(-50%); width:48px; height:3.5px; border-radius:4px; background:rgba(255,255,255,.38); }
+  #minimapWrap.strava { width:204px; padding:12px 10px 20px; border-radius:20px 20px 26px 26px; background:linear-gradient(175deg,#2b2e35,#16181d); border:2.5px solid #3d414a; box-shadow:0 10px 26px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.16); color:#222; text-shadow:none; }
+  #minimapWrap.strava::before { content:"GARMIN · SDA"; top:2.5px; width:auto; height:auto; background:none; box-shadow:none; font-size:7px; font-weight:900; letter-spacing:1.4px; color:rgba(255,255,255,.52); }
+  #minimapWrap.strava::after { bottom:5px; width:26px; height:8px; border-radius:4px; background:#fc4c02; box-shadow:-38px 0 0 #3a3e47, 38px 0 0 #3a3e47; }
+  #minimap { display:block; width:100%; height:186px; border-radius:10px; }
+  #minimapWrap.strava #minimap { height:200px; border-radius:8px; border:1.5px solid #0e1013; }
+  @media (max-aspect-ratio:1/1) { #minimapWrap { width:154px; padding:10px 6px 12px; } #minimap { height:146px; } #minimapWrap.strava { width:160px; padding:9px 8px 16px; } #minimapWrap.strava #minimap { height:156px; } #tengah { width:min(260px,58vw); top:6px; } }
+  #hud { position:fixed; inset:0; pointer-events:none; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.8); font-weight:700; font-size:12px; }
+  #kiriAtas { position:absolute; left:12px; top:10px; }
+  .meter { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
+  .meter span { width:48px; }
+  .meter i { display:block; width:96px; height:8px; border-radius:4px; background:rgba(0,0,0,.45); overflow:hidden; }
+  .meter b { display:block; height:100%; background:var(--kuning); }
+  #kananAtas { position:absolute; right:66px; top:8px; text-align:right; }
+  #pauseBtn { position:absolute; right:12px; top:10px; width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; pointer-events:auto; font-size:18px; border-radius:12px; border:1.5px solid rgba(255,255,255,.32); background:rgba(20,23,28,.72); backdrop-filter:blur(6px); color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.38); }
+  #pauseBtn:active { transform:scale(.94); }
+  #detik { font-size:24px; }
+  #tengah { position:absolute; left:50%; top:10px; transform:translateX(-50%); width:min(400px,48vw); text-align:center; }
+  #routeWrap { display:flex; align-items:center; gap:7px; background:rgba(20,23,28,.76); border:1.5px solid rgba(255,255,255,.22); border-radius:999px; padding:5px 11px; box-shadow:0 6px 18px rgba(0,0,0,.38); }
+  .routeEnd { font-size:15px; line-height:1; }
+  #jalur { position:relative; flex:1; height:12px; border-radius:999px; background:linear-gradient(180deg,#2c313a,#1b1f26); border:1px solid rgba(255,255,255,.15); overflow:visible; }
+  #jalur::before { content:""; position:absolute; left:6px; right:6px; top:50%; height:1.5px; transform:translateY(-50%); background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px); }
+  #jalur b { position:relative; display:block; height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#e8552d,#ffc23d); box-shadow:0 0 10px rgba(255,194,61,.55); transition:width .12s linear; }
+  #routePins { position:absolute; inset:0; pointer-events:none; }
+  .rPin { position:absolute; top:50%; transform:translate(-50%,-50%); font-size:11px; line-height:1; filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
+  #routePlayer { position:absolute; top:50%; left:0%; transform:translate(-50%,-58%) scaleX(-1); font-size:17px; line-height:1; filter:drop-shadow(0 2px 3px rgba(0,0,0,.85)); transition:left .12s linear; z-index:2; }
+  #zona { display:inline-block; margin-top:5px; padding:3px 10px; border-radius:999px; background:rgba(20,23,28,.68); font-size:11.5px; letter-spacing:.2px; }
+  #spionUgal { position:absolute; left:50%; top:76px; transform:translateX(-50%); background:linear-gradient(90deg,#d82020,#1638b8); color:#fff; padding:6px 14px; border-radius:99px; font-size:12px; font-weight:800; letter-spacing:.3px; box-shadow:0 4px 16px rgba(0,0,0,.55); border:2px solid #fff; white-space:nowrap; }
+  #dimUgal { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse 46% 38% at var(--dimX,50%) 104%, rgba(255,253,238,.92) 0%, rgba(190,224,255,.46) 38%, rgba(255,255,255,0) 74%); opacity:0; transition:opacity .04s linear; }
+  #pesan { position:absolute; left:0; right:0; top:28%; text-align:center; font-size:26px; color:var(--kuning); }
+  #muteBtn { pointer-events:auto; padding:4px 8px; font-size:12px; border:0; border-radius:6px; background:rgba(0,0,0,.45); color:#fff; margin-top:2px; }
+  .spekBox { background:rgba(20,23,28,.06); border:1px solid #d8d2c6; border-radius:10px; padding:8px 10px; margin:7px 0; text-align:left; font-size:11px; }
+  .spekKet { color:#555; font-size:11px; margin-bottom:5px; text-align:center; }
+  .spekBar { display:flex; align-items:center; gap:6px; margin:3px 0; }
+  .spekBar span { width:68px; font-weight:700; color:#2b2e33; }
+  .spekBar i { flex:1; height:7px; border-radius:4px; background:#dcd6ca; overflow:hidden; display:block; }
+  .spekBar b { display:block; height:100%; background:var(--toska); border-radius:4px; transition:width .25s; }
+  .spekBar em { width:44px; text-align:right; font-style:normal; font-weight:700; color:#333; }
+  .toko { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin:8px 0; }
+  .toko button { padding:5px 8px; font-size:11px; border-radius:8px; }
+  .toko button.aktif { background:var(--aksen); border-color:var(--aksen); color:#fff; }
+  .modeBtn { width:100%; margin-top:6px; font-size:13px; padding:7px 10px; }
+  .modeBtn[aria-pressed="true"] { background:var(--toska); border-color:var(--toska); color:#fff; }
+  .lanjutSesiBtn { width:100%; background:var(--toska); border-color:var(--toska); color:#fff; font-size:13.5px; padding:10px 12px; border-radius:12px; margin-top:8px; box-shadow:0 6px 16px rgba(28,140,132,.28); }
+  .saveRow { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+  #muat { position:fixed; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; background:var(--gelap); color:#fff; text-align:center; font-size:22px; transition:opacity .5s; }
+  #muat span { color:var(--aksen); }
+  #muat.pudar { opacity:0; pointer-events:none; }
+  #gagalMuat { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; color:#fff; text-align:center; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Arena permainan"></canvas>
+<div id="muat" role="status"><div><b>GRAND THEFT <span>SIDOARJO</span></b><p>Memanaskan motor&hellip;</p></div></div>
+<div id="hud" class="sembunyi">
+  <div id="kiriAtas">
+    <div class="meter"><span>MOOD</span><i><b id="bMood"></b></i></div>
+    <div class="meter"><span>OUTFIT</span><i><b id="bOutfit" style="background:#57d3c6"></b></i></div>
+    <div class="meter"><span>BOOST</span><i><b id="bBoost" style="background:#38bdf8"></b></i></div>
+    <button id="muteBtn" aria-label="Bisu/suara">🔊 Suara</button>
+    <div id="badgeCuaca" style="margin-top:4px;font-size:11px;font-weight:700;background:rgba(24,22,20,.65);color:#fff;padding:3px 8px;border-radius:8px;display:inline-block">☀️ Terang</div>
+    <div id="minimapWrap"><canvas id="minimap" width="184" height="200"></canvas></div>
+  </div>
+  <div id="kananAtas"><div id="detik"></div><div id="sisaM"></div><div id="kmj"></div></div>
+  <button id="pauseBtn" aria-label="Jeda permainan" title="Jeda (Esc / P)">⏸</button>
+  <div id="tengah">
+    <div id="routeWrap">
+      <span class="routeEnd" title="Start">🏠</span>
+      <div id="jalur"><b id="bJalur"></b><div id="routePins"></div><span id="routePlayer">🏍️</span></div>
+      <span class="routeEnd" title="Finish Coffeeshop">☕</span>
+    </div>
+    <div id="zona"></div>
+  </div>
+  <div id="spionUgal" class="sembunyi">⚠️ PAJERO UGAL DARI BELAKANG!</div>
+  <div id="dimUgal"></div>
+  <div id="pesan"></div>
+</div>
+
+<button id="rem" class="tombol sembunyi">REM</button>
+<button id="bst" class="tombol sembunyi">BOOST</button>
+<button id="gbr" class="tombol sembunyi">GEBER</button>
+<button id="whl" class="tombol sembunyi">WHEELIE</button>
+<button id="tin" class="tombol sembunyi">TIN!</button>
+
+<div id="menu" class="layar">
+  <div class="kartu">
+    <div class="menuTop">
+      <span id="badgeDiffMenu" class="tagPill">UMUME · Auto</span>
+      <span id="poin" class="poinPill">★ 0 Poin</span>
+    </div>
+    <h1>GRAND THEFT <span>SIDOARJO</span></h1>
+    <p class="menuSub">Mau ngopi, tapi jalanannya tidak mendukung.</p>
+
+    <div class="pickBox">
+      <div class="pickLbl">Kendaraan</div>
+      <div class="pickRow">
+        <button id="mtKurang" class="navBtn" aria-label="Motor sebelumnya">&lsaquo;</button>
+        <div id="infoMotor" style="flex:1;font-size:13.5px;font-weight:800;text-align:center"></div>
+        <button id="mtTambah" class="navBtn" aria-label="Motor berikutnya">&rsaquo;</button>
+      </div>
+      <div id="ringkasMotor" class="ringkasBar"></div>
+    </div>
+
+    <div class="pickBox">
+      <div class="pickLbl">Tujuan Ngopi</div>
+      <div class="pickRow">
+        <button id="lvKurang" class="navBtn" aria-label="Stage sebelumnya">&lsaquo;</button>
+        <div id="infoLevel"></div>
+        <button id="lvTambah" class="navBtn" aria-label="Stage berikutnya">&rsaquo;</button>
+      </div>
+    </div>
+
+    <button id="mulai" class="utama">BERANGKAT!</button>
+    <button id="lanjutSesi" type="button" class="lanjutSesiBtn sembunyi">▶ Lanjutkan Perjalanan</button>
+
+    <div class="aksiGrid">
+      <button id="bukaGarasi" type="button" class="sekunderBtn">🛠️ Garasi</button>
+      <button id="bukaSetting" type="button" class="sekunderBtn">⚙️ Pengaturan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pop-up Terpadu: Garasi, Pengaturan, & Kontrol -->
+<div id="modalSetting" class="modalBg sembunyi" role="dialog" aria-modal="true" aria-label="Garasi dan Pengaturan">
+  <div class="modalBox">
+    <div class="modalHead">
+      <div class="modalTabs" role="tablist">
+        <button id="tabGarasi" type="button" class="tabBtn" role="tab" aria-selected="true">🛠️ Garasi</button>
+        <button id="tabSetting" type="button" class="tabBtn" role="tab" aria-selected="false">⚙️ Pengaturan</button>
+        <button id="tabKontrol" type="button" class="tabBtn" role="tab" aria-selected="false">🎮 Kontrol</button>
+      </div>
+      <button id="tutupModal" type="button" class="tutupBtn" aria-label="Tutup">✕</button>
+    </div>
+    <div class="modalBody">
+      <div id="panelGarasi">
+        <div class="secLbl">Profil Pengendara</div>
+        <input id="nama" maxlength="12" placeholder="Tulis namamu" autocomplete="off" aria-label="Nama tokoh">
+        <div class="baris">
+          <button id="p0" class="pilih" aria-pressed="true">Pemuda</button>
+          <button id="p1" class="pilih" aria-pressed="false">Pemudi</button>
+        </div>
+        <div class="secLbl">Spesifikasi Kendaraan</div>
+        <div id="spekMotor" class="spekBox" aria-label="Spesifikasi motor"></div>
+        <div class="secLbl">Outfit Jaket</div>
+        <div id="tokoOutfit" class="toko" style="justify-content:flex-start" aria-label="Toko outfit"></div>
+        <div class="secLbl">Helm Kalcer</div>
+        <div id="tokoHelm" class="toko" style="justify-content:flex-start" aria-label="Garasi helm"></div>
+        <div class="secLbl">Cat Motor / Sepeda</div>
+        <div id="tokoCat" class="toko" style="justify-content:flex-start" aria-label="Garasi cat motor"></div>
+      </div>
+
+      <div id="panelSetting" class="sembunyi">
+        <div class="secLbl">Tingkat Kesulitan</div>
+        <div class="baris" style="gap:6px;margin-bottom:4px" role="group" aria-label="Tingkat kesulitan">
+          <button id="df_cupu" class="pilih" style="padding:8px 4px;font-size:12px" aria-pressed="false">CUPU</button>
+          <button id="df_umume" class="pilih" style="padding:8px 4px;font-size:12px" aria-pressed="true">UMUME</button>
+          <button id="df_darjo" class="pilih" style="padding:8px 4px;font-size:12px" aria-pressed="false">DARJO NYEL</button>
+        </div>
+        <div id="infoDiff" style="font-size:12px;color:#5d5850;margin-bottom:10px"></div>
+
+        <div class="secLbl">Waktu Perjalanan</div>
+        <div class="baris" style="gap:8px">
+          <button id="wkKurang" class="navBtn" aria-label="Waktu sebelumnya">&lsaquo;</button>
+          <div id="infoWaktu" style="flex:1;text-align:center;font-size:13px;font-weight:700">Auto (PAGI)</div>
+          <button id="wkTambah" class="navBtn" aria-label="Waktu berikutnya">&rsaquo;</button>
+        </div>
+
+        <div class="secLbl">Mode Tambahan</div>
+        <button id="modeEndless" class="modeBtn" aria-pressed="false">Mode Endless: MATI</button>
+        <button id="modeGrafis" class="modeBtn" aria-pressed="false">Grafis: NORMAL (Optimal)</button>
+        <p style="font-size:11.5px;color:#6e685e;margin-top:6px">Cuaca (Terang, Gerimis, Hujan Banjir, Salju) berubah dinamis otomatis tiap 800m sebagai tantangan.</p>
+
+        <div class="secLbl">Simpan &amp; Pindah Progres</div>
+        <div class="saveRow">
+          <button id="btnEksporSave" type="button" style="font-size:12px;padding:8px 6px">💾 Salin Kode Save</button>
+          <button id="btnImporSave" type="button" style="font-size:12px;padding:8px 6px">📥 Muat Kode Save</button>
+        </div>
+        <p id="statusSave" style="font-size:11.5px;color:var(--toska);min-height:16px;margin-top:4px"></p>
+      </div>
+
+      <div id="panelKontrol" class="sembunyi">
+        <div class="secLbl">Laptop / Keyboard</div>
+        <p><b>&larr; / &rarr;</b> atau <b>A / D</b> — Belok kiri &amp; kanan<br>
+        <b>&uarr; / W</b> — <b>BOOST</b> (kecepatan tambahan +34%!)<br>
+        <b>Shift</b> — Freestyle Wheelie / Standing<br>
+        <b>G</b> — <b>Geber / Blayer Knalpot</b> (bisa diulang-ulang!)<br>
+        <b>&darr; / S</b> — Rem (wajib rem di Palang KA &amp; Lampu Merah)<br>
+        <b>Spasi</b> — Klakson (Telolet Bus, Terop Manten, Pak Ogah, Bel Sepeda)<br>
+        <b>Esc / P</b> — Jeda (Pause) permainan</p>
+        <div class="secLbl">HP / Layar Sentuh</div>
+        <p>Tahan sisi <b>kiri / kanan layar</b> untuk belok, gunakan tombol <b>REM</b>, <b>BOOST</b>, <b>GEBER</b>, <b>WHEELIE</b>, dan <b>TIN!</b> di bagian bawah layar.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modalPause" class="modalBg sembunyi" role="dialog" aria-modal="true" aria-label="Permainan dijeda">
+  <div class="modalBox" style="width:min(340px,100%);padding:22px 20px;text-align:center">
+    <h2 style="margin-bottom:4px">⏸ Dijeda</h2>
+    <p id="infoPause" style="font-size:12.5px;color:#5e584f;margin-bottom:14px"></p>
+    <button id="lanjutPause" class="utama" style="margin-top:0">▶ Lanjutkan</button>
+    <button id="ulangiPause" style="width:100%;margin-top:8px">🔄 Ulangi Stage</button>
+    <button id="menuPause" style="width:100%;margin-top:8px">🏠 Kembali ke Menu</button>
+  </div>
+</div>
+
+<div id="hasil" class="layar sembunyi">
+  <div class="kartu">
+    <h2 id="judul"></h2>
+    <p id="rincian" style="white-space:pre-line"></p>
+    <button id="lanjut" class="utama">STAGE BERIKUTNYA</button>
+    <button id="simpanFoto" style="width:100%;margin-top:8px;background:#1c8c84;border-color:#1c8c84;color:#fff">📸 Simpan Foto / Share Card</button>
+    <button id="lagi" style="width:100%;margin-top:8px">Ulangi stage ini</button>
+    <button id="keMenu" style="width:100%;margin-top:8px">Ke menu</button>
+  </div>
+  <div id="stravaOverlay">
+    <div class="stStats">
+      <div><div class="stLbl">Jarak</div><div id="stJarak" class="stVal">5,42 km</div></div>
+      <div><div class="stLbl">Waktu</div><div id="stWaktu" class="stVal">14m 18d</div></div>
+      <div class="stRow2">
+        <div><div class="stLbl">Kec. Rata-rata</div><div id="stAvg" class="stVal">22,8 km/j</div></div>
+        <div><div class="stLbl">Kenaikan Elev</div><div id="stElev" class="stVal">24 m</div></div>
+      </div>
+      <canvas id="stravaRouteCv" width="180" height="104"></canvas>
+      <div class="stLogo">STRAVA</div>
+    </div>
+    <div class="stBottom">
+      <div id="stRingkas" class="stCap"></div>
+      <div class="stBtns">
+        <button id="stLanjut" class="stNext">STAGE BERIKUTNYA</button>
+        <button id="stSimpan" class="stSave">📸 Simpan Foto</button>
+        <button id="stLagi" class="stSub">Ulangi</button>
+        <button id="stMenu" class="stSub">Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="gagalMuat" class="sembunyi" style="z-index:6">Mesin 3D gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/stage.js?v=24"></script>
+<script src="js/suara.js?v=32"></script>
+<script src="js/mesin.js?v=28"></script>
+<script src="js/jalan.js?v=7"></script>
+<script src="js/model.js"></script>
+<script src="js/glb.js?v=29"></script>
+<script src="js/karakter.js?v=24"></script>
+<script src="js/rambu.js?v=29"></script>
+<script src="js/prop.js?v=9"></script>
+<script src="js/landmark.js?v=18"></script>
+<script src="js/dunia.js?v=28"></script>
+<script src="js/alam.js?v=6"></script>
+<script src="js/koridor.js?v=7"></script>
+<script src="js/koridor2.js"></script>
+<script src="js/horizon.js?v=9"></script>
+<script src="js/inti.js?v=36"></script>
+<script src="js/tampil.js?v=36"></script>
+</body>
+</html>

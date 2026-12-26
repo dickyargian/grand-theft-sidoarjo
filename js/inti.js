@@ -1,0 +1,841 @@
+"use strict";
+// ---------- suara ----------
+let ac = null;
+function bunyi(frek, lama, tipe="square", keras=.08){
+  if (!ac) return;
+  const o = ac.createOscillator(), v = ac.createGain();
+  o.type = tipe; o.frequency.value = frek;
+  v.gain.setValueAtTime(keras, ac.currentTime);
+  v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + lama);
+  o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + lama);
+}
+
+// ---------- keadaan ----------
+const acak = a => a[Math.random()*a.length|0];
+let pilihan = +baca("gts.tokoh", 0) === 1 ? 1 : 0;
+let terbuka = Math.min(LEVEL.length - 1, Math.max(0, +baca("gts.terbuka", 0) || 0)); // progresi berurutan: rumah Kahuripan → coffeeshop 1..6
+let level = Math.min(terbuka, Math.max(0, +baca("gts.level", 0) || 0));
+let modeEndless = false, totalJarakEndless = 0;
+const MOTOR_PEMAIN = [
+  { id:"vario",     nama:"Honda Vario Standar",      ket:"Lincah selap-selip macet, rem pakem",          topSpeed:20.0, aksel:8.8,  rem:29, handling:5.7, tanjak:24, bar:[74, 78, 88, 94] },
+  { id:"supra",     nama:"Honda Supra X 125",        ket:"Bebek legendaris, rem & stabilitas mantap",    topSpeed:21.5, aksel:8.2,  rem:30, handling:5.3, tanjak:22, bar:[80, 74, 92, 86] },
+  { id:"drag",      nama:"Vario 250cc Drag Modif",   ket:"Ngebut brutal! Rem tipis, handling liar",      topSpeed:25.5, aksel:12.4, rem:18, handling:4.1, tanjak:16, bar:[98, 98, 54, 64] },
+  { id:"aerox",     nama:"Yamaha Aerox 155 Sport",   ket:"Seimbang kencang di tanjakan flyover",         topSpeed:23.0, aksel:10.0, rem:27, handling:5.2, tanjak:19, bar:[88, 86, 82, 84] },
+  { id:"rxking",    nama:"Yamaha RX-King 2-Tak",     ket:"Raja jalanan! Tarikan 2-tak jambak, ngebut",   topSpeed:24.5, aksel:11.6, rem:23, handling:4.9, tanjak:15, bar:[94, 95, 70, 78] },
+  { id:"vespa_std", nama:"Vespa Primavera Sprint",   ket:"Kalcer elegan, nyaman & stabil buat ngopi",    topSpeed:19.5, aksel:8.0,  rem:27, handling:5.4, tanjak:25, bar:[72, 72, 84, 88] },
+  { id:"vespa_2t",  nama:"Vespa 150 Klasik 2-Tak",   ket:"Skuter 2-tak klasik, santai berkarakter",      topSpeed:18.5, aksel:7.6,  rem:24, handling:5.1, tanjak:27, bar:[68, 68, 74, 82] },
+  { id:"rb_canyon", nama:"Roadbike Canyon Aeroad",   ket:"Gowes aero super ringan, lincah maksimal!",    topSpeed:13.8, aksel:6.8,  rem:32, handling:6.4, tanjak:34, bar:[52, 64, 95, 99], gowes:true },
+  { id:"rb_fixie",  nama:"Fixie Inc Peacemaker",     ket:"Gowes kalcer doltrap, gesit selap-selip",      topSpeed:12.8, aksel:6.4,  rem:22, handling:6.2, tanjak:36, bar:[48, 60, 68, 96], gowes:true },
+  { id:"kalcer",    nama:"Skuter Kalcer Klasik",     ket:"Santai & stabil buat keliling kota",           topSpeed:18.0, aksel:7.4,  rem:24, handling:4.8, tanjak:28, bar:[65, 68, 72, 78] }
+];
+let motorPilihan = Math.max(0, MOTOR_PEMAIN.findIndex(m => m.id === baca("gts.motor", "vario")));
+const motorAktif = () => MOTOR_PEMAIN[motorPilihan] || MOTOR_PEMAIN[0];
+let waktuPilihan = baca("gts.waktu", "auto");
+let cuacaAktif = "terang";
+let diffPilihan = baca("gts.diff", "umume");
+const diffAktif = () => DIFF_LIST.find(d => d.id === diffPilihan) || DIFF_LIST[1];
+
+const OUTFIT_LIST = [
+  { id:"default", nama:"Kalcer", harga:0, jaket:null, motor:null },
+  { id:"sidoarjo", nama:"Kuning SDA", harga:120, jaket:0xf2c224, motor:0x1f6f54 },
+  { id:"juanda", nama:"Toska", harga:180, jaket:0x1c8c84, motor:0xe8e4da },
+  { id:"delta", nama:"Terakota", harga:240, jaket:0xc84b31, motor:0x2b2e33 },
+  { id:"surabaya", nama:"Indigo", harga:300, jaket:0x23466e, motor:0xd89f2c }
+];
+let outfitAktif = baca("gts.outfit", "default");
+let outfitPunya = new Set((baca("gts.outfit_punya", "default") || "default").split(",").filter(Boolean));
+outfitPunya.add("default");
+const HELM_LIST = [
+  { id:"bogo",     nama:"Helm Bogo",     harga:0,   warna:null },
+  { id:"halfface", nama:"Half-Face",     harga:90,  warna:0x1f2937 },
+  { id:"fullface", nama:"Full-Face",     harga:160, warna:0xdc2626 },
+  { id:"aero",     nama:"Aero Gowes",    harga:140, warna:0xfc4c02 }
+];
+let helmAktif = baca("gts.helm", "bogo");
+let helmPunya = new Set((baca("gts.helm_punya", "bogo") || "bogo").split(",").filter(Boolean));
+helmPunya.add("bogo");
+const CAT_LIST = [
+  { id:"ori",    nama:"Cat Ori",      harga:0,   warna:null },
+  { id:"merah",  nama:"Merah Darjo",  harga:100, warna:0xd62828 },
+  { id:"hijau",  nama:"Hijau Botol",  harga:120, warna:0x1b6b4b },
+  { id:"biru",   nama:"Biru Kalcer",  harga:140, warna:0x1d4ed8 },
+  { id:"kuning", nama:"Kuning SDA",   harga:160, warna:0xf2b705 },
+  { id:"hitam",  nama:"Hitam Doff",   harga:180, warna:0x222429 }
+];
+let catAktif = baca("gts.cat", "ori");
+let catPunya = new Set((baca("gts.cat_punya", "ori") || "ori").split(",").filter(Boolean));
+catPunya.add("ori");
+let S, L, pemain = null, ringkasTerakhir = null;
+function baru(){
+  if (S) S.kendaraan.concat(S.rintangan).forEach(o => bersihkan(o.obj));
+  L = LEVEL[level];
+  susun(L);
+  const df = diffAktif();
+  const faktorGowes = motorAktif().gowes ? 1.35 : 1; // Bonus waktu +35% untuk mode sepeda gowes agar semua 12 Stage adil & bisa tamat!
+  S = { jalan:false, jeda:false, parkir:false, parkirT:0, fotoFinish:false, kecebur:null, keceburT:0, ciprat:0, saljuSapa:false, blokCuaca:0,
+        wheelie:0, wheelieT:0, wheeliePoin:0, boost:100, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{},
+        m:0, x:-1, v:0, waktu:Math.round(L.waktu * df.waktu * faktorGowes), mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
+        kendaraan:[], rintangan:[], barisBerikut:35, rintBerikut:70, antre:[...(L.awalKendaraan || [])], ontelBerikut:L.ontel ? 30 : Infinity, baksoBerikut:L.bakso ? 165 : Infinity, pesanSisa:0, t:0, pantul:0 };
+  gantiPemain();
+  isiJalan();
+  if (typeof renderRoutePins === "function") renderRoutePins();
+}
+const modelPemain = [];
+function gantiPemain(){
+  if (pemain) scene.remove(pemain);
+  const tema = OUTFIT_LIST.find(o => o.id === outfitAktif) || OUTFIT_LIST[0];
+  const hl = HELM_LIST.find(h => h.id === helmAktif) || HELM_LIST[0];
+  const ct = CAT_LIST.find(c => c.id === catAktif) || CAT_LIST[0];
+  const mp = motorAktif();
+  // Lazy-load GLB motor pemain on-demand bila belum dimuat ke memori
+  if (mp.id !== "kalcer" && (!window.MOTOR_PEMAIN_GLB || !window.MOTOR_PEMAIN_GLB[mp.id]) && typeof window.muatSatuMotorPemain === "function"){
+    window.muatSatuMotorPemain(mp.id).then(hasil => { if (hasil && motorAktif().id === mp.id) gantiPemain(); });
+  }
+  const base = TOKOH[pilihan];
+  const origJ = base.jaket, origR = base.rangka;
+  if (tema.jaket !== null) base.jaket = tema.jaket;
+  if (tema.motor !== null) base.rangka = tema.motor;
+  const k = pilihan + "_" + outfitAktif + "_" + helmAktif + "_" + catAktif + "_" + mp.id + (window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[mp.id] ? "_glb" : "_p");
+  const kustom = { helmId:hl.id, helmWarna:hl.warna, catWarna:ct.warna };
+  const m = modelPemain[k] || (modelPemain[k] = PEMAIN_GAYA[pilihan](mp.id, kustom));
+  base.jaket = origJ; base.rangka = origR;
+  pemain = new THREE.Group(); pemain.add(m); pemain.userData.lampu = m.userData.lampu; pemain.userData.rig = m.userData.rig; scene.add(pemain);
+}
+function pesan(t){ S.pesanSisa = 1.6; $("pesan").textContent = t; }
+
+const ZONA_ISI = [
+  {f:0,   jeda:24, isi:1, jenis:["motor","motor","mobil"]},
+  {f:.2,  jeda:21, isi:1, jenis:["motor","mobil","angkot"]},
+  {f:.4,  jeda:17, isi:2, jenis:["motor","motor","angkot","mobil"]},
+  {f:.63, jeda:21, isi:2, jenis:["truk","mobil","motor"]},
+  {f:.81, jeda:18, isi:2, jenis:["motor","mobil","angkot","motor"]}
+];
+const indeksZona = m => ZONA_ISI.reduce((a, z, i) => m >= z.f*L.jarak ? i : a, 0);
+const BESAR = {truk:true, bus:true};
+const LAJUR = [-2.7, 0, 2.7];                 // tiap baris selalu menyisakan minimal satu lajur
+function isiJalan(){
+  const df = diffAktif();
+  while (S.barisBerikut < S.m + 150 && S.barisBerikut < L.jarak - 40){
+    const z = ZONA_ISI[indeksZona(S.barisBerikut)];
+    const isi = Math.min(2, z.isi + (Math.random() < Math.min(.9, L.dobel * df.dobel) ? 1 : 0));
+    let adaTruk = false;
+    [...LAJUR].sort(() => Math.random() - .5).slice(0, isi).forEach(lx => {
+      let jenis = S.antre.shift() || acak(L.jenis || z.jenis);
+      if (L.tanpaTruk && jenis === "truk") jenis = "mobil";
+      if (BESAR[jenis]){ if (adaTruk) jenis = "mobil"; adaTruk = true; }
+      const b = BENTUK[jenis], geser = jenis === "motor" ? Math.random()*1.2 - .6 : Math.random()*.3 - .15;
+      const obj = b.buat(); scene.add(obj);
+      const vBase = L.laju * df.laju;
+      // Mode DARJO NYEL / Stage 5-6: emak-emak sein kiri belok kanan & motor lawan arah!
+      const lawanArah = (df.id === "darjo" || (L.npcTahap || 1) >= 6) && jenis === "motor" && S.barisBerikut > 110 && Math.random() < (df.id === "darjo" ? 0.22 : 0.14);
+      const emak = !lawanArah && jenis === "motor" && ((df.id === "darjo" && Math.random() < 0.32) || ((L.npcTahap || 1) >= 5 && Math.random() < 0.22) || (df.id === "umume" && Math.random() < 0.08));
+      if (emak){
+        // Lampu sein kiri kuning menyala sebagai petunjuk visual!
+        const sn = bola(obj, M.sein, -0.32, 0.85, 0.25, 0.09);
+        sn.userData.sein = true;
+      }
+      if (lawanArah){
+        // Lampu depan putih terang pada motor lawan arah!
+        bola(obj, bahan(0xffffff, .1, 0, {emissive:0xfff6d0, emissiveIntensity:1.4}), 0, 0.92, -0.95, 0.13);
+      }
+      const xAwal = emak ? Math.min(-0.8, lx + geser) : (lx + geser);
+      S.kendaraan.push({ jenis, obj, m:S.barisBerikut + Math.random()*3, x:xAwal, tx:xAwal, w:b.w, p:b.panjang, v:lawanArah ? -10.5 : vBase, laju:lawanArah ? -10.5 : vBase*(BESAR[jenis] ? 1.3 : .75 + Math.random()*.6), henti:0, lewat:false, emak, emakBelok:false, lawanArah, sapaLawan:false });
+    });
+    S.barisBerikut += (z.jeda + Math.random()*5) * L.rapat * df.rapat + (adaTruk ? 11 : 0);
+  }
+  while (S.ontelBerikut < S.m + 150 && S.ontelBerikut < L.jarak - 60){     // sepeda ontel selalu di tepi kiri
+    const b = BENTUK.ontel, obj = b.buat(); scene.add(obj);
+    S.kendaraan.push({ jenis:"ontel", obj, m:S.ontelBerikut, x:-3.45, tx:-3.45, w:b.w, p:b.panjang, v:2.2, laju:2.2, henti:0, lewat:false });
+    S.ontelBerikut += 140 + Math.random()*70;
+  }
+  while (S.baksoBerikut < S.m + 150 && S.baksoBerikut < L.jarak - 90){     // Gerobak Bakso / Pentol pelan di tepi kiri
+    const obj = gerobakBakso(); scene.add(obj);
+    S.kendaraan.push({ jenis:"bakso", obj, m:S.baksoBerikut, x:-3.25, tx:-3.25, w:1.15, p:2.4, v:1.5, laju:1.5, henti:0, lewat:false, sapaBakso:false });
+    S.baksoBerikut += 340 + Math.random()*140;
+  }
+  while (S.rintBerikut < S.m + 150 && S.rintBerikut < L.jarak - 60){
+    const bolong = Math.random() < (cuacaAktif === "hujan" || cuacaAktif === "gerimis" ? .25 : .6);
+    const obj = bolong ? lubang() : genangan(), x = Math.random()*6 - 3;
+    scene.add(obj);
+    S.rintangan.push({ bolong, obj, m:S.rintBerikut, x, w:bolong?1.3:1.9, kena:false });
+    S.rintBerikut += (45 + Math.random()*35) / (L.lubang * df.lubang * (cuacaAktif === "hujan" ? 1.4 : cuacaAktif === "gerimis" ? 1.2 : 1));
+  }
+}
+
+// ---------- kendali ----------
+const tahan = { kiri:false, kanan:false, rem:false, boost:false, wheelie:false };
+const jari = new Map();
+function hitungJari(){ const s = [...jari.values()]; tahan.kiri = s.includes("kiri"); tahan.kanan = s.includes("kanan"); }
+$("game").addEventListener("pointerdown", e => { if (!S.jalan) return; jari.set(e.pointerId, e.clientX < innerWidth/2 ? "kiri" : "kanan"); hitungJari(); });
+["pointerup","pointercancel"].forEach(n => addEventListener(n, e => { if (jari.delete(e.pointerId)) hitungJari(); }));
+$("rem").addEventListener("pointerdown", e => { e.preventDefault(); $("rem").setPointerCapture(e.pointerId); tahan.rem = true; });
+["pointerup","pointercancel","lostpointercapture"].forEach(n => $("rem").addEventListener(n, () => tahan.rem = false));
+$("tin").addEventListener("pointerdown", e => { e.preventDefault(); klakson(); });
+if ($("gbr")) $("gbr").addEventListener("pointerdown", e => { e.preventDefault(); geberKnalpot(); });
+if ($("bst")){
+  $("bst").addEventListener("pointerdown", e => { e.preventDefault(); $("bst").setPointerCapture(e.pointerId); tahan.boost = true; });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(n => $("bst").addEventListener(n, () => tahan.boost = false));
+}
+if ($("whl")){
+  $("whl").addEventListener("pointerdown", e => { e.preventDefault(); $("whl").setPointerCapture(e.pointerId); tahan.wheelie = true; });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(n => $("whl").addEventListener(n, () => tahan.wheelie = false));
+}
+const TOMBOL = { ArrowLeft:"kiri", KeyA:"kiri", ArrowRight:"kanan", KeyD:"kanan", ArrowDown:"rem", KeyS:"rem", ArrowUp:"boost", KeyW:"boost", ShiftLeft:"wheelie", ShiftRight:"wheelie" };
+addEventListener("keydown", e => {
+  if (S && S.jalan && (e.code === "Escape" || e.code === "KeyP")){
+    e.preventDefault();
+    if (!e.repeat && typeof toggleJeda === "function") toggleJeda();
+    return;
+  }
+  if (!S.jalan || S.jeda) return;
+  if (TOMBOL[e.code]){ tahan[TOMBOL[e.code]] = true; e.preventDefault(); }
+  if (e.code === "Space"){ e.preventDefault(); if (!e.repeat) klakson(); }
+  if (e.code === "KeyG"){ e.preventDefault(); if (!e.repeat) geberKnalpot(); }
+});
+addEventListener("keyup", e => { if (TOMBOL[e.code]) tahan[TOMBOL[e.code]] = false; });
+function lepasSemua(){ jari.clear(); tahan.kiri = tahan.kanan = tahan.rem = tahan.boost = tahan.wheelie = false; }
+addEventListener("blur", lepasSemua);
+
+let waktuGeberLalu = 0;
+function geberKnalpot(){
+  if (!S.jalan) return;
+  const kini = performance.now();
+  if (kini - waktuGeberLalu < 520) return;
+  waktuGeberLalu = kini;
+  const mp = motorAktif();
+  if (typeof SUARA !== "undefined") SUARA.geber(mp.id);
+  if (mp.gowes) pesan("Kring-kring!! Gowes terus!");
+  else pesan("BREEEM!! Blayer tipis, Rek!");
+}
+
+function klakson(){
+  if (!S.jalan || S.klakson > 0) return;
+  S.klakson = 2.6;
+  const mpId = motorAktif().id;
+  if (mpId === "rb_canyon" || mpId === "rb_fixie"){
+    if (typeof SUARA !== "undefined" && SUARA.belSepeda) SUARA.belSepeda();
+    else bunyi(1900,.14,"sine",.08);
+  } else {
+    bunyi(440,.25); bunyi(554,.25);
+  }
+  if (typeof TEROP !== "undefined"){
+    for (const tp of TEROP){
+      if (!tp.sapa && Math.abs(tp.m - S.m) < 22){
+        tp.sapa = true; S.bonusKhas += 30; S.mood = Math.min(100, S.mood + 5);
+        pesan("Selamat mantenan, Rek! Numpang lewat! +30");
+      }
+    }
+  }
+  if (typeof PAK_OGAH !== "undefined"){
+    for (const po of PAK_OGAH){
+      if (!po.sapa && Math.abs(po.m - S.m) < 24){
+        po.sapa = true; S.bonusKhas += 15; S.mood = Math.min(100, S.mood + 4);
+        pesan("Pak Ogah: Terus Mas, losss! +15");
+      }
+    }
+  }
+  let kenaBus = false;
+  S.kendaraan.forEach(k => {
+    const d = k.m - S.m;
+    if (k.jenis === "bus" && d > 0 && d < 36) kenaBus = true;
+    if (d > 0 && d < 28 && !BESAR[k.jenis] && k.jenis !== "ontel" && !k.lawanArah && Math.abs(k.x - S.x) < (k.w+.8)/2 + .4){
+      const arah = k.x >= S.x ? 1 : -1;
+      let tujuan = k.x + arah*1.6;
+      if (Math.abs(tujuan) > 4 - k.w/2) tujuan = k.x - arah*1.6;
+      k.tx = tujuan;
+    }
+  });
+  if (kenaBus){
+    if (typeof SUARA !== "undefined" && SUARA.telolet) SUARA.telolet();
+    S.mood = Math.min(100, S.mood + 3);
+    pesan("Om Telolet Om!! +3 Mood");
+  }
+}
+
+// ---------- logika ----------
+// pemain menempati m-.95 .. m+.95; kendaraan menempati m-.1 (bumper) .. m+panjang
+function pisahkan(k, mPemainLama, mKendLama, baru){
+  const dariBelakang = mPemainLama + 1.05 <= mKendLama + .25;     // pemain menyundul ekor kendaraan
+  const disundul = mKendLama + k.p <= mPemainLama - .7;           // kendaraan menyundul dari belakang
+  if (disundul){ k.m = S.m - .95 - k.p; k.v = Math.max(0, S.v); return; }
+  if (!dariBelakang){                                              // senggolan samping
+    const arah = S.x >= k.x ? 1 : -1, x = k.x + arah*((k.w + .8)/2 + .01);
+    if (Math.abs(x) <= 3.55){ S.x = x; if (baru){ S.pantul = arah*3; S.v = Math.min(S.v, 8); } return; }
+  }
+  S.m = k.m - 1.05;                                                // tertahan di belakang bumper
+  S.v = baru ? -2.5 : Math.min(S.v, k.v);
+}
+let _simpanSesiT = 0;
+function simpanSesi(){
+  if (!S || !S.jalan || S.parkir || S.kecebur || modeEndless || S.m < 25 || S.m > L.jarak - 25) return;
+  try {
+    tulis("gts.sesi", JSON.stringify({
+      level, m: Math.round(S.m), x: +S.x.toFixed(2), waktu: Math.ceil(S.waktu),
+      mood: Math.round(S.mood), outfit: Math.round(S.outfit), boost: Math.round(S.boost || 100),
+      nyelip: S.nyelip, wheeliePoin: S.wheeliePoin, bonusKhas: S.bonusKhas || 0,
+      elevGain: Math.round(S.elevGain || 0), t: Math.round(S.t || 0),
+      cuaca: cuacaAktif, motor: motorAktif().id, diff: diffPilihan
+    }));
+  } catch(e){}
+}
+function hapusSesi(){ try { localStorage.removeItem("gts.sesi"); } catch(e){} }
+function bacaSesi(){
+  try {
+    const d = JSON.parse(baca("gts.sesi", "") || "null");
+    if (!d || typeof d.m !== "number" || !LEVEL[d.level] || d.m < 25 || d.m >= LEVEL[d.level].jarak - 20) return null;
+    return d;
+  } catch(e){ return null; }
+}
+function bacaBintang(){
+  try { return JSON.parse(baca("gts.bintang", "{}") || "{}"); } catch(e){ return {}; }
+}
+function simpanBintang(lv, b){
+  const all = bacaBintang();
+  if ((all[lv] || 0) < b){ all[lv] = b; tulis("gts.bintang", JSON.stringify(all)); }
+}
+function eksporSave(){
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++){
+    const k = localStorage.key(i);
+    if (k && k.startsWith("gts.")) data[k] = localStorage.getItem(k);
+  }
+  return btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+function imporSave(kode){
+  const obj = JSON.parse(decodeURIComponent(escape(atob(kode.trim()))));
+  if (!obj || typeof obj !== "object") throw new Error("Format tidak valid");
+  Object.entries(obj).forEach(([k, v]) => { if (k.startsWith("gts.")) localStorage.setItem(k, String(v)); });
+  location.reload();
+}
+
+function maju(dt){
+  S.t += dt; S.pesanSisa -= dt;
+  _simpanSesiT += dt;
+  if (_simpanSesiT >= 2.5){ _simpanSesiT = 0; simpanSesi(); }
+  // Sekuens lucu mogok kecebur banjir dalam / nyungsep gunung salju -> langsung gagal setelah animasi 1.9 detik!
+  if (S.kecebur){
+    S.keceburT += dt;
+    S.v = Math.max(0, S.v - 28 * dt);
+    S.m += S.v * dt;
+    S.ciprat = S.keceburT < 1.1 ? 1.6 : 0;
+    if (S.keceburT >= 1.9){
+      const alasan = S.kecebur === "banjir"
+        ? "BYUR! Motor mogok kecebur banjir dalam!\n\"Cok cok banjir teross...\""
+        : "BRUK! Motor mogok nyungsep gunung salju!\n\"Loh cok kok mudun salju??!\"";
+      selesai(false, alasan);
+    }
+    return;
+  }
+  // Dialog kaget lucu khas Sidoarjo saat salju turun!
+  if (cuacaAktif === "salju" && !S.saljuSapa && S.t > 1.1){
+    S.saljuSapa = true;
+    pesan("Loh cok kok mudun salju??!");
+  }
+  // Perubahan cuaca acak otomatis tiap 800 m (dari pool cuaca yang sudah terbuka di stage ini!)
+  const blokSekarang = Math.floor(S.m / 800);
+  if (blokSekarang > S.blokCuaca && L.cuacaPool && L.cuacaPool.length > 1){
+    S.blokCuaca = blokSekarang;
+    const opsi = L.cuacaPool.filter(c => c !== cuacaAktif);
+    const baruC = opsi[Math.random() * opsi.length | 0] || L.cuacaPool[0];
+    if (typeof terapkanCuacaDinamis === "function") terapkanCuacaDinamis(baruC, S.m + 45);
+    const sapaC = {
+      terang:  "Wis terang maneh, Rek! Gas!",
+      gerimis: "Waduh mulai gerimis tipis-tipis...",
+      hujan:   "Hujan deres! Cok siap-siap banjir!",
+      salju:   "Loh cok kok ujug-ujug mudun salju??!"
+    };
+    pesan(sapaC[baruC] || "Cuaca berubah!");
+  }
+  // Sekuens parkir otomatis di halaman coffeeshop samping jalan saat finish!
+  if (S.parkir){
+    S.parkirT += dt;
+    const targetM = L.jarak + 3.5;
+    const sisaM = Math.max(0, targetM - S.m);
+    const targetV = sisaM > 1.2 ? Math.min(8.5, sisaM * 0.72) : 0;
+    S.v += (targetV - S.v) * Math.min(1, dt * 4.5);
+    S.m += S.v * dt;
+    // Belok halus ke kiri masuk halaman parkir conblock coffeeshop (x = -5.4)
+    S.x += (-5.4 - S.x) * Math.min(1, dt * 2.4);
+    if (S.parkirT >= 2.6 && S.v < 0.4){ S.v = 0; selesai(true, ""); }
+    return;
+  }
+  S.waktu -= dt; S.kebal -= dt; S.klakson -= dt;
+  const mp = motorAktif(), df = diffAktif();
+  const dalamBanjirNow = typeof BANJIR !== "undefined" && BANJIR.some(b => S.m >= b.dari && S.m <= b.sampai);
+  // BOOST (tahan Panah Atas ↑ / W atau tombol BOOST di HP): +34% top speed & akselerasi ekstra!
+  const mauBoost = tahan.boost && !tahan.rem && !dalamBanjirNow && S.boost > (S.boosting ? 1 : 8);
+  if (mauBoost){
+    S.boosting = true;
+    S.boost = Math.max(0, S.boost - 26 * dt);
+  } else {
+    S.boosting = false;
+    S.boost = Math.min(100, S.boost + 12 * dt);
+  }
+  const topEfektif = S.boosting ? mp.topSpeed * 1.34 : mp.topSpeed;
+  const akselEfektif = S.boosting ? mp.aksel * 2.25 : mp.aksel;
+  const target = tahan.rem ? 0 : Math.max(11, Math.min(topEfektif + 2.5, topEfektif - miring(S.m) * mp.tanjak));
+  S.v += Math.max(-mp.rem * dt, Math.min(akselEfektif * dt, target - S.v));
+  const sebelum = S.m;
+  S.m += S.v * dt;
+  // Hitung Elevation Gain (untuk mode Strava saat gowes!)
+  const elevNow = tinggi(S.m);
+  if (elevNow > S.mElevLalu) S.elevGain += (elevNow - S.mElevLalu);
+  S.mElevLalu = elevNow;
+
+  // Freestyle WHEELIE / STANDING (tahan Shift atau tombol WHEELIE saat > 22 km/j!)
+  const bisaWheelie = tahan.wheelie && !tahan.rem && !dalamBanjirNow && S.v > 6.2;
+  const maxW = (mp.id === "drag" || mp.id === "rxking") ? 1.15 : (mp.id === "rb_canyon" || mp.id === "rb_fixie") ? 1.0 : 0.85;
+  S.wheelie += ((bisaWheelie ? maxW : 0) - S.wheelie) * Math.min(1, dt * (bisaWheelie ? 5.5 : 8.5));
+  if (S.wheelie > 0.35){
+    S.wheelieT += dt;
+    if (S.wheelieT >= 0.7){
+      const pts = Math.round(25 * df.poin);
+      S.wheeliePoin += pts; S.wheelieT = 0;
+      S.mood = Math.min(100, S.mood + 1.5);
+      pesan(`STANDING REK!! +${pts}`);
+    }
+  } else S.wheelieT = 0;
+
+  // Celetukan lokal khas Sidoarjo saat melewati landmark ikonik
+  if (L.khusus === "stage1" && S.m > 580 && !S.celetuk.alun){ S.celetuk.alun = true; pesan("Wih Alun-Alun! Bau kupang lontong!"); }
+  if (L.khusus === "stage1" && S.m > 1300 && !S.celetuk.fly){ S.celetuk.fly = true; pesan((mp.id === "rb_canyon" || mp.id === "rb_fixie") ? "🏆 Segmen Strava: Flyover Buduran!" : "Nanjak Flyover Buduran, gas!"); }
+  if (L.khusus === "stage6" && S.m > 1100 && !S.celetuk.lap){ S.celetuk.lap = true; pesan("Bau belerang Tanggul Lapindo, Rek!"); }
+
+  // Spawn PAJERO / FORTUNER UGAL menyalip kencang dari belakang dengan peringatan spion!
+  if (S.m > S.ugalBerikut && S.m < L.jarak - 90 && !S.ugalPeringatan){
+    const lxUgal = acak([-2.5, 0, 2.5]);
+    const jenisUgal = (typeof BENTUK !== "undefined" && BENTUK.ugal && BENTUK.ugal.buat) ? "ugal" : "mobil";
+    const bU = BENTUK[jenisUgal] || BENTUK.mobil;
+    const objU = bU.buat();
+    // Lampu strobo merah-biru di grille/atap mobil ugal!
+    const stM = bola(objU, bahan(0xff1a1a, .1, 0, {emissive:0xff1a1a, emissiveIntensity:1.6}), -0.45, 1.45, -1.6, 0.14); stM.userData.strobo = 1;
+    const stB = bola(objU, bahan(0x1a66ff, .1, 0, {emissive:0x1a66ff, emissiveIntensity:1.6}),  0.45, 1.45, -1.6, 0.14); stB.userData.strobo = 2;
+    scene.add(objU);
+    const vUgal = Math.max(S.v + 11.5, 27);
+    const kUgal = { jenis:"ugal", obj:objU, m:S.m - 34, x:lxUgal, tx:lxUgal, w:2.1, p:4.75, v:vUgal, laju:vUgal, henti:0, lewat:false, ugal:true, namaUgal:Math.random() < .5 ? "PAJERO UGAL" : "FORTUNER UGAL" };
+    S.kendaraan.push(kUgal);
+    S.ugalPeringatan = { k:kUgal, lajur: lxUgal < -1 ? "KIRI" : lxUgal > 1 ? "KANAN" : "TENGAH", nama:kUgal.namaUgal };
+    if (typeof SUARA !== "undefined" && SUARA.totWuk) SUARA.totWuk();
+    S.ugalBerikut = S.m + (df.id === "darjo" ? 190 : df.id === "umume" ? 290 : 420) + Math.random() * 110;
+  }
+  if (S.ugalPeringatan){
+    const ku = S.ugalPeringatan.k;
+    if (!S.kendaraan.includes(ku) || ku.m > S.m + 10){
+      if (ku.m > S.m + 10 && !ku.lewat){ ku.lewat = true; S.mood = Math.min(100, S.mood + 3); pesan(`Wuzzz! ${ku.namaUgal} lewat! +3 Mood`); }
+      S.ugalPeringatan = null;
+    }
+  }
+  for (const l of LAMPU){
+    const garis = l.m - 2.6;
+    const st = statusLampu(S.t, l.geser);
+    if (sebelum < garis && S.m >= garis && st.nama === "merah"){ S.mood -= Math.round(15 * df.dmg); pesan("Nerobos lampu merah!"); bunyi(120,.4,"sawtooth",.15); }
+    // Bonus tertib berhenti di garis lampu merah hingga hijau!
+    if (!l.tertib && S.m < garis && (garis - S.m) < 9 && S.v < 1.2 && st.nama === "merah") l.menunggu = true;
+    if (l.menunggu && !l.tertib && st.nama === "hijau"){ l.tertib = true; S.mood = Math.min(100, S.mood + 5); pesan("Tertib lampu merah! +5 Mood"); bunyi(780,.14,"sine",.08); }
+  }
+  const belok = (tahan.kanan?1:0) - (tahan.kiri?1:0);
+  // Dorongan sentrifugal halus saat melewati tikungan peta Sidoarjo agar serasa nyata
+  const kurva = typeof sudutJalan === "function" ? (sudutJalan(S.m + 4) - sudutJalan(S.m - 4)) : 0;
+  S.x = Math.max(-3.55, Math.min(3.55, S.x + (belok * mp.handling * Math.min(1, .25 + S.v/10) - kurva * S.v * .18 + S.pantul) * dt));
+  S.pantul *= Math.exp(-7*dt);                                   // sisa pentalan dari senggolan
+
+  for (const k of S.kendaraan){
+    if (k.ugal){
+      // Pajero / Fortuner ugal melesat dari belakang, zig-zag selap-selip menghindari NPC lain & terop tanpa menembus!
+      const mLama = k.m;
+      let lajuUgal = k.laju;
+      // Cek apakah ada kendaraan lain atau terop hajatan di depan lajur mobil ugal
+      const terhalangDi = (xCek) => {
+        if (typeof TEROP !== "undefined" && TEROP.some(tp => tp.m - k.m > -6 && tp.m - k.m < 24 && Math.abs(xCek - (tp.sisi < 0 ? -1.4 : 1.4)) < 2.8)) return true;
+        return S.kendaraan.some(o => o !== k && o.m > k.m - 2.5 && o.m - k.m < k.p + 18 && Math.abs(o.x - xCek) < (o.w + k.w) / 2 + 0.55);
+      };
+      if (terhalangDi(k.tx)){
+        const kandidat = LAJUR.filter(lx => !terhalangDi(lx) && !(Math.abs(k.m - S.m) < 12 && Math.abs(lx - S.x) < 1.8));
+        if (kandidat.length){
+          k.tx = kandidat.sort((a, b) => Math.abs(a - k.x) - Math.abs(b - k.x))[0];
+        }
+      }
+      // Kalau jarak sangat dekat di depan masih ada NPC di lajur yang sama -> rem dulu supaya TIDAK PERNAH tembus!
+      for (const o of S.kendaraan){
+        if (o !== k && o.m > k.m && o.m - k.m < k.p + 3.2 && Math.abs(o.x - k.x) < (o.w + k.w) / 2 + 0.25){
+          lajuUgal = Math.min(lajuUgal, Math.max(0, o.v));
+        }
+      }
+      if (typeof KERETA !== "undefined"){
+        for (const ka of KERETA){
+          const jKA = (ka.m - 4.2) - (k.m + k.p);
+          if (ka.aktif && jKA >= -1 && jKA < 6) lajuUgal = 0;
+        }
+      }
+      k.v = lajuUgal;
+      k.m += lajuUgal * dt;
+      k.x += Math.max(-8.5 * dt, Math.min(8.5 * dt, k.tx - k.x));
+      // Klakson strobo berulang dari saat mendekat dari belakang sampai selesai menyalip! (makin dekat makin sering!)
+      const dU = k.m - S.m;
+      if (dU > -34 && dU < 9 && k.v > 4){
+        k.klaksonT = (k.klaksonT ?? 0.55) - dt;
+        if (k.klaksonT <= 0){
+          if (typeof SUARA !== "undefined" && SUARA.totWuk) SUARA.totWuk();
+          const dekatU = Math.max(0, Math.min(1, 1 - Math.abs(dU) / 34));
+          k.klaksonT = 1.65 - dekatU * 0.72; // 1.65 dtk saat jauh -> 0.93 dtk saat tepat di belakang & menyalip!
+        }
+      }
+      if (S.ugalPeringatan && S.ugalPeringatan.k === k){
+        S.ugalPeringatan.lajur = k.tx < -1 ? "KIRI" : k.tx > 1 ? "KANAN" : "TENGAH";
+      }
+      const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
+      if (sela < 0 && d < 1.05 && d + k.p > -.95){
+        const baru = S.kebal <= 0;
+        if (baru){ S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; S.wheelie = 0; pesan("Aduh! Kesenggol mobil ugal!"); bunyi(85,.38,"sawtooth",.16); }
+        pisahkan(k, sebelum, mLama, baru);
+      }
+      continue;
+    }
+    if (k.lawanArah){
+      // Motor lawan arah melaju dari depan sambil mengelak dari NPC lain agar tidak menembus!
+      const dL = k.m - S.m;
+      if (!k.sapaLawan && dL > 12 && dL < 58){ k.sapaLawan = true; pesan("Woi!! Motor lawan arah!"); bunyi(520,.14,"square",.09); }
+      const mLama = k.m;
+      const terhalangLawan = (xCek) => S.kendaraan.some(o => o !== k && o.m < k.m + 2 && k.m - o.m < (o.p || 4) + 14 && Math.abs(o.x - xCek) < (o.w + k.w) / 2 + 0.45);
+      if (terhalangLawan(k.tx)){
+        const bebas = LAJUR.filter(lx => !terhalangLawan(lx));
+        if (bebas.length) k.tx = bebas.sort((a, b) => Math.abs(a - k.x) - Math.abs(b - k.x))[0];
+      }
+      k.m += k.laju * dt;
+      k.x += Math.max(-6.5 * dt, Math.min(6.5 * dt, k.tx - k.x));
+      const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
+      if (sela < 0 && d < 1.05 && d + k.p > -.95){
+        const baru = S.kebal <= 0;
+        if (baru){ S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; pesan("Aduh! Ketabrak lawan arah!"); bunyi(85,.38,"sawtooth",.16); }
+        pisahkan(k, sebelum, mLama, baru);
+      }
+      continue;
+    }
+    // Emak-emak sein kiri belok kanan mendadak saat pemain mendekat!
+    if (k.emak && !k.emakBelok && (k.m - S.m) > 4 && (k.m - S.m) < 26){
+      k.emakBelok = true;
+      k.tx = Math.min(3.1, k.x + 2.5);
+      pesan("Awas! Sein kiri belok kanan!");
+      bunyi(620,.11,"triangle",.07);
+    }
+    let laju = k.laju;                                   // beda-beda, supaya antrean lampu merah tidak jadi tembok
+    if (k.henti > 0){ k.henti -= dt; laju = 0; }
+    else if (k.jenis === "angkot" && Math.random() < dt * df.angkot && k.m - S.m > 25) k.henti = 2;
+    // NPC otomatis pindah ke lajur terbuka saat mendekati Terop Hajatan (tidak menembus tenda!)
+    if (typeof TEROP !== "undefined" && k.jenis !== "ontel" && k.jenis !== "bakso"){
+      const tpDekat = TEROP.find(tp => tp.m - k.m > -6 && tp.m - k.m < 28);
+      if (tpDekat){
+        const xAman = tpDekat.sisi < 0 ? 2.65 : -2.65;
+        if (Math.abs(k.tx - (tpDekat.sisi < 0 ? -1.4 : 1.4)) < 2.75) k.tx = xAman;
+      }
+    }
+    for (const o of S.kendaraan){
+      if (o === k || o.jenis === "ontel" || o.lawanArah) continue;
+      if (o.m > k.m && o.m - k.m < k.p + 2.8 && Math.abs(o.x - k.x) < (o.w + k.w) / 2 + 0.15) laju = Math.min(laju, Math.max(0, o.v));
+    }
+    // beri jarak saat mendahului ontel
+    const adaOntel = k.jenis !== "ontel" && k.x < -1.4 && S.kendaraan.some(o => o.jenis === "ontel" && o.m > k.m - 2 && o.m - k.m < k.p + 7);
+    if (adaOntel && k.asal === undefined && k.tx < -1.7){ k.asal = k.tx; k.tx = -1.7; }
+    else if (!adaOntel && k.asal !== undefined){ k.tx = k.asal; k.asal = undefined; }          // kembali ke lajurnya
+    for (const l of LAMPU){
+      const jarakGaris = (l.m - 2.6) - (k.m + k.p);
+      if (jarakGaris >= 0 && jarakGaris < 1.2 && statusLampu(S.t, l.geser).nama !== "hijau") laju = 0;
+    }
+    if (typeof KERETA !== "undefined"){
+      for (const ka of KERETA){
+        const jarakKA = (ka.m - 4.2) - (k.m + k.p);
+        if (ka.aktif && jarakKA >= -1 && jarakKA < 5) laju = 0;
+      }
+    }
+    // yang di belakang ikut mengerem, tidak menyeruduk menembus pemain
+    const selaEkor = (S.m - .95) - (k.m + k.p);
+    if (selaEkor > -.3 && selaEkor < 2.5 && Math.abs(k.x - S.x) < (k.w + .8)/2) laju = Math.min(laju, Math.max(0, S.v));
+    const mLama = k.m;
+    k.v = laju; k.m += laju*dt;
+    k.x += Math.max(-3*dt, Math.min(3*dt, k.tx - k.x));
+
+    const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
+    // Truk "Cumi Darat": terlalu dekat di belakang truk -> asap solar hitam!
+    if (k.jenis === "truk" && !k.cumi && d > 0 && d < 8.5 && Math.abs(k.x - S.x) < 1.35){
+      k.cumi = true; pesan("Uhuk! Cumi darat, Rek!");
+    }
+    if (k.jenis === "bakso" && !k.sapaBakso && d > 0 && d < 26){
+      k.sapaBakso = true;
+      if (typeof SUARA !== "undefined" && SUARA.suaraBakso) SUARA.suaraBakso();
+    }
+    if (sela < 0 && d < 1.05 && d + k.p > -.95){          // badan bersentuhan: dorong keluar, jangan tembus
+      const baru = S.kebal <= 0;
+      if (baru){
+        const jatuhW = S.wheelie > 0.35; S.wheelie = 0;
+        S.mood -= Math.round((BESAR[k.jenis] ? 34 : 22) * df.dmg); S.kebal = 1.6; k.lewat = true;
+        pesan(jatuhW ? "Waduh kepeleset standing!" : acak(["Aduh!","Matamu!","Loh loh loh!","Sabar, Rek!"])); bunyi(90,.35,"sawtooth",.15);
+      }
+      pisahkan(k, sebelum, mLama, baru);
+    } else if (!k.lewat && d + k.p < -.9){
+      k.lewat = true;
+      if (sela >= 0 && sela < .5 && S.v > 7){
+        const pamer = S.wheelie > 0.35;
+        S.nyelip++; S.mood = Math.min(100, S.mood + (pamer ? 5 : 3));
+        S.boost = Math.min(100, S.boost + 25);
+        if (pamer) S.wheeliePoin += 40;
+        pesan(pamer ? "PAMER STANDING!! +40" : "Nyelip mulus! +Boost"); bunyi(pamer ? 1020 : 880, .14);
+      }
+    }
+  }
+  for (const r of S.rintangan){
+    if (!r.kena && Math.abs(r.m - S.m) < .9 && Math.abs(r.x - S.x) < r.w/2 + .15){
+      r.kena = true;
+      if (r.bolong){ S.mood -= Math.round(14 * df.dmg); S.v = Math.min(S.v, 6); pesan("Gronjal!"); bunyi(70,.25,"sawtooth",.14); }
+      else if (S.v > 8){ S.outfit = Math.max(0, S.outfit - Math.round(20 * df.dmg)); pesan("Outfit-ku!"); bunyi(200,.3,"triangle",.14); }
+    }
+  }
+  // Efek menerjang ruas BANJIR FULL JALAN (pelan + cipratan kanan-kiri + dialog "Cok cok banjir teross!")
+  let kenaBanjir = false;
+  for (const b of (typeof BANJIR !== "undefined" ? BANJIR : [])){
+    if (S.m >= b.dari && S.m <= b.sampai){
+      kenaBanjir = true;
+      if (S.v > 8.5) S.v = Math.max(8.2, S.v - 18 * dt);
+      S.ciprat = Math.min(1.3, Math.max(0.25, (S.v - 4) / 8));
+      if (!b.kena){
+        b.kena = true;
+        if (S.v > 9.0){ S.outfit = Math.max(0, S.outfit - 12); pesan("Cok cok banjir teross! Cipratan!"); bunyi(180,.28,"triangle",.12); }
+        else pesan("Cok cok banjir teross!");
+      }
+    }
+  }
+  if (!kenaBanjir) S.ciprat = 0;
+
+  // Obstacle maut cuaca: BANJIR DALAM & GUNUNG SALJU TEBAL
+  // Di mode CUPU: hanya melambat & damage ringan; di UMUME & DARJO NYEL: langsung mogok & gagal dengan animasi lucu!
+  for (const h of (typeof BAHAYA_CUACA !== "undefined" ? BAHAYA_CUACA : [])){
+    if (Math.abs(S.m - h.m) < h.p * 0.45 && Math.abs(S.x - h.x) < h.w * 0.46){
+      if (df.id === "cupu"){
+        if (!h.kena){
+          h.kena = true; S.v = Math.min(S.v, 5.5); S.mood -= 12; S.ciprat = 1.2;
+          pesan(h.jenis === "banjir" ? "Hampir mogok! Untung mode CUPU!" : "Kesandung salju! Untung mode CUPU!");
+          bunyi(160,.25,"triangle",.11);
+        }
+        continue;
+      }
+      S.kecebur = h.jenis; S.keceburT = 0; lepasSemua();
+      pesan(h.jenis === "banjir" ? "BYUR!! Cok cok mogok kecebur!" : "BRUK!! Cok mogok nyungsep salju!");
+      if (typeof SUARA !== "undefined" && SUARA.mogok) SUARA.mogok(h.jenis);
+      return;
+    }
+  }
+  // Cek Terop Hajatan Manten (tutup 2 lajur, sisakan 1 lajur sempit!)
+  if (typeof TEROP !== "undefined"){
+    for (const tp of TEROP){
+      const d = tp.m - S.m;
+      if (!tp.horeg && d > 0 && d < 32){
+        tp.horeg = true;
+        if (typeof SUARA !== "undefined" && SUARA.suaraHoreg) SUARA.suaraHoreg();
+        pesan("Awas terop manten! Minggir ke lajur " + (tp.sisi < 0 ? "KANAN!" : "KIRI!"));
+      }
+      const xBlok = tp.sisi < 0 ? -1.4 : 1.4;
+      if (!tp.kena && Math.abs(d) < 5.2 && Math.abs(S.x - xBlok) < 2.65){
+        tp.kena = true; S.v = Math.max(2, S.v * .32); S.wheelie = 0;
+        S.outfit = Math.max(0, S.outfit - 14); S.mood -= Math.round(18 * df.dmg); S.kebal = 1.4;
+        S.pantul = tp.sisi < 0 ? 7.5 : -7.5;
+        pesan("Waduh cok, nabrak terop manten! Melu mangan rawon!");
+        bunyi(92, .32, "sawtooth", .14);
+      }
+    }
+  }
+  // Cek Lubang Ditanami Pohon Pisang (protes warga Sidoarjo!)
+  if (typeof PISANG !== "undefined"){
+    for (const ps of PISANG){
+      if (!ps.kena && Math.abs(ps.m - S.m) < 1.3 && Math.abs(ps.x - S.x) < 1.15){
+        ps.kena = true; S.v *= .48; S.wheelie = 0;
+        S.outfit = Math.max(0, S.outfit - 12); S.mood -= Math.round(12 * df.dmg);
+        pesan("Waduh! Nabrak wit gedang tengah dalan!");
+        bunyi(110, .24, "square", .11);
+      }
+    }
+  }
+  // Cek Palang Pintu Kereta Api (wajib ngerem pas sepur lewat!)
+  if (typeof KERETA !== "undefined"){
+    for (const ka of KERETA){
+      const d = ka.m - S.m;
+      if (!ka.aktif && !ka.lewat && d < 78 && d > -4){
+        ka.aktif = true; ka.fase = 0;
+        if (typeof SUARA !== "undefined" && SUARA.suaraKereta) SUARA.suaraKereta();
+        pesan("🚂 TENG-TENG-TENG! Palang KA turun, REM sek Rek!");
+      }
+      if (ka.aktif){
+        ka.fase += dt;
+        if (ka.fase > 1.8 && !ka.bunyi){ ka.bunyi = true; if (typeof SUARA !== "undefined" && SUARA.suaraKereta) SUARA.suaraKereta(); }
+        if (ka.fase >= 4.6){ ka.aktif = false; ka.lewat = true; pesan("Sepur wis lewat, gas terus Rek!"); }
+        if (d > 2 && d < 14 && S.v < 1.4 && !ka.bonus){
+          ka.bonus = true; S.mood = Math.min(100, S.mood + 10); S.bonusKhas += 25;
+          pesan("Sepur lewat sek, sabar Rek! +10 Mood");
+        }
+        if (Math.abs(d) < 2.1 && ka.fase > 0.7 && ka.fase < 4.2 && S.kebal <= 0){
+          S.m = ka.m - 3.6; S.v = 0; S.kebal = 1.5; S.wheelie = 0;
+          S.mood -= Math.round(24 * df.dmg); S.outfit = Math.max(0, S.outfit - 12);
+          pesan("Awas sepur, Rek! Ojo nerobos palang!");
+          bunyi(80, .38, "sawtooth", .16);
+        }
+      }
+    }
+  }
+  // Cek Pickup di Jalan: Es Teh Jumbo (Mood +15) & Kanebo/Jas Hujan (Outfit +20)
+  if (typeof PICKUP_JALAN !== "undefined"){
+    for (const pk of PICKUP_JALAN){
+      if (!pk.ambil && Math.abs(pk.m - S.m) < 1.8 && Math.abs(pk.x - S.x) < 1.15){
+        pk.ambil = true;
+        pk.obj.visible = false;
+        pk.obj.userData.hilang = true;
+        if (pk.obj.parent) pk.obj.parent.remove(pk.obj);
+        if (typeof pemicuSparkle === "function") pemicuSparkle(pk.x + belokJalan(pk.m), tinggi(pk.m, true) + 0.9, -pk.m, pk.jenis === "esteh" ? 0xffd23f : 0x38bdf8);
+        if (pk.jenis === "esteh"){ S.mood = Math.min(100, S.mood + 15); S.boost = Math.min(100, (S.boost || 0) + 20); pesan("🧋 Es Teh Jumbo Rp3.000! Segerrr +15 Mood!"); }
+        else { S.outfit = Math.min(100, S.outfit + 20); pesan("🧽 Kanebo & Jas Hujan! Outfit kering +20!"); }
+        if (typeof SUARA !== "undefined" && SUARA.suaraPickup) SUARA.suaraPickup();
+      }
+    }
+  }
+  const sisa = a => a.filter(o => { if (o.ugal ? (o.m - S.m > -55 && o.m - S.m < 145) : (o.m + (o.p || 0) - S.m > -9)) return true; bersihkan(o.obj); return false; });
+  S.kendaraan = sisa(S.kendaraan); S.rintangan = sisa(S.rintangan);
+  isiJalan();
+
+  if (!modeEndless && S.m >= L.jarak - 18){
+    S.parkir = true; S.parkirT = 0; lepasSemua();
+    pesan("Sampai di " + L.kedai + "! Parkir dulu...");
+    return;
+  }
+  if (S.m >= L.jarak){
+    if (modeEndless){
+      totalJarakEndless += Math.round(L.jarak);
+      level = (level + 1) % LEVEL.length;
+      const savedMood = Math.min(100, S.mood + 18), savedOutfit = S.outfit;
+      baru(); S.jalan = true; S.mood = savedMood; S.outfit = savedOutfit;
+      pesan("Lanjut → " + LEVEL[level].kedai + "!");
+      return;
+    }
+    selesai(true, "");
+  }
+  else if (S.mood <= 0) selesai(false, modeEndless ? `Endless berhenti di ${totalJarakEndless + Math.round(S.m)} m!` : "Mood habis. Pulang saja, ngopi sachet.");
+  else if (!modeEndless && S.waktu <= 0) selesai(false, L.kedai + " keburu tutup.");
+}
+
+function gambarJalurStrava(ctx, pts, x0, y0, w, h, tebal = 6.5){
+  if (!pts || pts.length < 2) return;
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => {
+    const x = x0 + px * w, y = y0 + py * h;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#fc4c02";
+  ctx.lineWidth = tebal;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  ctx.restore();
+}
+
+function selesai(sampai, alasan){
+  S.jalan = false; S.parkir = false; S.fotoFinish = !!sampai; hapusSesi(); lepasSemua();
+  ["rem","tin","bst","whl","gbr","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
+  const nama = baca("gts.nama", "") || "Rek", akhir = level === LEVEL.length-1;
+  let isi = alasan;
+  const hasilEl = $("hasil");
+  if (sampai){
+    const df = diffAktif(), mp = motorAktif(), isGowes = !!mp.gowes;
+    const bintang = 1 + (S.mood >= 50) + (S.outfit >= 80);
+    simpanBintang(level, bintang);
+    const poin = Math.round((Math.round(S.waktu)*5 + S.nyelip*20 + S.wheeliePoin + (S.bonusKhas || 0) + Math.max(0, Math.round(S.mood)) + Math.round(S.outfit) + level*50) * df.poin);
+    tulis("gts.poin", (+baca("gts.poin", 0) || 0) + poin);
+    const baruTerbuka = !akhir && level + 1 > terbuka;
+    if (!akhir){ terbuka = Math.max(terbuka, level+1); tulis("gts.terbuka", terbuka); tulis("gts.level", level+1); }
+    // Hitung metrik Strava realistis berbasis Google Maps Sidoarjo (Jarak km, Kec. Rata-rata, Waktu m:d, Kenaikan Elevasi!)
+    const ps = (typeof PETA_STRAVA !== "undefined" && PETA_STRAVA[level]) || { km:5.42, elev:24, pts:[[.15,.85],[.5,.5],[.85,.15]] };
+    const rasioCepat = Math.max(0.72, Math.min(1.28, (L.jarak / Math.max(25, S.t || 60)) / (mp.topSpeed * 0.72)));
+    const avgKmj = +((isGowes ? 23.5 : Math.min(48, mp.topSpeed * 1.95)) * rasioCepat).toFixed(1);
+    const totalDtk = Math.max(120, Math.round((ps.km / Math.max(8, avgKmj)) * 3600));
+    const mnt = Math.floor(totalDtk / 60), dtk = totalDtk % 60;
+    const elevTotal = Math.max(ps.elev, Math.round(ps.elev + (S.elevGain || 0) * 0.6));
+    const jarakTxt = ps.km.toFixed(2).replace(".", ",") + " km";
+    const waktuTxt = `${mnt}m ${String(dtk).padStart(2,"0")}d`;
+    const avgTxt   = avgKmj.toFixed(1).replace(".", ",") + " km/j";
+    const elevTxt  = elevTotal + " m";
+    ringkasTerakhir = { nama, stage:level+1, kedai:L.kedai, rute:L.rute, motor:mp.nama, gowes:isGowes, jarakTxt, waktuTxt, avgTxt, elevTxt, pts:ps.pts, bintang, poin, diff:df.nama };
+
+    // Posisikan kendaraan & pemain rapi di depan coffeeshop untuk sesi foto Strava!
+    S.m = L.jarak + 2.8; S.x = -4.6; S.v = 0;
+
+    if (hasilEl) hasilEl.classList.add("stravaMode");
+    if ($("stJarak")) $("stJarak").textContent = jarakTxt;
+    if ($("stWaktu")) $("stWaktu").textContent = waktuTxt;
+    if ($("stAvg"))   $("stAvg").textContent   = avgTxt;
+    if ($("stElev"))  $("stElev").textContent  = elevTxt;
+    const rcv = $("stravaRouteCv");
+    if (rcv){
+      const rctx = rcv.getContext("2d");
+      rctx.clearRect(0, 0, rcv.width, rcv.height);
+      gambarJalurStrava(rctx, ps.pts, 14, 10, rcv.width - 28, rcv.height - 20, 7.5);
+    }
+    if ($("stRingkas")){
+      $("stRingkas").innerHTML = `<b>☕ ${L.kedai}</b> · ${nama} · ${"★".repeat(bintang)}${"☆".repeat(3-bintang)} · <b>+${poin} Poin</b>` +
+        `<br>${mp.nama} · ${df.nama}` +
+        (baruTerbuka && L.unlockInfo ? `<br>🔓 <b>TERBUKA:</b> ${L.unlockInfo}` : "") +
+        (akhir ? "<br>🏆 Semua 12 Coffeeshop Sidoarjo Tamat!" : "");
+    }
+    if ($("stLanjut")) $("stLanjut").classList.toggle("sembunyi", akhir);
+    $("hasil").classList.remove("sembunyi");
+    if ($("stLanjut") && !akhir) $("stLanjut").focus();
+  } else {
+    ringkasTerakhir = null;
+    if (hasilEl) hasilEl.classList.remove("stravaMode");
+    $("judul").textContent = "Gagal ngopi";
+    $("rincian").textContent = isi;
+    if ($("simpanFoto")) $("simpanFoto").classList.add("sembunyi");
+    $("lanjut").classList.add("sembunyi");
+    $("hasil").classList.remove("sembunyi");
+    $("lagi").focus();
+  }
+}
+
+function unduhKartuFoto(){
+  if (!ringkasTerakhir) return;
+  const r = ringkasTerakhir, cv = document.createElement("canvas");
+  cv.width = 720; cv.height = 1280; // Rasio 9:16 IG Story / Strava Photo!
+  const ctx = cv.getContext("2d");
+  // Render 1 frame segar agar canvas 3D tercapture tajam, lalu crop-fill penuh ke 720x1280!
+  try {
+    if (typeof gambar === "function") gambar(performance.now());
+    renderer.render(scene, camera);
+    const src = renderer.domElement, sw = src.width, sh = src.height;
+    const scale = Math.max(720 / sw, 1280 / sh);
+    const dw = sw * scale, dh = sh * scale;
+    ctx.drawImage(src, (720 - dw) / 2, (1280 - dh) / 2, dw, dh);
+  } catch(e){ ctx.fillStyle = "#1c2430"; ctx.fillRect(0, 0, 720, 1280); }
+  // Gradasi lembut atas & bawah supaya teks putih Strava super kebaca
+  const gr = ctx.createLinearGradient(0, 0, 0, 1280);
+  gr.addColorStop(0, "rgba(10,16,28,0.42)"); gr.addColorStop(0.42, "rgba(10,16,28,0.08)");
+  gr.addColorStop(0.75, "rgba(10,16,28,0)"); gr.addColorStop(1, "rgba(10,16,28,0.52)");
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 720, 1280);
+  // Teks Overlay Strava Estetik di atas tengah langit (persis referensi!)
+  ctx.save();
+  ctx.textAlign = "center"; ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+  ctx.font = "700 22px system-ui, sans-serif"; ctx.fillText("Jarak", 360, 118);
+  ctx.font = "900 58px system-ui, sans-serif"; ctx.fillText(r.jarakTxt, 360, 180);
+  ctx.font = "700 22px system-ui, sans-serif"; ctx.fillText("Waktu", 360, 238);
+  ctx.font = "900 54px system-ui, sans-serif"; ctx.fillText(r.waktuTxt, 360, 296);
+  ctx.font = "700 20px system-ui, sans-serif"; ctx.fillText("Kec. Rata-rata", 225, 354); ctx.fillText("Kenaikan Elev", 495, 354);
+  ctx.font = "900 38px system-ui, sans-serif"; ctx.fillText(r.avgTxt, 225, 398); ctx.fillText(r.elevTxt, 495, 398);
+  // Gambar jalur jalan oranye Google Maps
+  gambarJalurStrava(ctx, r.pts, 220, 424, 280, 156, 12);
+  ctx.font = "900 36px system-ui, sans-serif";
+  ctx.fillText("S T R A V A", 360, 622);
+  // Watermark estetik di pojok kiri bawah
+  ctx.textAlign = "left";
+  ctx.font = "800 22px system-ui, sans-serif"; ctx.fillText(`☕ ${r.kedai} · Stage ${r.stage}/12`, 36, 1206);
+  ctx.font = "600 18px system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.fillText(`@${r.nama} · ${r.motor} · #GrandTheftSidoarjo`, 36, 1238);
+  ctx.restore();
+  const a = document.createElement("a");
+  a.download = `Strava_GTS_Stage${r.stage}_${r.kedai.replace(/\s+/g,"_")}.png`;
+  a.href = cv.toDataURL("image/png"); a.click();
+}

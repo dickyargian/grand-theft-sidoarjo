@@ -1,0 +1,9 @@
+# Folder kerja & referensi lokal (tidak perlu ikut repo / deploy)
+blender/
+audio_ref/
+cadangan-*/
+.claude/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

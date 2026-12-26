@@ -1,0 +1,478 @@
+"use strict";
+// ---------- Mesin Audio Akustik Nyata (Non-Looping, Ramah Telinga, 4-Fase Gas!) ----------
+// Menggantikan loop MP3 1-detik yang repetitif & sawtooth kasar dengan model akustik pembakaran nyata:
+// 1. Custom PeriodicWave (spektrum harmonik Fourier tiap karakter mesin: 4-Tak Matic, Racing Mberr, Bebek, 2-Tak Kolong, Vespa 2T)
+// 2. 4 Fase Gas Realistis: Idle (pelan) -> Buka Gas (ngebass bertenaga) -> Konstan (rileks adem) -> Tutup Gas/Rem (engine brake + pop)
+// 3. Organic Micro-Jitter (tidak ada 2 siklus pembakaran yang identik -> nol rasa "ngeloop"!)
+// 4. Sepeda Gowes: hening & adem saat mengayuh (desir ban halus), klik freehub mekanis lembut HANYA saat ngerem/coasting!
+// 5. Pajero/Fortuner Ugal Diesel: suara knalpot turbo-diesel Doppler pass-by berbasis jarak (keras pas nyalip, lalu menghilang!)
+
+// (Menggunakan global `ac` & `bunyi` yang dideklarasikan di js/inti.js)
+
+// Spektrum harmonik Fourier (real=0, imag=amplitudo harmonik 1..12) untuk karakter suara alami tanpa dengung kasar
+const SPEKTRUM_MESIN = {
+  matic_std:  [0, 1.0, 0.58, 0.28, 0.16, 0.08, 0.04, 0.02, 0.01],                // Bulat halus, rendah, tidak cempreng
+  matic_race: [0, 1.0, 0.85, 0.52, 0.34, 0.22, 0.14, 0.09, 0.05, 0.03],          // Ngebas dalam mberr khas knalpot racing
+  drag_brong: [0, 0.9, 1.0,  0.78, 0.56, 0.42, 0.30, 0.20, 0.14, 0.09, 0.05],    // Garang terbuka bore-up
+  bebek_4t:   [0, 1.0, 0.65, 0.45, 0.28, 0.16, 0.09, 0.05, 0.02],                // Ketukan 4-tak 1 silinder tegas
+  duatak_rx:  [0, 0.55, 1.0, 0.82, 0.64, 0.50, 0.36, 0.24, 0.15, 0.09, 0.05],    // Garing nyaring khas pipa kolong 2-tak
+  duatak_vsp: [0, 0.85, 0.78, 0.52, 0.32, 0.18, 0.10, 0.05, 0.02],               // Hangat berkarakter khas Vespa 2T
+  diesel_suv: [0, 1.0, 0.92, 0.64, 0.46, 0.30, 0.18, 0.12, 0.07, 0.04]           // Geraman berat turbo-diesel 4 silinder
+};
+
+const PROFIL_SUARA = {
+  vario:     { nama:"Knalpot Matic Standar",      spek:"matic_std",  transmisi:"cvt",      idleHz:34, maxHz:96,  subMul:0.5, subGain:0.42, lpIdle:240, lpCruise:560,  lpLoad:1150, peakHz:165, peakGain:4.5, noiseHz:420,  noiseVol:0.018, vol:0.068, backfire:0.0  },
+  kalcer:    { nama:"Knalpot Skuter Kalcer",      spek:"matic_std",  transmisi:"cvt",      idleHz:31, maxHz:88,  subMul:0.5, subGain:0.45, lpIdle:220, lpCruise:520,  lpLoad:1020, peakHz:150, peakGain:4.0, noiseHz:380,  noiseVol:0.016, vol:0.064, backfire:0.0  },
+  vespa_std: { nama:"Knalpot Vespa 4-Tak Halus",  spek:"matic_std",  transmisi:"cvt",      idleHz:32, maxHz:92,  subMul:0.5, subGain:0.44, lpIdle:230, lpCruise:540,  lpLoad:1080, peakHz:160, peakGain:4.2, noiseHz:400,  noiseVol:0.016, vol:0.064, backfire:0.0  },
+  aerox:     { nama:"Knalpot Racing Matic Mberr", spek:"matic_race", transmisi:"cvt_vva",  idleHz:36, maxHz:116, subMul:0.5, subGain:0.58, lpIdle:310, lpCruise:780,  lpLoad:1750, peakHz:135, peakGain:7.0, noiseHz:560,  noiseVol:0.026, vol:0.082, backfire:0.42 },
+  drag:      { nama:"Knalpot Racing Drag 250cc",  spek:"drag_brong", transmisi:"cvt_drag", idleHz:44, maxHz:152, subMul:0.5, subGain:0.52, lpIdle:420, lpCruise:1150, lpLoad:2350, peakHz:240, peakGain:7.5, noiseHz:880,  noiseVol:0.034, vol:0.088, backfire:0.82 },
+  supra:     { nama:"Knalpot Bebek 4-Tak (4 Gigi)", spek:"bebek_4t", transmisi:"gigi",     idleHz:33, maxHz:124, subMul:0.5, subGain:0.46, lpIdle:270, lpCruise:720,  lpLoad:1520, peakHz:210, peakGain:5.2, noiseHz:520,  noiseVol:0.022, vol:0.072, backfire:0.12, gigi:[0, 6.2, 11.4, 16.5, 23] },
+  rxking:    { nama:"Knalpot 2-Tak RX-King (5 Gigi)", spek:"duatak_rx", transmisi:"gigi",  idleHz:52, maxHz:215, subMul:0.5, subGain:0.24, lpIdle:520, lpCruise:1450, lpLoad:2950, peakHz:640, peakGain:6.8, noiseHz:1450, noiseVol:0.032, vol:0.076, backfire:0.35, gigi:[0, 5.8, 10.6, 15.4, 20.2, 26] },
+  vespa_2t:  { nama:"Knalpot 2-Tak Vespa Klasik", spek:"duatak_vsp", transmisi:"gigi",     idleHz:40, maxHz:145, subMul:0.5, subGain:0.36, lpIdle:340, lpCruise:920,  lpLoad:1850, peakHz:390, peakGain:5.8, noiseHz:820,  noiseVol:0.024, vol:0.072, backfire:0.18, gigi:[0, 7.5, 13.8, 21] },
+  rb_canyon: { nama:"Freehub Roadbike (Adem)",    spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:500,  noiseVol:0.012, vol:0.020, backfire:0.0  },
+  rb_fixie:  { nama:"Doltrap Fixie (Senyap)",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:450,  noiseVol:0.010, vol:0.018, backfire:0.0  }
+};
+
+function buatPinkNoise(ctx, dur = 3) {
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + w * 0.0555179;
+    b1 = 0.99332 * b1 + w * 0.0750759;
+    b2 = 0.96900 * b2 + w * 0.1538520;
+    b3 = 0.86650 * b3 + w * 0.3104856;
+    b4 = 0.55000 * b4 + w * 0.5329522;
+    b5 = -0.7616 * b5 - w * 0.0168980;
+    d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+    b6 = w * 0.115926;
+  }
+  return buf;
+}
+
+function buatWave(ctx, namaSpek) {
+  const arr = SPEKTRUM_MESIN[namaSpek] || SPEKTRUM_MESIN.matic_std;
+  const real = new Float32Array(arr.length);
+  const imag = new Float32Array(arr);
+  return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+}
+
+const SUARA = {
+  bisu: baca("gts.bisu", "0") === "1",
+  motorId: "vario",
+  rig: null,
+  dieselRig: null,
+  pinkBuf: null,
+  waveCache: {},
+  gigiAktif: 1,
+  vLalu: 0,
+  rpmHalus: 0,
+  bebanHalus: 0.2,
+  waktuLetup: 0,
+  waktuKlikHub: 0,
+  apiNyala: 0,
+  geberSampai: 0,
+  geberPuncak: 0,
+
+  aktif() {
+    if (this.bisu) return false;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+      return true;
+    } catch (e) { return false; }
+  },
+
+  ambilPink() {
+    if (!this.pinkBuf && ac) this.pinkBuf = buatPinkNoise(ac, 3);
+    return this.pinkBuf;
+  },
+
+  ambilWave(namaSpek) {
+    if (!ac) return null;
+    if (!this.waveCache[namaSpek]) this.waveCache[namaSpek] = buatWave(ac, namaSpek);
+    return this.waveCache[namaSpek];
+  },
+
+  mulaiMesin(motorId) {
+    if (motorId) this.motorId = motorId;
+    if (!this.aktif()) return;
+    if (this.rig) {
+      this.setMotor(this.motorId);
+      return;
+    }
+    try {
+      const p = PROFIL_SUARA[this.motorId] || PROFIL_SUARA.vario;
+      // 2 osilator pembakaran (fundamental + sub-bass) dengan PeriodicWave hangat
+      const osc1 = ac.createOscillator();
+      const osc2 = ac.createOscillator(); // harmonik detik kedua sedikit detune agar organik & penuh
+      const oscSub = ac.createOscillator();
+      const g2 = ac.createGain();
+      const subGain = ac.createGain();
+      const filtPeak = ac.createBiquadFilter();
+      const filtLP = ac.createBiquadFilter();
+      const noiseSrc = ac.createBufferSource();
+      const noiseFilt = ac.createBiquadFilter();
+      const noiseGain = ac.createGain();
+      const comp = ac.createDynamicsCompressor();
+      const master = ac.createGain();
+
+      const wv = this.ambilWave(p.spek);
+      osc1.setPeriodicWave(wv); osc1.frequency.value = p.idleHz;
+      osc2.setPeriodicWave(wv); osc2.frequency.value = p.idleHz * 1.006;
+      g2.gain.value = 0.28;
+      oscSub.type = "sine"; oscSub.frequency.value = p.idleHz * p.subMul;
+      subGain.gain.value = p.subGain;
+
+      filtPeak.type = "peaking";
+      filtPeak.frequency.value = p.peakHz; filtPeak.Q.value = 1.4; filtPeak.gain.value = p.peakGain;
+      filtLP.type = "lowpass";
+      filtLP.frequency.value = p.lpIdle; filtLP.Q.value = 0.85;
+
+      noiseSrc.buffer = this.ambilPink(); noiseSrc.loop = true;
+      noiseFilt.type = "bandpass"; noiseFilt.frequency.value = p.noiseHz; noiseFilt.Q.value = 1.1;
+      noiseGain.gain.value = 0.0001;
+
+      comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 4;
+      master.gain.value = 0.0001;
+
+      osc1.connect(filtPeak);
+      osc2.connect(g2).connect(filtPeak);
+      oscSub.connect(subGain).connect(filtPeak);
+      filtPeak.connect(filtLP).connect(comp).connect(master);
+      noiseSrc.connect(noiseFilt).connect(noiseGain).connect(master);
+      master.connect(ac.destination);
+
+      osc1.start(); osc2.start(); oscSub.start(); noiseSrc.start();
+      this.rig = { osc1, osc2, oscSub, g2, subGain, filtPeak, filtLP, noiseFilt, noiseGain, master };
+      this.siapkanDiesel();
+    } catch (e) {}
+  },
+
+  // Rig terpisah untuk suara Turbo-Diesel Pajero/Fortuner Ugal (hanya berbunyi saat mendekat/menyalip - Doppler pass-by!)
+  siapkanDiesel() {
+    if (this.dieselRig || !ac) return;
+    try {
+      const oscD = ac.createOscillator();
+      const oscSub = ac.createOscillator();
+      const oscTurbo = ac.createOscillator(); // siulan turbo tipis khas Pajero/Fortuner diesel!
+      const gSub = ac.createGain();
+      const gTurbo = ac.createGain();
+      const lp = ac.createBiquadFilter();
+      const nSrc = ac.createBufferSource();
+      const nFlt = ac.createBiquadFilter();
+      const nG = ac.createGain();
+      const master = ac.createGain();
+
+      oscD.setPeriodicWave(this.ambilWave("diesel_suv"));
+      oscD.frequency.value = 54;
+      oscSub.type = "sine"; oscSub.frequency.value = 27; gSub.gain.value = 0.72;
+      oscTurbo.type = "sine"; oscTurbo.frequency.value = 1950; gTurbo.gain.value = 0.025;
+      lp.type = "lowpass"; lp.frequency.value = 480; lp.Q.value = 1.0;
+
+      nSrc.buffer = this.ambilPink(); nSrc.loop = true;
+      nFlt.type = "bandpass"; nFlt.frequency.value = 260; nFlt.Q.value = 1.2; nG.gain.value = 0.14;
+      master.gain.value = 0.0001;
+
+      oscD.connect(lp); oscSub.connect(gSub).connect(lp);
+      oscTurbo.connect(gTurbo).connect(master);
+      lp.connect(master);
+      nSrc.connect(nFlt).connect(nG).connect(master);
+      master.connect(ac.destination);
+
+      oscD.start(); oscSub.start(); oscTurbo.start(); nSrc.start();
+      this.dieselRig = { oscD, oscSub, oscTurbo, gTurbo, lp, master };
+    } catch (e) {}
+  },
+
+  // Update suara diesel berbasis jarak relatif (d = k.m - S.m): Doppler naik saat datang dari belakang, turun saat menjauh ke depan!
+  updateDiesel(d, aktif) {
+    if (!this.dieselRig || !ac) return;
+    const t = ac.currentTime, dr = this.dieselRig;
+    if (!aktif || this.bisu || Math.abs(d) > 36) {
+      dr.master.gain.setTargetAtTime(0.0001, t, 0.09);
+      return;
+    }
+    // Kedekatan 0..1 (puncak tepat saat sejajar menyalip pemain di d ≈ 0!)
+    const dekat = Math.max(0, 1 - Math.abs(d) / 34);
+    const vol = Math.pow(dekat, 1.55) * 0.135;
+    // Efek Doppler nyata: sedikit lebih tinggi saat mendekat dari belakang (d < 0), turun berat saat menjauh ke depan (d > 0)
+    const doppler = d < 0 ? 1.12 : 0.90;
+    const jitter = 1 + Math.sin(t * 27) * 0.014;
+    const baseHz = 56 * doppler * jitter;
+    dr.oscD.frequency.setTargetAtTime(baseHz, t, 0.06);
+    dr.oscSub.frequency.setTargetAtTime(baseHz * 0.5, t, 0.06);
+    dr.oscTurbo.frequency.setTargetAtTime((1650 + dekat * 720) * doppler, t, 0.07);
+    dr.gTurbo.gain.setTargetAtTime(0.018 * dekat, t, 0.07);
+    dr.lp.frequency.setTargetAtTime(320 + dekat * 620, t, 0.06);
+    dr.master.gain.setTargetAtTime(vol, t, 0.05);
+  },
+
+  setMotor(motorId) {
+    if (!motorId || !PROFIL_SUARA[motorId]) return;
+    this.motorId = motorId;
+    if (!this.rig || !ac) return;
+    const p = PROFIL_SUARA[motorId], t = ac.currentTime, r = this.rig;
+    const wv = this.ambilWave(p.spek);
+    r.osc1.setPeriodicWave(wv);
+    r.osc2.setPeriodicWave(wv);
+    r.subGain.gain.setTargetAtTime(p.subGain, t, 0.06);
+    r.filtPeak.frequency.setTargetAtTime(p.peakHz, t, 0.06);
+    r.filtPeak.gain.setTargetAtTime(p.peakGain, t, 0.06);
+    r.noiseFilt.frequency.setTargetAtTime(p.noiseHz, t, 0.06);
+  },
+
+  hitungRpm(v, p) {
+    const absV = Math.max(0, Math.abs(v));
+    if (p.transmisi === "gigi" && p.gigi) {
+      let g = 1;
+      for (let i = 1; i < p.gigi.length - 1; i++) if (absV >= p.gigi[i]) g = i + 1;
+      this.gigiAktif = g;
+      const lo = p.gigi[g - 1], hi = p.gigi[g];
+      const frac = Math.min(1, Math.max(0, (absV - lo) / Math.max(0.5, hi - lo)));
+      return g === 1 ? frac * 0.88 : 0.36 + frac * 0.64;
+    }
+    if (p.transmisi === "cvt_drag") return Math.min(1, Math.pow(absV / 25.5, 0.72));
+    if (p.transmisi === "cvt_vva") return Math.min(1, (absV / 23.5) * 0.86 + (absV > 15 ? (absV - 15) * 0.018 : 0));
+    return Math.min(1, Math.pow(absV / 21.0, 0.84));
+  },
+
+  // Letupan knalpot racing (decel pop / backfire lembut & berkarakter, tidak memekakkan)
+  letup(intensitas = 0.7) {
+    if (!this.aktif() || !ac) return;
+    const t = ac.currentTime;
+    this.apiNyala = performance.now() + 180;
+    try {
+      const src = ac.createBufferSource(); src.buffer = this.ambilPink();
+      const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 340 + Math.random() * 220; bp.Q.value = 1.4;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.11 * intensitas, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.11);
+      src.connect(bp).connect(g).connect(ac.destination);
+      src.start(t, Math.random() * 1.5, 0.13);
+
+      const th = ac.createOscillator(), tg = ac.createGain();
+      th.type = "triangle";
+      th.frequency.setValueAtTime(125, t); th.frequency.exponentialRampToValueAtTime(42, t + 0.085);
+      tg.gain.setValueAtTime(0.09 * intensitas, t); tg.gain.exponentialRampToValueAtTime(0.0008, t + 0.09);
+      th.connect(tg).connect(ac.destination); th.start(t); th.stop(t + 0.095);
+    } catch (e) {}
+  },
+
+  // Klik mekanis freehub sepeda halus (HANYA saat coasting / mengerem, bukan saat mengayuh!)
+  klikFreehub(vol = 0.016) {
+    if (!ac || this.bisu) return;
+    const t = ac.currentTime;
+    try {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(2400 + Math.random() * 280, t);
+      o.frequency.exponentialRampToValueAtTime(1100, t + 0.014);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.016);
+      o.connect(g).connect(ac.destination);
+      o.start(t); o.stop(t + 0.018);
+    } catch (e) {}
+  },
+
+  // Fitur GEBER / BLAYER (tombol G saat main atau tombol 🔊 Geber di menu): hentakan gas singkat yang responsif & nyata!
+  geber(motorId) {
+    if (motorId) this.motorId = motorId;
+    if (!this.aktif() || !ac) return;
+    const p = PROFIL_SUARA[this.motorId] || PROFIL_SUARA.vario;
+    if (p.transmisi === "sepeda") { this.belSepeda(); return; }
+    const nowMs = performance.now();
+    this.geberSampai = nowMs + 720;
+    this.geberPuncak = nowMs + 240;
+    this.apiNyala = nowMs + 360;
+    // Jika sedang di menu (rig mesin belum menyala), mainkan 1 tarikan geber bersih
+    if (!this.rig || (typeof S !== "undefined" && S && !S.jalan)) {
+      try {
+        const t = ac.currentTime;
+        const osc1 = ac.createOscillator(), oscSub = ac.createOscillator();
+        const subG = ac.createGain(), pk = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), out = ac.createGain();
+        osc1.setPeriodicWave(this.ambilWave(p.spek));
+        oscSub.type = "sine"; subG.gain.value = p.subGain;
+        pk.type = "peaking"; pk.frequency.value = p.peakHz; pk.Q.value = 1.4; pk.gain.value = p.peakGain;
+        lp.type = "lowpass"; lp.Q.value = 0.9;
+        const puncakHz = p.idleHz + (p.maxHz - p.idleHz) * 0.88;
+        osc1.frequency.setValueAtTime(p.idleHz * 1.05, t);
+        osc1.frequency.exponentialRampToValueAtTime(puncakHz, t + 0.24);
+        osc1.frequency.exponentialRampToValueAtTime(p.idleHz * 1.04, t + 0.78);
+        oscSub.frequency.setValueAtTime(p.idleHz * p.subMul, t);
+        oscSub.frequency.exponentialRampToValueAtTime(puncakHz * p.subMul, t + 0.24);
+        oscSub.frequency.exponentialRampToValueAtTime(p.idleHz * p.subMul, t + 0.78);
+        lp.frequency.setValueAtTime(p.lpIdle * 1.2, t);
+        lp.frequency.exponentialRampToValueAtTime(p.lpLoad * 1.12, t + 0.24);
+        lp.frequency.exponentialRampToValueAtTime(p.lpIdle, t + 0.78);
+        out.gain.setValueAtTime(0.001, t);
+        out.gain.linearRampToValueAtTime(p.vol * 1.45, t + 0.12);
+        out.gain.setValueAtTime(p.vol * 1.28, t + 0.28);
+        out.gain.exponentialRampToValueAtTime(0.0008, t + 0.82);
+        osc1.connect(pk); oscSub.connect(subG).connect(pk);
+        pk.connect(lp).connect(out).connect(ac.destination);
+        osc1.start(t); oscSub.start(t); osc1.stop(t + 0.85); oscSub.stop(t + 0.85);
+      } catch (e) {}
+    }
+    if (p.backfire >= 0.3) setTimeout(() => this.letup(p.backfire * 0.85), 320);
+  },
+
+  // Update real-time 4-Fase Gas: Idle -> Buka Gas (akselerasi/boost) -> Konstan (adem rileks) -> Tutup Gas (rem/engine brake)!
+  updateMesin(v, jalan, rem = false, motorId = null, wheelie = 0) {
+    if (motorId && motorId !== this.motorId) this.setMotor(motorId);
+    if (!this.rig || !ac) return;
+    const t = ac.currentTime, r = this.rig, nowMs = performance.now();
+    const p = PROFIL_SUARA[this.motorId] || PROFIL_SUARA.vario;
+    if (!jalan || this.bisu) {
+      r.master.gain.setTargetAtTime(0.0001, t, 0.08);
+      r.noiseGain.gain.setTargetAtTime(0.0001, t, 0.08);
+      if (this.dieselRig) this.dieselRig.master.gain.setTargetAtTime(0.0001, t, 0.08);
+      this.vLalu = v;
+      return;
+    }
+
+    // Mode Sepeda Gowes: Hening & nyaman saat mengayuh, klik freehub halus HANYA saat ngerem/coasting!
+    if (p.transmisi === "sepeda") {
+      const sp = Math.min(1, Math.max(0, v / 16));
+      r.master.gain.setTargetAtTime(v > 1.2 ? 0.015 : 0.0001, t, 0.08);
+      r.osc1.frequency.setTargetAtTime(28, t, 0.1);
+      r.subGain.gain.setTargetAtTime(0.0001, t, 0.06);
+      r.g2.gain.setTargetAtTime(0.0001, t, 0.06);
+      r.filtLP.frequency.setTargetAtTime(160, t, 0.1);
+      // Desir ban & angin super pelan (tidak bikin pusing)
+      r.noiseFilt.frequency.setTargetAtTime(320 + sp * 460, t, 0.08);
+      r.noiseGain.gain.setTargetAtTime(v > 1.2 ? (0.008 + sp * 0.014) : 0.0001, t, 0.08);
+      // Freehub jangkrik halus hanya saat mengerem/coasting (bukan Fixie doltrap!)
+      if (this.motorId === "rb_canyon" && rem && v > 2.5) {
+        const jedaMs = Math.max(48, 130 - v * 4.5);
+        if (nowMs - this.waktuKlikHub > jedaMs) {
+          this.waktuKlikHub = nowMs;
+          this.klikFreehub(0.014 + sp * 0.01);
+        }
+      }
+      this.vLalu = v;
+      return;
+    }
+
+    // Deteksi 4 Fase Gas Motor Nyata!
+    const dv = v - this.vLalu;
+    const sedangGeber = nowMs < this.geberSampai;
+    const boostAktif = typeof S !== "undefined" && S && S.boosting;
+    const bukaGas = !rem && (dv > 0.035 || boostAktif || wheelie > 0.25 || sedangGeber);
+    const tutupGas = rem || dv < -0.05;
+    const diam = v < 0.8 && !sedangGeber;
+
+    // Target Beban Mesin (Load 0..1): Buka Gas = tinggi & bertenaga; Konstan = rileks adem; Tutup Gas = turun rendah!
+    let targetLoad = diam ? 0.12 : sedangGeber ? 1.0 : tutupGas ? 0.14 : bukaGas ? (boostAktif ? 1.0 : 0.78) : 0.36;
+    this.bebanHalus += (targetLoad - this.bebanHalus) * 0.12;
+
+    // Target RPM mulus + hentakan jika sedang Geber
+    let targetRpm = this.hitungRpm(v, p) + (boostAktif ? 0.18 : 0) + wheelie * 0.16;
+    if (sedangGeber) {
+      const fG = nowMs < this.geberPuncak ? 1.0 : Math.max(0.25, (this.geberSampai - nowMs) / 480);
+      targetRpm = Math.max(targetRpm, 0.35 + fG * 0.68);
+    }
+    this.rpmHalus += (Math.min(1.16, targetRpm) - this.rpmHalus) * (sedangGeber ? 0.24 : 0.14);
+
+    // Organic Micro-Jitter (kombinasi 3 frekuensi tak selaras -> nol pola ngeloop!)
+    const jitter = 1 + Math.sin(t * 17.3) * 0.007 + Math.sin(t * 31.7) * 0.005 + Math.sin(t * 7.1) * 0.006;
+    const freq = (p.idleHz + (p.maxHz - p.idleHz) * this.rpmHalus) * jitter;
+
+    // Filter LP mengikuti beban gas: pas jalan konstan suara adem bulat, pas buka gas/boost raungan terbuka!
+    const lpTarget = diam
+      ? p.lpIdle
+      : p.lpCruise + (p.lpLoad - p.lpCruise) * this.bebanHalus;
+    const volTarget = p.vol * (diam ? 0.38 : (0.48 + this.bebanHalus * 0.56 + this.rpmHalus * 0.24));
+
+    r.osc1.frequency.setTargetAtTime(freq, t, 0.045);
+    r.osc2.frequency.setTargetAtTime(freq * (1.005 + this.bebanHalus * 0.004), t, 0.045);
+    r.oscSub.frequency.setTargetAtTime(freq * p.subMul, t, 0.045);
+    r.g2.gain.setTargetAtTime(0.18 + this.bebanHalus * 0.22, t, 0.06);
+    r.subGain.gain.setTargetAtTime(p.subGain * (0.75 + this.bebanHalus * 0.4), t, 0.06);
+    r.filtLP.frequency.setTargetAtTime(lpTarget, t, 0.06);
+    r.noiseFilt.frequency.setTargetAtTime(p.noiseHz * (0.85 + this.rpmHalus * 0.55), t, 0.06);
+    r.noiseGain.gain.setTargetAtTime(p.noiseVol * (0.3 + this.bebanHalus * 0.9), t, 0.06);
+    r.master.gain.setTargetAtTime(volTarget, t, 0.06);
+
+    // Letupan halus khas knalpot racing saat tutup gas / rem dari kecepatan tinggi
+    if (p.backfire > 0.15 && tutupGas && v > 10 && (t - this.waktuLetup) > (0.45 + Math.random() * 0.35)) {
+      if (Math.random() < p.backfire * 0.7) {
+        this.letup(p.backfire * 0.75);
+        this.waktuLetup = t;
+      }
+    }
+    this.vLalu = v;
+  },
+
+  palang() {
+    if (!this.aktif()) return;
+    [880, 740].forEach((f, i) => setTimeout(() => { try { bunyi(f, 0.14, "sine", 0.05); } catch (e) {} }, i * 160));
+  },
+  belSepeda() {
+    if (!this.aktif() || !ac) return;
+    const t = ac.currentTime;
+    [0, 0.14].forEach(d => {
+      try {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(1960, t + d);
+        g.gain.setValueAtTime(0.075, t + d); g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.17);
+        o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + 0.19);
+      } catch (e) {}
+    });
+  },
+  telolet() {
+    if (!this.aktif()) return;
+    [[523,0],[659,120],[784,240],[659,360],[784,480],[1046,620]].forEach(([f, ms]) => {
+      setTimeout(() => { try { bunyi(f, 0.14, "triangle", 0.07); } catch (e) {} }, ms);
+    });
+  },
+  totWuk() {
+    if (!this.aktif()) return;
+    [[640,0,.11],[640,140,.11],[480,300,.14],[740,460,.16]].forEach(([f, ms, d]) => {
+      setTimeout(() => { try { bunyi(f, d, "triangle", 0.08); } catch (e) {} }, ms);
+    });
+  },
+  mogok(jenis) {
+    if (!this.aktif() || !ac) return;
+    const t = ac.currentTime;
+    try {
+      const src = ac.createBufferSource(); src.buffer = this.ambilPink();
+      const bp = ac.createBiquadFilter(); bp.type = "bandpass";
+      bp.frequency.setValueAtTime(jenis === "banjir" ? 520 : 220, t);
+      bp.frequency.exponentialRampToValueAtTime(120, t + 0.45);
+      const g = ac.createGain(); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      src.connect(bp).connect(g).connect(ac.destination); src.start(t); src.stop(t + 0.6);
+      [0, 0.22, 0.46].forEach((d, i) => setTimeout(() => { try { bunyi(115 - i * 24, 0.16, "triangle", 0.08); } catch (e) {} }, d * 1000));
+    } catch (e) {}
+  },
+  beli() {
+    if (!this.aktif()) return;
+    [523, 659, 784].forEach((f, i) => setTimeout(() => { try { bunyi(f, 0.12, "triangle", 0.07); } catch (e) {} }, i * 90));
+  },
+  suaraKereta() {
+    if (!this.aktif()) return;
+    [0, 340, 680].forEach(ms => setTimeout(() => { try { bunyi(980, 0.16, "triangle", 0.08); bunyi(1470, 0.12, "sine", 0.04); } catch (e) {} }, ms));
+  },
+  suaraHoreg() {
+    if (!this.aktif()) return;
+    [0, 210, 420, 630].forEach((ms, i) => setTimeout(() => { try { bunyi(i % 2 ? 72 : 56, 0.15, "sine", 0.10); } catch (e) {} }, ms));
+  },
+  suaraBakso() {
+    if (!this.aktif()) return;
+    [0, 170, 340].forEach(ms => setTimeout(() => { try { bunyi(1960, 0.07, "sine", 0.05); } catch (e) {} }, ms));
+  },
+  suaraPickup() {
+    if (!this.aktif()) return;
+    [587, 880, 1175].forEach((f, i) => setTimeout(() => { try { bunyi(f, 0.11, "sine", 0.07); } catch (e) {} }, i * 75));
+  },
+  toggle() {
+    this.bisu = !this.bisu;
+    tulis("gts.bisu", this.bisu ? "1" : "0");
+    if (this.rig && ac) this.rig.master.gain.setTargetAtTime(this.bisu ? 0.0001 : 0.025, ac.currentTime, 0.05);
+    if (this.dieselRig && ac) this.dieselRig.master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
+    return this.bisu;
+  }
+};

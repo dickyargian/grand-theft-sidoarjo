@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Grand Theft Sidoarjo</title>
+<meta name="claude:search" content="Game motor pixel retro dengan tampak belakang, berlatar jalanan macet Sidoarjo. Pemain memberi nama tokohnya, menyelip di antara motor, mobil, angkot, dan truk, menghindari lubang dan genangan, lalu sampai ke coffeeshop sebelum tutup. Bisa dimainkan dengan keyboard atau layar sentuh.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+  :root { --tinta:#1b1430; --krem:#fff1cf; --kuning:#ffcb3d; --merah:#e5484d; --toska:#1f8a85; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:100%; height:100%; overflow:hidden; background:var(--tinta); font-family:ui-monospace,Consolas,"Courier New",monospace; color:var(--tinta); }
+  body { touch-action:none; user-select:none; -webkit-user-select:none; }
+  canvas#game { display:block; width:100vw; height:100vh; height:100dvh; image-rendering:pixelated; }
+  .layar { position:fixed; inset:0; display:flex; padding:12px; overflow:auto; touch-action:pan-y; background:rgba(27,20,48,.45); }
+  .kartu { margin:auto; width:min(380px,100%); background:var(--krem); border:4px solid var(--tinta); box-shadow:6px 6px 0 var(--tinta); padding:16px; text-align:center; }
+  h1 { font-size:26px; line-height:1.1; color:var(--merah); text-shadow:2px 2px 0 var(--tinta); margin-bottom:6px; }
+  h2 { font-size:22px; margin-bottom:8px; }
+  p { font-size:13px; line-height:1.5; margin:6px 0; }
+  input { width:100%; font:inherit; font-size:16px; text-align:center; padding:8px; border:3px solid var(--tinta); background:#fff; user-select:text; -webkit-user-select:text; }
+  button { font:inherit; font-weight:bold; border:3px solid var(--tinta); background:#fff; color:var(--tinta); padding:9px 12px; cursor:pointer; touch-action:none; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--toska); outline-offset:2px; }
+  .pilih { display:flex; gap:8px; margin:10px 0; }
+  .pilih button { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .pilih canvas { width:66px; height:84px; image-rendering:pixelated; }
+  .pilih button[aria-pressed="true"] { background:var(--kuning); box-shadow:inset 0 0 0 3px #fff; }
+  .utama { width:100%; background:var(--merah); color:#fff; font-size:18px; margin-top:8px; }
+  .sembunyi { display:none !important; }
+  .tombol { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom)); width:76px; height:60px; font-size:16px; box-shadow:3px 3px 0 var(--tinta); }
+  #rem { left:14px; background:var(--merah); color:#fff; }
+  #tin { right:14px; background:var(--kuning); }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Arena permainan"></canvas>
+
+<button id="rem" class="tombol sembunyi">REM</button>
+<button id="tin" class="tombol sembunyi">TIN!</button>
+
+<div id="menu" class="layar">
+  <div class="kartu">
+    <h1>GRAND THEFT<br>SIDOARJO</h1>
+    <p>Mau ngopi, tapi jalanannya tidak mendukung.</p>
+    <input id="nama" maxlength="12" placeholder="Tulis namamu" autocomplete="off" aria-label="Nama tokoh">
+    <div class="pilih">
+      <button id="p0" aria-pressed="true"><canvas width="22" height="28"></canvas>Pemuda</button>
+      <button id="p1" aria-pressed="false"><canvas width="22" height="28"></canvas>Pemudi</button>
+    </div>
+    <p><b>Level 1: Kopi Delta</b><br>Kahuripan &rarr; Alun-alun. Sampai sebelum tutup.</p>
+    <p>Gas otomatis. Laptop: &larr; &rarr; belok, &darr; rem, spasi klakson.<br>HP: tahan sisi kiri/kanan layar, tombol REM dan TIN.</p>
+    <button id="mulai" class="utama">BERANGKAT!</button>
+    <p id="poin"></p>
+  </div>
+</div>
+
+<div id="hasil" class="layar sembunyi">
+  <div class="kartu">
+    <h2 id="judul"></h2>
+    <p id="rincian"></p>
+    <button id="lagi" class="utama">MAIN LAGI</button>
+    <button id="keMenu" style="width:100%;margin-top:8px">Ganti tokoh</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("game"), g = cv.getContext("2d");
+const JARAK = 1500, WAKTU = 120, D_PEMAIN = 5, TEPI = 4;
+
+// ---------- simpanan di peramban ----------
+function baca(k, awal){ try { return localStorage.getItem(k) ?? awal; } catch(e){ return awal; } }
+function tulis(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+
+// ---------- sprite pixel ----------
+function sprite(w, h, gambar){
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d");
+  gambar((warna, px, py, pw, ph) => { x.fillStyle = warna; x.fillRect(px, py, pw, ph); });
+  return c;
+}
+const T = "#140f24";
+function motor(baju, helm, celana, body, cewek){
+  return sprite(22, 28, r => {
+    r(T,8,19,6,9); r("#3b3750",9,21,4,6);                 // ban
+    r(T,5,15,12,7); r(body,6,16,10,5); r("#ff5a4f",9,17,4,2); r("#fff1cf",9,20,4,1); // bodi, lampu, pelat
+    r(T,1,13,4,2); r(T,17,13,4,2); r("#9fd3e0",1,11,3,2); r("#9fd3e0",18,11,3,2);    // setang, spion
+    r(celana,4,15,3,6); r(celana,15,15,3,6); r(T,3,21,4,2); r(T,15,21,4,2);
+    r(T,5,7,12,10); r(baju,6,8,10,8);                       // badan
+    r(baju,3,9,3,5); r(baju,16,9,3,5);
+    r("#d98e5f",3,13,2,2); r("#d98e5f",17,13,2,2);
+    r(T,6,0,10,9); r(helm,7,1,8,7); r("#ffffff",8,2,2,2); r(T,7,5,8,1);
+    if (cewek){ r("#2b1a14",6,7,3,7); r("#2b1a14",13,7,3,7); r("#e8c39a",8,10,6,5); r(T,10,10,2,1); }
+    else { r("#c9a227",8,10,6,6); r("#8a6d12",9,12,4,1); }  // tote bag / ransel
+  });
+}
+const OUTFIT = [
+  () => motor("#1f8a85","#ffcb3d","#2f3b57","#e5484d",false),
+  () => motor("#b9568f","#7bd3c4","#4a3b5c","#f2ead8",true)
+];
+const MOTOR_LAIN = [
+  motor("#4b5563","#111827","#27303f","#2563eb",false),
+  motor("#166534","#166534","#27303f","#374151",false),
+  motor("#c2410c","#e5e7eb","#3f3f46","#111827",true)
+];
+function mobil(warna){
+  return sprite(36, 28, r => {
+    r(T,3,21,7,7); r(T,26,21,7,7);
+    r(T,5,0,26,13); r(warna,7,2,22,11); r("#8fd0e6",9,4,18,7); r("#d6f3fb",10,5,6,2);
+    r(T,0,11,36,14); r(warna,2,13,32,10); r("#ff4136",3,15,6,3); r("#ff4136",27,15,6,3);
+    r("#fff1cf",13,17,10,4); r(T,2,22,32,2);
+  });
+}
+const MOBIL = [mobil("#d9d9de"), mobil("#c0392b"), mobil("#34495e")];
+const ANGKOT = sprite(38, 34, r => {
+  r(T,3,27,7,7); r(T,28,27,7,7);
+  r(T,1,0,36,30); r("#e8b21e",3,2,32,26); r("#1f8a85",3,19,32,4);
+  r("#8fd0e6",6,6,26,10); r(T,18,6,2,10); r("#d6f3fb",8,8,6,2);
+  r("#fff1cf",12,2,14,3); r("#ff4136",4,23,5,3); r("#ff4136",29,23,5,3); r("#fff1cf",14,24,10,3);
+});
+const TRUK = sprite(48, 56, r => {
+  r(T,3,45,9,11); r(T,36,45,9,11); r(T,0,0,48,48);
+  r("#b5452f",2,2,44,42); for (let i=8;i<44;i+=7) r("#8e3222",i,4,3,38);
+  r("#d8d2c4",23,2,2,42); r(T,2,44,44,3);
+  r("#ff4136",4,44,7,4); r("#ff4136",37,44,7,4); r("#ffcb3d",15,45,18,4);
+});
+const LUBANG = sprite(20, 8, r => {
+  r("#e9e6df",2,0,16,1); r("#e9e6df",0,2,1,4); r("#e9e6df",19,2,1,4); r("#e9e6df",2,7,16,1);
+  r("#161320",3,2,14,4); r("#161320",2,3,16,2); r("#4a3b2a",6,3,7,2);
+});
+const GENANGAN = sprite(28, 8, r => {
+  r("#4d8fb8",4,0,20,8); r("#4d8fb8",0,2,28,4); r("#a9dcef",6,2,8,1); r("#a9dcef",15,5,7,1);
+});
+const POHON = sprite(30, 44, r => {
+  r("#6b4423",13,24,5,20); r("#1d5c3a",4,6,22,18); r("#1d5c3a",0,12,30,9); r("#2f8a4f",7,2,16,14); r("#57b368",10,5,6,4);
+});
+function rumah(tembok, atap){
+  return sprite(46, 36, r => {
+    for (let i=0;i<10;i++) r(atap, 10-i, i+2, 26+i*2, 1);
+    r(atap,0,12,46,3); r(tembok,3,15,40,21); r(T,9,22,9,14); r("#8fd0e6",25,20,13,8); r(T,31,20,1,8);
+  });
+}
+const RUMAH = [rumah("#f2d9a6","#b5452f"), rumah("#a9d6c8","#7a4a2f"), rumah("#e7b6b6","#4b5d73")];
+const WARUNG = sprite(44, 30, r => {
+  r("#e5484d",0,0,44,8); for (let i=0;i<44;i+=10) r("#fff1cf",i,0,5,8);
+  r("#6b4423",3,8,3,22); r("#6b4423",38,8,3,22); r("#c98d4f",5,18,34,12); r("#ffcb3d",12,12,6,6); r("#57b368",24,13,5,5);
+});
+const LAMPU = sprite(12, 60, r => { r("#565a6e",5,4,2,56); r("#565a6e",2,3,8,2); r("#ffe9a3",0,4,5,4); });
+const BANDENG = sprite(56, 80, r => {          // tugu di Alun-alun, versi sederhana
+  r("#b9b2a6",6,70,44,10); r("#d8d2c4",14,60,28,10); r("#e9e6df",24,14,8,46); r("#ffcb3d",22,8,12,7);
+  [[6,24],[36,30],[8,44],[36,48]].forEach(([x,y]) => {
+    r("#9fb3c4",x+2,y,10,6); r("#dbe7ef",x+3,y+1,8,2); r("#9fb3c4",x+12,y-2,3,10); r(T,x+3,y+3,1,1);
+  });
+});
+function papan(teks, warna, w){
+  const c = sprite(w, 34, r => { r("#565a6e",6,16,3,18); r("#565a6e",w-9,16,3,18); r(T,0,0,w,20); r(warna,2,2,w-4,16); });
+  const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.font = "bold 10px monospace"; x.textAlign = "center"; x.textBaseline = "middle";
+  x.fillText(teks, w/2, 11);
+  return c;
+}
+const KEDAI = sprite(80, 60, r => {
+  r("#6b4423",2,10,76,50); r("#2b1a14",0,6,80,8); r("#ffcb3d",10,26,24,22); r(T,21,26,2,22);
+  r("#ffcb3d",46,26,24,34); r("#2b1a14",57,26,2,34); r("#fff1cf",16,36,8,8); r("#57b368",4,50,8,10);
+});
+(() => { const x = KEDAI.getContext("2d"); x.fillStyle="#fff1cf"; x.font="bold 10px monospace"; x.textAlign="center"; x.fillText("KOPI DELTA",40,22); })();
+
+const JENIS = {
+  motor:  {w:.9, h:1.15, img:() => MOTOR_LAIN},
+  mobil:  {w:1.7, h:1.32, img:() => MOBIL},
+  angkot: {w:1.8, h:1.6,  img:() => [ANGKOT]},
+  truk:   {w:2.2, h:2.55, img:() => [TRUK]}
+};
+const ZONA = [
+  {dari:0,    nama:"Kahuripan",     jeda:24, isi:1, jenis:["motor","motor","mobil"]},
+  {dari:300,  nama:"Jalan Kampung", jeda:21, isi:1, jenis:["motor","mobil","angkot"]},
+  {dari:600,  nama:"Pasar Tumpah",  jeda:17, isi:2, jenis:["motor","motor","angkot","mobil"]},
+  {dari:950,  nama:"Jalur Truk",    jeda:19, isi:2, jenis:["truk","mobil","motor"]},
+  {dari:1220, nama:"Alun-alun",     jeda:18, isi:2, jenis:["motor","mobil","angkot","motor"]}
+];
+const zonaDi = m => ZONA.reduce((a, z) => m >= z.dari ? z : a, ZONA[0]);
+
+// ---------- suara ----------
+let ac = null;
+function bunyi(frek, lama, tipe="square", keras=.08){
+  if (!ac) return;
+  const o = ac.createOscillator(), v = ac.createGain();
+  o.type = tipe; o.frequency.value = frek;
+  v.gain.setValueAtTime(keras, ac.currentTime);
+  v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + lama);
+  o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + lama);
+}
+
+// ---------- keadaan ----------
+let W = 480, H = 300, F = 250, HOR = 110, CAM = 3;
+function ukur(){
+  const a = innerWidth / innerHeight;
+  if (a >= 1){ H = 300; W = Math.round(H * a); HOR = Math.round(H*.36); F = Math.min(W*.55, 270); }
+  else { W = 240; H = Math.round(W / a); HOR = Math.round(H*.36); F = W*.95; }
+  CAM = Math.min(6, H*(a >= 1 ? .5 : .38)*D_PEMAIN / F);
+  cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
+}
+addEventListener("resize", ukur); ukur();
+
+let pilihan = +baca("gts.tokoh", 0) || 0;
+let pemainImg = OUTFIT[pilihan]();
+let S;
+function baru(){
+  S = { jalan:false, m:0, x:-1, v:0, waktu:WAKTU, mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
+        kendaraan:[], rintangan:[], barisBerikut:35, rintBerikut:70, pesan:"", pesanSisa:0, t:0 };
+  isiJalan();
+}
+function pesan(t){ S.pesan = t; S.pesanSisa = 1.6; }
+const acak = a => a[Math.random()*a.length|0];
+
+// Tiap baris selalu menyisakan minimal satu lajur kosong.
+const LAJUR = [-2.7, 0, 2.7];
+function isiJalan(){
+  while (S.barisBerikut < S.m + 140 && S.barisBerikut < JARAK - 40){
+    const z = zonaDi(S.barisBerikut);
+    const lajur = [...LAJUR].sort(() => Math.random() - .5).slice(0, z.isi);
+    lajur.forEach(lx => {
+      const jenis = acak(z.jenis), j = JENIS[jenis];
+      const geser = jenis === "motor" ? Math.random()*1.2 - .6 : Math.random()*.3 - .15;
+      S.kendaraan.push({ jenis, m:S.barisBerikut + Math.random()*3, x:lx+geser, tx:lx+geser, w:j.w, h:j.h,
+        img:acak(j.img()), v:4.5, henti:0, lewat:false });
+    });
+    S.barisBerikut += z.jeda + Math.random()*5;
+  }
+  while (S.rintBerikut < S.m + 140 && S.rintBerikut < JARAK - 60){
+    const lubang = Math.random() < .5;
+    S.rintangan.push({ lubang, m:S.rintBerikut, x:Math.random()*6 - 3, w:lubang?1.3:1.9, kena:false });
+    S.rintBerikut += 45 + Math.random()*35;
+  }
+}
+
+// ---------- kendali ----------
+const tahan = { kiri:false, kanan:false, rem:false };
+const jari = new Map();
+function hitungJari(){
+  const s = [...jari.values()];
+  tahan.kiri = s.includes("kiri"); tahan.kanan = s.includes("kanan");
+}
+cv.addEventListener("pointerdown", e => { jari.set(e.pointerId, e.clientX < innerWidth/2 ? "kiri" : "kanan"); hitungJari(); });
+["pointerup","pointercancel"].forEach(n => addEventListener(n, e => { jari.delete(e.pointerId); hitungJari(); }));
+$("rem").addEventListener("pointerdown", e => { e.preventDefault(); $("rem").setPointerCapture(e.pointerId); tahan.rem = true; });
+["pointerup","pointercancel","lostpointercapture"].forEach(n => $("rem").addEventListener(n, () => tahan.rem = false));
+$("tin").addEventListener("pointerdown", e => { e.preventDefault(); klakson(); });
+const TOMBOL = { ArrowLeft:"kiri", KeyA:"kiri", ArrowRight:"kanan", KeyD:"kanan", ArrowDown:"rem", KeyS:"rem" };
+addEventListener("keydown", e => {
+  if (!S.jalan) return;
+  if (TOMBOL[e.code]){ tahan[TOMBOL[e.code]] = true; e.preventDefault(); }
+  if (e.code === "Space"){ e.preventDefault(); if (!e.repeat) klakson(); }
+});
+addEventListener("keyup", e => { if (TOMBOL[e.code]) tahan[TOMBOL[e.code]] = false; });
+addEventListener("blur", () => { jari.clear(); tahan.kiri = tahan.kanan = tahan.rem = false; });
+
+function klakson(){
+  if (!S.jalan || S.klakson > 0) return;
+  S.klakson = 3; bunyi(440,.25); bunyi(554,.25);
+  S.kendaraan.forEach(k => {
+    const d = k.m - S.m;
+    if (d > 0 && d < 28 && k.jenis !== "truk" && Math.abs(k.x - S.x) < (k.w+.9)/2 + .4){
+      const arah = k.x >= S.x ? 1 : -1;
+      let tujuan = k.x + arah*1.6;
+      if (Math.abs(tujuan) > TEPI - k.w/2) tujuan = k.x - arah*1.6;
+      k.tx = tujuan;
+    }
+  });
+}
+
+// ---------- logika ----------
+function maju(dt){
+  S.t += dt; S.waktu -= dt; S.kebal -= dt; S.klakson -= dt; S.pesanSisa -= dt;
+  const target = tahan.rem ? 0 : 17;
+  S.v += Math.max(-24*dt, Math.min(7*dt, target - S.v));
+  S.m += S.v * dt;
+  const belok = (tahan.kanan?1:0) - (tahan.kiri?1:0);
+  S.x = Math.max(-TEPI+.45, Math.min(TEPI-.45, S.x + belok * 4.6 * Math.min(1, .25 + S.v/10) * dt));
+
+  for (const k of S.kendaraan){
+    let laju = 4.5;
+    if (k.henti > 0){ k.henti -= dt; laju = 0; }
+    else if (k.jenis === "angkot" && Math.random() < dt*.08 && k.m - S.m > 25) k.henti = 2;
+    for (const o of S.kendaraan)
+      if (o !== k && o.m > k.m && o.m - k.m < 5 && Math.abs(o.x - k.x) < (o.w+k.w)/2) laju = Math.min(laju, o.v);
+    k.v = laju; k.m += laju*dt;
+    k.x += Math.max(-3*dt, Math.min(3*dt, k.tx - k.x));
+
+    const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
+    if (S.kebal <= 0 && sela < 0 && d > -.6 && d < 1){
+      S.mood -= k.jenis === "truk" ? 34 : 22; S.kebal = 1.6; S.v = 2; k.lewat = true;
+      pesan(acak(["Aduh!","Matamu!","Loh loh loh!","Sabar, Rek!"])); bunyi(90,.35,"sawtooth",.15);
+    } else if (!k.lewat && d < 0){
+      k.lewat = true;
+      if (sela >= 0 && sela < .5 && S.v > 7){
+        S.nyelip++; S.mood = Math.min(100, S.mood + 3); pesan("Nyelip mulus!"); bunyi(880,.12);
+      }
+    }
+  }
+  for (const r of S.rintangan){
+    const d = r.m - S.m;
+    if (!r.kena && d < .6 && d > -.6 && Math.abs(r.x - S.x) < r.w/2 + .2){
+      r.kena = true;
+      if (r.lubang){ S.mood -= 14; S.v = Math.min(S.v, 6); pesan("Gronjal!"); bunyi(70,.25,"sawtooth",.14); }
+      else if (S.v > 8){ S.outfit -= 20; pesan("Outfit-ku!"); bunyi(200,.3,"triangle",.14); }
+    }
+  }
+  S.kendaraan = S.kendaraan.filter(k => k.m - S.m > -4);
+  S.rintangan = S.rintangan.filter(r => r.m - S.m > -4);
+  isiJalan();
+  S.outfit = Math.max(0, S.outfit);
+
+  if (S.m >= JARAK) selesai(true, "");
+  else if (S.mood <= 0) selesai(false, "Mood habis. Pulang saja, ngopi sachet.");
+  else if (S.waktu <= 0) selesai(false, "Kopi Delta keburu tutup.");
+}
+
+function selesai(sampai, alasan){
+  S.jalan = false; jari.clear(); tahan.kiri = tahan.kanan = tahan.rem = false;
+  $("rem").classList.add("sembunyi"); $("tin").classList.add("sembunyi");
+  const nama = baca("gts.nama", "Rek") || "Rek";
+  let isi = alasan;
+  if (sampai){
+    const bintang = 1 + (S.mood >= 50) + (S.outfit >= 80);
+    const poin = Math.round(S.waktu)*5 + S.nyelip*20 + Math.max(0, Math.round(S.mood)) + Math.round(S.outfit);
+    tulis("gts.poin", (+baca("gts.poin", 0) || 0) + poin);
+    $("judul").textContent = "Sampai, " + nama + "!";
+    isi = "★".repeat(bintang) + "☆".repeat(3-bintang) +
+      `\nSisa waktu ${Math.ceil(S.waktu)} dtk\nNyelip mulus ${S.nyelip}x\nMood ${Math.max(0,Math.round(S.mood))}, Outfit ${Math.round(S.outfit)}\n+${poin} poin`;
+  } else $("judul").textContent = "Gagal ngopi";
+  $("rincian").style.whiteSpace = "pre-line"; $("rincian").textContent = isi;
+  $("hasil").classList.remove("sembunyi"); $("lagi").focus();
+}
+
+// ---------- gambar ----------
+const layarX = (x, d) => W/2 + (x - S.x*.6) * F / d;
+const layarY = d => HOR + CAM * F / d;
+function benda(img, x, d, lebarM, tinggiM){
+  const s = F / d, w = Math.round(lebarM*s), h = Math.round(tinggiM*s);
+  if (w < 1 || h < 1) return;
+  const px = Math.round(layarX(x, d) - w/2), py = Math.round(layarY(d) - h);
+  if (px > W || px + w < 0) return;
+  g.drawImage(img, px, py, w, h);
+}
+function kotak(c, x, y, w, h){ g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+const PAPAN = ZONA.slice(1).map(z => ({ m:z.dari, x:-6.2, img:papan(z.nama.toUpperCase(), "#1f6f43", 92), w:4.6, h:1.7 }));
+
+function gambar(){
+  // langit dan latar
+  ["#5b4b8a","#8a5a94","#c96f86","#f0946b","#ffc073"].forEach((c,i) => kotak(c, 0, i*HOR/5, W, HOR/5+1));
+  kotak("#ffe9a3", W*.68, HOR*.45, 22, 22);
+  const geser = -S.x*3;
+  for (let i=-1;i<W/26+2;i++){
+    const t = 8 + (i*37 % 17 + 17) % 17;
+    kotak("#4a3b66", i*26+geser, HOR-t, 22, t);
+  }
+  // tanah, aspal, marka (digambar per baris piksel)
+  for (let y = HOR; y < H; y++){
+    const d = CAM*F/(y - HOR + .5), m = S.m + d - D_PEMAIN, s = F/d;
+    const gelap = Math.floor(m/4) % 2 === 0;
+    kotak(gelap ? "#3f7d4a" : "#468a52", 0, y, W, 1);
+    const ki = layarX(-TEPI, d), ka = layarX(TEPI, d);
+    kotak(gelap ? "#b9b2a6" : "#a9a296", ki - 1.3*s, y, 1.3*s, 1);           // trotoar
+    kotak(gelap ? "#4a4757" : "#514e5f", ki, y, ka-ki, 1);                   // aspal
+    kotak(gelap ? "#fff1cf" : "#e5484d", ki, y, Math.max(1,.16*s), 1);
+    kotak(gelap ? "#ffcb3d" : "#1b1430", ka, y, Math.max(1,.4*s), 1);        // median
+    if (Math.floor(m/3) % 2 === 0) [-1.35, 1.35].forEach(x => kotak("#d8d6e0", layarX(x,d), y, Math.max(1,.1*s), 1));
+  }
+  // semua benda, dari yang paling jauh
+  const antre = [];
+  const dorong = (m, fn) => { const d = m - S.m + D_PEMAIN; if (d > 1.8 && d < 120) antre.push({d, fn}); };
+  for (let i = Math.floor((S.m-5)/9); i*9 < S.m + 115; i++){
+    const h = ((i*7919) % 13 + 13) % 13, m = i*9;
+    const pasar = zonaDi(m).nama === "Pasar Tumpah";
+    if (pasar) dorong(m, d => benda(WARUNG, -6.4, d, 3, 2.1));
+    else if (h < 6) dorong(m, d => benda(RUMAH[h%3], -8.4, d, 4.6, 3.6));
+    else dorong(m, d => benda(POHON, -6.2, d, 2.6, 3.8));
+    dorong(m + 4, d => benda(h % 2 ? POHON : RUMAH[h%3], h % 2 ? 6 : 8.2, d, h % 2 ? 2.6 : 4.6, h % 2 ? 3.8 : 3.6));
+    if (i % 3 === 0) dorong(m + 2, d => benda(LAMPU, -5, d, .9, 4.5));
+  }
+  PAPAN.forEach(p => dorong(p.m, d => benda(p.img, p.x, d, p.w, p.h)));
+  dorong(1330, d => benda(BANDENG, 7, d, 5, 7.2));
+  dorong(JARAK + 6, d => benda(KEDAI, -6.8, d, 5.4, 4));
+  S.rintangan.forEach(r => dorong(r.m, d => benda(r.lubang ? LUBANG : GENANGAN, r.x, d, r.w, r.lubang ? .28 : .3)));
+  // kendaraan yang sudah di belakang pemain dibuat tembus pandang supaya motor tidak tertutup
+  S.kendaraan.forEach(k => dorong(k.m, d => { g.globalAlpha = d < D_PEMAIN ? .35 : 1; benda(k.img, k.x, d, k.w, k.h); g.globalAlpha = 1; }));
+  dorong(S.m, d => {
+    if (S.kebal > 0 && Math.floor(S.t*12) % 2) return;
+    kotak("rgba(0,0,0,.3)", layarX(S.x,d) - .45*F/d, layarY(d)-3, .9*F/d, 5);
+    benda(pemainImg, S.x, d, 1.0, 1.27);
+  });
+  antre.sort((a,b) => b.d - a.d).forEach(o => o.fn(o.d));
+  if (S.jalan || S.m > 0) hud();
+}
+
+function tulisan(t, x, y, warna="#fff", ukuran=10, rata="left"){
+  g.font = `bold ${ukuran}px monospace`; g.textAlign = rata; g.textBaseline = "top";
+  g.fillStyle = "#1b1430"; g.fillText(t, x+1, y+1); g.fillStyle = warna; g.fillText(t, x, y);
+}
+function batang(label, nilai, x, y, warna){
+  tulisan(label, x, y);
+  kotak("#1b1430", x+44, y, 54, 9); kotak(warna, x+46, y+2, Math.max(0, nilai)*.5, 5);
+}
+function hud(){
+  batang("MOOD", S.mood, 6, 6, S.mood < 35 ? "#e5484d" : "#ffcb3d");
+  batang("OUTFIT", S.outfit, 6, 19, "#7bd3c4");
+  tulisan(Math.max(0, Math.ceil(S.waktu)) + " dtk", W-6, 6, S.waktu < 20 ? "#ff8a80" : "#fff", 14, "right");
+  tulisan(Math.max(0, Math.ceil(JARAK - S.m)) + " m lagi", W-6, 23, "#fff", 10, "right");
+  kotak("#1b1430", 6, 35, W-12, 5); kotak("#ffcb3d", 7, 36, (W-14)*Math.min(1, S.m/JARAK), 3);
+  tulisan(zonaDi(S.m).nama, W/2, 44, "#fff1cf", 10, "center");
+  if (S.pesanSisa > 0) tulisan(S.pesan, W/2, HOR - 30, "#ffcb3d", 16, "center");
+  if (S.klakson > 0) tulisan("klakson " + Math.ceil(S.klakson), W-6, 46, "#fff", 9, "right");
+}
+
+// ---------- alur ----------
+let lalu = performance.now();
+function putar(kini){
+  const dt = Math.min(.05, Math.max(0, (kini - lalu)/1000)); lalu = kini;
+  if (S.jalan && !document.hidden) maju(dt);
+  gambar();
+  requestAnimationFrame(putar);
+}
+function mulai(){
+  tulis("gts.nama", $("nama").value.trim());
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){}
+  baru(); S.jalan = true; lalu = performance.now();
+  $("menu").classList.add("sembunyi"); $("hasil").classList.add("sembunyi");
+  document.activeElement.blur();
+  if (matchMedia("(pointer: coarse)").matches || innerWidth < 700){
+    $("rem").classList.remove("sembunyi"); $("tin").classList.remove("sembunyi");
+  }
+  pesan("Budal, " + (baca("gts.nama","") || "Rek") + "!");
+}
+function pilih(i){
+  pilihan = i; pemainImg = OUTFIT[i](); tulis("gts.tokoh", i);
+  [0,1].forEach(n => $("p"+n).setAttribute("aria-pressed", n === i));
+}
+[0,1].forEach(i => {
+  $("p"+i).querySelector("canvas").getContext("2d").drawImage(OUTFIT[i](), 0, 0);
+  $("p"+i).onclick = () => pilih(i);
+});
+function tampilPoin(){ $("poin").textContent = "Total poin: " + (+baca("gts.poin",0) || 0); }
+$("nama").value = baca("gts.nama", "");
+$("nama").addEventListener("input", e => tulis("gts.nama", e.target.value));
+$("mulai").onclick = mulai;
+$("nama").addEventListener("keydown", e => { if (e.key === "Enter") mulai(); });
+$("lagi").onclick = mulai;
+$("keMenu").onclick = () => { baru(); tampilPoin(); $("hasil").classList.add("sembunyi"); $("menu").classList.remove("sembunyi"); };
+pilih(pilihan ? 1 : 0); tampilPoin(); baru();
+requestAnimationFrame(putar);
+</script>
+</body>
+</html>
