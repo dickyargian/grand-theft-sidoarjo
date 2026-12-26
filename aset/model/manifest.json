@@ -8,7 +8,7 @@
     { "file": "sketchfab/toyota_alphard_2025.glb?v=2", "panjang": 4.95, "putarY": 90, "tahap": 4, "pelat": true, "pelatY": 0.58, "pelatZ": 0.04, "pelatW": 0.44 }
   ],
   "motor": [
-    { "file": "sketchfab/vario_psx_style_-_han66st.glb", "panjang": 1.92, "putarY": 180, "pelat": false, "pengendaraMotor": true, "tinggiOrang": 0.0, "zOrang": -0.90 },
+    { "file": "sketchfab/vario_psx_style_-_han66st.glb?v=2", "panjang": 1.92, "putarY": 180, "pelat": false, "pengendaraMotor": true, "tinggiOrang": 0.0, "zOrang": -0.90 },
     { "file": "sketchfab/honda_vario_led_old_250cc_dragspec.glb?v=2", "panjang": 2.02, "putarY": 0, "pelat": false, "pengendaraMotor": true, "tinggiOrang": -0.08, "zOrang": -0.95 },
     { "file": "sketchfab/honda_supra_x_125.glb", "panjang": 1.94, "putarY": 0, "pelat": false, "pengendaraMotor": true, "tinggiOrang": -0.02, "zOrang": -0.92 }
   ],

@@ -276,11 +276,11 @@ function buatPemain(i, motorId="kalcer", kustom={}){
 // Koordinat IK presisi per-motor hasil pengukuran grid 0.1m di Blender (jok, stang kiri/kanan, footpeg/dek, condong badan, & gowes pedal)
 const POSE_MOTOR = {
   kalcer:    { seatY:1.015, seatZ:0.17, handL:[-0.315, 1.085, -0.50], handR:[0.315, 1.085, -0.50], foot:[0.135, 0.47, -0.36], footIdle:[-0.36, 0.12, -0.02], leanIdle:0.14, leanRide:0.30 },
-  vario:     { seatY:0.795, seatZ:0.22, handL:[-0.26,  0.99,  -0.10], handR:[0.18,  0.88,  -0.22], foot:[0.16,  0.38, -0.16], footIdle:[-0.34, 0.12,  0.04], leanIdle:0.06, leanRide:0.16 },
+  vario:     { seatY:0.795, seatZ:0.22, handL:[-0.275, 0.99,  -0.30], handR:[0.275, 0.99,  -0.30], foot:[0.16,  0.38, -0.16], footIdle:[-0.34, 0.12,  0.04], leanIdle:0.06, leanRide:0.16 },
   supra:     { seatY:0.805, seatZ:0.24, handL:[-0.29,  1.00,  -0.27], handR:[0.29,  1.00,  -0.27], foot:[0.22,  0.35, -0.10], footIdle:[-0.35, 0.12,  0.05], leanIdle:0.10, leanRide:0.22 },
   drag:      { seatY:0.755, seatZ:0.20, handL:[-0.29,  0.79,  -0.45], handR:[0.29,  0.79,  -0.45], foot:[0.25,  0.33,  0.04], footIdle:[-0.35, 0.12,  0.08], leanIdle:0.54, leanRide:0.72 },
   aerox:     { seatY:0.725, seatZ:0.18, handL:[-0.28,  0.91,  -0.36], handR:[0.28,  0.91,  -0.36], foot:[0.20,  0.33, -0.18], footIdle:[-0.35, 0.12,  0.04], leanIdle:0.20, leanRide:0.34 },
-  rxking:    { seatY:0.875, seatZ:0.30, handL:[-0.27,  0.99,  -0.22], handR:[0.25,  1.12,  -0.35], foot:[0.25,  0.37,  0.08], footIdle:[-0.35, 0.12,  0.06], leanIdle:0.14, leanRide:0.28 },
+  rxking:    { seatY:0.865, seatZ:0.30, handL:[-0.28,  1.025, -0.29], handR:[0.28,  1.025, -0.29], foot:[0.25,  0.37,  0.08], footIdle:[-0.35, 0.12,  0.06], leanIdle:0.14, leanRide:0.28 },
   vespa_std: { seatY:0.875, seatZ:0.15, handL:[-0.27,  1.03,  -0.25], handR:[0.27,  1.03,  -0.25], foot:[0.16,  0.40, -0.15], footIdle:[-0.35, 0.12,  0.02], leanIdle:0.08, leanRide:0.18 },
   vespa_2t:  { seatY:0.825, seatZ:0.26, handL:[-0.33,  0.93,  -0.34], handR:[0.33,  0.93,  -0.34], foot:[0.18,  0.32, -0.10], footIdle:[-0.35, 0.12,  0.04], leanIdle:0.24, leanRide:0.36 },
   rb_canyon: { seatY:1.095, seatZ:0.26, handL:[-0.21,  0.93,  -0.44], handR:[0.21,  0.93,  -0.44], foot:[0.14,  0.39,  0.08], footIdle:[-0.30, 0.12,  0.08], leanIdle:0.65, leanRide:0.88, gowes:true, crank:[0.14, 0.39, 0.08, 0.165] },
