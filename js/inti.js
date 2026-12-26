@@ -797,10 +797,9 @@ function selesai(sampai, alasan){
       gambarJalurStrava(rctx, ps.pts, 14, 10, rcv.width - 28, rcv.height - 20, 7.5);
     }
     if ($("stRingkas")){
-      $("stRingkas").innerHTML = `<b>☕ ${L.kedai}</b> · ${nama.replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")} · ${"★".repeat(bintang)}${"☆".repeat(3-bintang)} · <b>+${poin} Poin</b>` +
-        `<br>${mp.nama} · ${df.nama}` +
-        (baruTerbuka && L.unlockInfo ? `<br>🔓 <b>TERBUKA:</b> ${L.unlockInfo}` : "") +
-        (akhir ? "<br>🏆 Semua 12 Coffeeshop Sidoarjo Tamat!" : "");
+      const nmAman = nama.replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+      const bukaTxt = akhir ? " · 🏆 TAMAT 12 STAGE" : (baruTerbuka ? ` · 🔓 Stage ${Math.min(LEVEL.length, level + 2)} Terbuka` : "");
+      $("stRingkas").innerHTML = `☕ ${L.kedai} · ${nmAman} · ${"★".repeat(bintang)}${"☆".repeat(3-bintang)} · +${poin} Poin · ${mp.nama} · ${df.nama}${bukaTxt}`;
     }
     if ($("stLanjut")) $("stLanjut").classList.toggle("sembunyi", akhir);
     $("hasil").classList.remove("sembunyi");

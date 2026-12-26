@@ -393,7 +393,7 @@ function susun(L){
     if (acakKe > .5) taruh(rumah(), 14, m+3, Math.PI);
     else if (L.latar === "tambak") taruh(kelapa(), 11.5, m+3);
     else taruh(pohon(), 11.5 + Math.random()*3, m+3);
-    if (i % 3 === 0) taruh(tiang(isMalam), -5.5, m+2);
+    if (i % 3 === 0 && m < L.jarak - 22) taruh(tiang(isMalam), -5.5, m+2);
     if (i % 2 === 0){ const p = pohon(); p.scale.setScalar(.45); taruh(p, 4.25, m+6); }
   }
   isiLatarPadat(L, isMalam);
