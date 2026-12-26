@@ -56,7 +56,7 @@ Pemain berangkat dari rumah di **Kahuripan, Sidoarjo** menuju deretan **coffeesh
   - Baris 3: Mini-map HP (motor) / **Garmin Cyclocomp** (sepeda gowes) **tembus pandang**.
   - **Kontrol HP 3 Zona Sentuh**: Tahan kiri layar (belok kiri), **tengah layar (REM)**, kanan layar (belok kanan), ditambah 4 tombol rapi di bawah (`⚡ BOOST`, `🔥 GEBER`, `🏍️ STAND`, `📣 TIN!`).
 - **Auto-Save & Kode Save**: Progres stage, bintang, poin, dan sesi terakhir otomatis tersimpan di `localStorage` (`gts.sesi`, `gts.bintang`), plus fitur **Salin / Muat Kode Save** untuk pindah perangkat.
-- **Deploy Otomatis di Vercel**: Bundel sudah dirampingkan (< 100 MB) dengan lazy-loading GLB dan konfigurasi `vercel.json`.
+- **Deploy Otomatis di Cloudflare Pages**: Bundel sudah dirampingkan (< 100 MB) dengan lazy-loading GLB dan konfigurasi cache `_headers`.
 
 ---
 
@@ -76,8 +76,8 @@ git clone https://github.com/dickyargian/grand-theft-sidoarjo.git
 cd grand-theft-sidoarjo
 ```
 
-### 3. ⚠️ Penting: Atur Git Author agar Auto-Deploy Vercel Jalan
-Repo ini terhubung ke **Vercel Hobby Plan**. Agar setiap `git push` tidak diblokir Vercel karena perbedaan author email, jalankan perintah ini **sekali saja** di dalam folder proyek di Mac:
+### 3. Atur Git Author
+Agar semua commit tercatat atas nama yang sama di setiap laptop, jalankan perintah ini **sekali saja** di dalam folder proyek di Mac:
 ```bash
 git config user.name "dickyargian"
 git config user.email "dickyargian8@gmail.com"
@@ -94,7 +94,7 @@ http://localhost:8765/
 ```
 > **Tips uji tampilan HP di Mac:** Buka Chrome DevTools (`Cmd + Option + I`) → aktifkan Device Toolbar (`Cmd + Shift + M`) → pilih **iPhone 14 Pro (`390×844`)**.
 
-### 5. Alur Edit, Cek Error, dan Deploy ke Vercel
+### 5. Alur Edit, Cek Error, dan Deploy ke Cloudflare Pages
 Setiap kali selesai mengedit kode di Mac:
 1. **Cek sintaks seluruh file JS** agar tidak ada error saat live:
    ```bash
@@ -107,7 +107,7 @@ Setiap kali selesai mengedit kode di Mac:
    git commit -m "feat: deskripsi perubahan singkat"
    git push origin main
    ```
-4. Tunggu sekitar **15–25 detik**, Vercel akan otomatis membangun dan memperbarui [https://grand-theft-sidoarjo.vercel.app/](https://grand-theft-sidoarjo.vercel.app/).
+4. Tunggu sekitar **15–25 detik**, Cloudflare Pages akan otomatis memperbarui [https://grand-theft-sidoarjo.pages.dev/](https://grand-theft-sidoarjo.pages.dev/).
 
 ---
 
@@ -141,7 +141,7 @@ grand-theft-sidoarjo/
     └── mesin.js        # Utilitas helper & penyimpanan progres (localStorage / Kode Save)
 ```
 
-> **Catatan Folder yang Di-ignore Git (`.gitignore`):** Folder kerja mentah lokal seperti `blender/`, `audio_ref/`, dan `cadangan-*/` tidak ikut di-upload ke GitHub agar repo tetap ringan dan siap deploy di Vercel.
+> **Catatan Folder yang Di-ignore Git (`.gitignore`):** Folder kerja mentah lokal seperti `blender/`, `audio_ref/`, dan `cadangan-*/` tidak ikut di-upload ke GitHub agar repo tetap ringan dan siap deploy di Cloudflare Pages.
 
 ---
 
