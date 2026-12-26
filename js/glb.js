@@ -157,11 +157,29 @@
     { id:"drag",      file:"sketchfab/honda_vario_led_old_250cc_dragspec.glb?v=2", panjang:2.08, putarY:0 },
     { id:"aerox",     file:"sketchfab/yamaha_aerox_155.glb?v=2",                panjang:1.98, putarY:0 },
     { id:"rxking",    file:"sketchfab/yamaha_rx_king.glb?v=2",              panjang:1.98, putarY:0 },
-    { id:"vespa_std", file:"sketchfab/vespa_primavera_sprint.glb?v=2",          panjang:1.88, putarY:180 },
+    { id:"vespa_std", file:"sketchfab/vespa_primavera_sprint.glb?v=2",          panjang:1.88, putarY:180, luruskan:{ sudut:-9, y:1.03, z:-.27, dari:.94, sampai:.985, depan:-.08 } },
     { id:"vespa_2t",  file:"sketchfab/vespa_150_2t.glb",                    panjang:1.82, putarY:180 },
     { id:"rb_canyon", file:"sketchfab/roadbike_canyon_aeroad.glb",          panjang:1.74, putarY:0 },
     { id:"rb_fixie",  file:"sketchfab/roadbike_fixie_peacemaker.glb",       panjang:1.72, putarY:180 }
   ];
+
+  // Model yang diparkir dengan stang berbelok: putar balik bagian di atas leher kemudi pada sumbu kemudinya (miring 27 derajat)
+  function luruskanStang(isi, c){
+    isi.updateMatrixWorld(true);
+    const sumbu = new THREE.Vector3(0, .891, .454), pusat = new THREE.Vector3(0, c.y, c.z), v = new THREE.Vector3(), sudut = c.sudut*Math.PI/180;
+    isi.traverse(o => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position, balik = o.matrixWorld.clone().invert();
+      for (let i = 0; i < pos.count; i++){
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        if (v.y <= c.dari || v.z > c.depan) continue;
+        const bobot = Math.min(1, (v.y - c.dari)/(c.sampai - c.dari));
+        v.sub(pusat).applyAxisAngle(sumbu, sudut*bobot).add(pusat).applyMatrix4(balik);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+      pos.needsUpdate = true;
+    });
+  }
 
   const sedangMuatMotor = {};
   window.muatSatuMotorPemain = function(id){
@@ -190,6 +208,7 @@
         isi.position.y -= box2.min.y;
         isi.position.z -= center.z;
         akar.add(isi);
+        if (cfg.luruskan) luruskanStang(akar, cfg.luruskan);
         window.MOTOR_PEMAIN_GLB[cfg.id] = akar;
         console.info("[GLB] Motor pemain siap (lazy):", cfg.id, "<-", cfg.file);
         resolve(akar);

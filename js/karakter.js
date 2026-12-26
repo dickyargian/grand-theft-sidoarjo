@@ -91,6 +91,37 @@ function sepatu(T){
   kotak(g, T.garis, 0,.0,.02, .119,.012,.1);
   return gabung(g);
 }
+// Tangan menggenggam: pusatnya di sumbu grip, X = sepanjang grip (jari kelingking di luar), Z = ke arah pergelangan.
+// r = jari-jari grip, sehingga jari melingkar pas di grip tipis maupun gemuk. Sepeda: ibu jari di sisi dalam tanduk stang.
+const PERGELANGAN = [.02, .08];                                  // tinggi & jarak pergelangan dari pusat grip
+function tanganGenggam(T, s, r, sepeda){
+  const g = new THREE.Group(), R = r + .011, lingkar = (x, sudut, j) => [s*x, Math.cos(sudut)*j, -Math.sin(sudut)*j];
+  const jari = (mat, x, tebal, dalam) => {
+    const t = [[.1, R + .008], [1.25, R + .006], [2.35, R + .001], [3.3, R - .001]].map(([a, j]) => lingkar(x, a, j - dalam));
+    batang(g, mat, [s*x*.62, .021 - dalam, .068], t[0], tebal*1.12);                    // punggung tangan
+    for (let i = 0; i < 3; i++) batang(g, mat, t[i], t[i+1], tebal*(1 - i*.06));
+  };
+  [[-.0325,.0118],[-.0108,.0123],[.0108,.0119],[.0315,.0106]].forEach(([x, tebal]) => jari(T.kulitLengan, x, tebal, 0));
+  [-.0217, 0, .0212].forEach(x => jari(T.kulitGelap, x, .0085, .0045));                 // celah antarjari
+  bola(g, T.kulitLengan, 0,.012,.046, .036,.017,.036);
+  bola(g, T.kulitLengan, 0,PERGELANGAN[0],PERGELANGAN[1], .027,.023,.026);
+  bola(g, T.kulitLengan, s*-.027,.008,.047, .018,.017,.028);
+  const jempol = sepeda ? [[-.03,.012,.05],[-.06,.012,.016],[-.066,.002,-.018]] : [[-.031,.008,.05],[-.05,.002,R*.75],[-.054,-R*.8,R*.35]];
+  for (let i = 0; i < 2; i++) batang(g, T.kulitLengan, [s*jempol[i][0], ...jempol[i].slice(1)], [s*jempol[i+1][0], ...jempol[i+1].slice(1)], .0132 - i*.001);
+  return gabung(g);
+}
+const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4();
+// Putar tangan: x = arah grip (ke kanan), belakang = arah kira-kira ke lengan. Tegak lurusnya dihitung agar pergelangan tidak terpelintir.
+function putarTangan(mesh, x, belakang){
+  _x.copy(x).normalize(); _z.copy(belakang).addScaledVector(_x, -belakang.dot(_x)).normalize(); _y.crossVectors(_z, _x);
+  mesh.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+}
+// Tangan bebas (melambai, pinggang, kecebur): pergelangan tepat di ujung lengan bawah
+function tanganBebas(lengan){
+  _d.subVectors(lengan.S, lengan.U); _p.set(1, 0, 0); if (Math.abs(_d.x) > Math.abs(_d.y) + Math.abs(_d.z)) _p.set(0, 1, 0);
+  putarTangan(lengan.tangan, _p, _d);
+  lengan.tangan.position.copy(lengan.U).addScaledVector(_y, -PERGELANGAN[0]).addScaledVector(_z, -PERGELANGAN[1]);
+}
 function kepala(T){
   const g = new THREE.Group(), r = .112;
   bola(g, T.kulit, 0,0,0, r*.93, r*1.08, r);
@@ -211,7 +242,8 @@ function aksesorisMotor(T, induk){
 function buatPemain(i, motorId="kalcer", kustom={}){
   const d = TOKOH[i];
   const helmWarna = kustom.helmWarna != null ? kustom.helmWarna : d.helm;
-  const T = { kulit:gaya(d.kulit,.62), rambut:gaya(d.rambut,.7), helm:gaya(helmWarna,.55, kustom.helmId==="fullface" ? .25 : 0), helmId:kustom.helmId || "bogo", topi:gaya(d.topi), garisTopi:gaya(d.garisTopi),
+  const T = { kulit:gaya(d.kulit,.62), kulitLengan:bahan(d.kulit,.8), kulitGelap:bahan(new THREE.Color(d.kulit).multiplyScalar(.6).getHex(),.9),   // lengan tanpa rim light: dilihat searah dari POV, rim-nya menyilaukan
+     rambut:gaya(d.rambut,.7), helm:gaya(helmWarna,.55, kustom.helmId==="fullface" ? .25 : 0), helmId:kustom.helmId || "bogo", topi:gaya(d.topi), garisTopi:gaya(d.garisTopi),
     lensa:gaya(d.kacamata,.1,.85), bingkai:gaya(d.kacamata,.4), bibir:gaya(0x9a5548,.6), jaket:gaya(d.jaket,.86,0,{map:texKain, bumpMap:texKain, bumpScale:.006}), jaketGelap:gaya(new THREE.Color(d.jaket).multiplyScalar(.62).getHex()),
     kaos:gaya(d.kaos,.9), celana:gaya(d.celana,.85), kaus:gaya(d.kaus,.9), garis:gaya(d.garis1), garis2:gaya(d.garis2), sepatu:gaya(d.sepatu,.7), sol:gaya(d.sol,.8),
     tas:gaya(d.tas,.8), uv:gaya(0x36383d,.75), manik:gaya(0xc2593f,.5), gantungan:gaya(0xd1a33a,.4,.5), kanvas:gaya(0x5e5346,.92), sadel:gaya(d.sadel,.65),
@@ -254,6 +286,7 @@ function buatPemain(i, motorId="kalcer", kustom={}){
   const leher = ruas(orang, T.kulit, .05, .046);
   const muka = kepala(T); orang.add(muka); muka.scale.setScalar(1.17);              // proporsi stylized: kepala dan helm lebih besar
   const buntut = d.cewek ? buntutRambut(T) : null; if (buntut){ muka.add(buntut); buntut.position.set(0,-.05,.11); }
+  const pose = POSE_MOTOR[glbMotor ? motorId : "kalcer"] || POSE_MOTOR.kalcer;
   const sisi = [-1,1].map(s => {
     const kaki = { paha:ruas(orang, T.celana, .092, .078), ujungCelana:ruas(orang, T.celana, .083, .08),
       saku:kotak(orang, T.celana, 0,0,0, .05,.1,.09), lutut:bola(orang, T.kulit, 0,0,0, .057),
@@ -261,31 +294,36 @@ function buatPemain(i, motorId="kalcer", kustom={}){
       sepatu:sepatu(T), L:new THREE.Vector3(), P:new THREE.Vector3(), U:new THREE.Vector3() };
     orang.add(kaki.sepatu);
     const uv = !d.cewek && s < 0;
-    const lengan = { atas:ruas(orang, T.jaket, .066, .052), manset:ruas(orang, T.jaketGelap, .056, .055), siku:bola(orang, uv ? T.uv : T.kulit, 0,0,0, .041),
-      bawah:ruas(orang, uv ? T.uv : T.kulit, .043, .028), tangan:bola(orang, T.kulit, 0,0,0, .044,.037,.058),
+    const lengan = { atas:ruas(orang, T.jaket, .066, .052), manset:ruas(orang, T.jaketGelap, .056, .055), siku:bola(orang, uv ? T.uv : T.kulitLengan, 0,0,0, .041),
+      bawah:ruas(orang, uv ? T.uv : T.kulitLengan, .043, .028), tangan:tanganGenggam(T, s, pose.grip.r, pose.gowes),
       jam:s < 0 ? ruas(orang, M.hitam, .036, .035) : ruas(orang, T.manik, .033, .033), L:new THREE.Vector3(), S:new THREE.Vector3(), U:new THREE.Vector3() };
+    orang.add(lengan.tangan);
     return {s, kaki, lengan};
   });
-  const pose = POSE_MOTOR[glbMotor ? motorId : "kalcer"] || POSE_MOTOR.kalcer;
   akar.userData.rig = { roda, pinggul, torso, leher, muka, buntut, sisi, orang, pose, keadaan:{condong:pose.leanIdle, kakiTurun:1, toleh:0, ayun:0, putar:0} };
   beriOutline(torso, 1.045); beriOutline(muka, 1.045);
   animasi(akar.userData.rig, {v:0, belok:0, kena:0, basah:false, miring:0, t:0, jarak:0});
   return akar;
 }
 
-// Koordinat IK presisi per-motor hasil pengukuran grid 0.1m di Blender (jok, stang kiri/kanan, footpeg/dek, condong badan, & gowes pedal)
+// Koordinat IK presisi per-motor hasil pengukuran grid 0.1m di Blender (jok, grip stang, footpeg/dek, condong badan, & gowes pedal)
 const POSE_MOTOR = {
-  kalcer:    { seatY:1.015, seatZ:0.17, handL:[-0.315, 1.085, -0.50], handR:[0.315, 1.085, -0.50], foot:[0.135, 0.47, -0.36], footIdle:[-0.36, 0.12, -0.02], leanIdle:0.14, leanRide:0.30 },
-  vario:     { seatY:0.795, seatZ:0.22, handL:[-0.275, 0.99,  -0.30], handR:[0.275, 0.99,  -0.30], foot:[0.16,  0.38, -0.16], footIdle:[-0.34, 0.12,  0.04], leanIdle:0.06, leanRide:0.16 },
-  supra:     { seatY:0.805, seatZ:0.24, handL:[-0.29,  1.00,  -0.27], handR:[0.29,  1.00,  -0.27], foot:[0.22,  0.35, -0.10], footIdle:[-0.35, 0.12,  0.05], leanIdle:0.10, leanRide:0.22 },
-  drag:      { seatY:0.755, seatZ:0.20, handL:[-0.29,  0.79,  -0.45], handR:[0.29,  0.79,  -0.45], foot:[0.25,  0.33,  0.04], footIdle:[-0.35, 0.12,  0.08], leanIdle:0.54, leanRide:0.72 },
-  aerox:     { seatY:0.725, seatZ:0.18, handL:[-0.28,  0.91,  -0.36], handR:[0.28,  0.91,  -0.36], foot:[0.20,  0.33, -0.18], footIdle:[-0.35, 0.12,  0.04], leanIdle:0.20, leanRide:0.34 },
-  rxking:    { seatY:0.865, seatZ:0.30, handL:[-0.28,  1.025, -0.29], handR:[0.28,  1.025, -0.29], foot:[0.25,  0.37,  0.08], footIdle:[-0.35, 0.12,  0.06], leanIdle:0.14, leanRide:0.28 },
-  vespa_std: { seatY:0.875, seatZ:0.15, handL:[-0.27,  1.03,  -0.25], handR:[0.27,  1.03,  -0.25], foot:[0.16,  0.40, -0.15], footIdle:[-0.35, 0.12,  0.02], leanIdle:0.08, leanRide:0.18 },
-  vespa_2t:  { seatY:0.825, seatZ:0.26, handL:[-0.33,  0.93,  -0.34], handR:[0.33,  0.93,  -0.34], foot:[0.18,  0.32, -0.10], footIdle:[-0.35, 0.12,  0.04], leanIdle:0.24, leanRide:0.36 },
-  rb_canyon: { seatY:1.095, seatZ:0.26, handL:[-0.21,  0.93,  -0.44], handR:[0.21,  0.93,  -0.44], foot:[0.14,  0.39,  0.08], footIdle:[-0.30, 0.12,  0.08], leanIdle:0.65, leanRide:0.88, gowes:true, crank:[0.14, 0.39, 0.08, 0.165] },
-  rb_fixie:  { seatY:1.085, seatZ:0.24, handL:[-0.19,  0.94,  -0.44], handR:[0.19,  0.94,  -0.44], foot:[0.15,  0.36,  0.07], footIdle:[-0.30, 0.12,  0.07], leanIdle:0.56, leanRide:0.78, gowes:true, crank:[0.15, 0.36, 0.07, 0.165] }
+  kalcer:    { seatY:1.015, seatZ:0.17, grip:{a:[0.270, 1.084, -0.497], b:[0.440, 1.077, -0.493], r:0.027}, foot:[0.135, 0.47, -0.36], footIdle:[-0.36, 0.12, -0.02], leanIdle:0.14, leanRide:0.30 },
+  vario:     { seatY:0.795, seatZ:0.22, grip:{a:[0.226, 0.989, -0.305], b:[0.336, 0.989, -0.272], r:0.015}, foot:[0.16,  0.38, -0.16], footIdle:[-0.34, 0.12,  0.04], leanIdle:0.06, leanRide:0.16 },
+  supra:     { seatY:0.805, seatZ:0.24, grip:{a:[0.200, 1.007, -0.282], b:[0.345, 1.005, -0.252], r:0.019}, foot:[0.22,  0.35, -0.10], footIdle:[-0.35, 0.12,  0.05], leanIdle:0.10, leanRide:0.22 },
+  drag:      { seatY:0.755, seatZ:0.20, grip:{a:[0.226, 0.809, -0.464], b:[0.357, 0.769, -0.420], r:0.017}, foot:[0.25,  0.33,  0.04], footIdle:[-0.35, 0.12,  0.08], leanIdle:0.54, leanRide:0.72 },
+  aerox:     { seatY:0.725, seatZ:0.18, grip:{a:[0.236, 0.924, -0.370], b:[0.340, 0.905, -0.338], r:0.017}, foot:[0.20,  0.33, -0.18], footIdle:[-0.35, 0.12,  0.04], leanIdle:0.20, leanRide:0.34 },
+  rxking:    { seatY:0.865, seatZ:0.30, grip:{a:[0.210, 1.027, -0.285], b:[0.330, 1.027, -0.232], r:0.017}, foot:[0.25,  0.37,  0.08], footIdle:[-0.35, 0.12,  0.06], leanIdle:0.14, leanRide:0.28 },
+  vespa_std: { seatY:0.875, seatZ:0.15, grip:{a:[0.205, 1.010, -0.285], b:[0.290, 1.013, -0.272], r:0.018}, foot:[0.16,  0.40, -0.15], footIdle:[-0.35, 0.12,  0.02], leanIdle:0.08, leanRide:0.18 },
+  vespa_2t:  { seatY:0.825, seatZ:0.26, grip:{a:[0.310, 0.952, -0.353], b:[0.465, 0.940, -0.323], r:0.034}, foot:[0.18,  0.32, -0.10], footIdle:[-0.35, 0.12,  0.04], leanIdle:0.24, leanRide:0.36 },
+  rb_canyon: { seatY:1.095, seatZ:0.26, grip:{a:[0.214, 0.918, -0.455], b:[0.219, 0.945, -0.545], r:0.02}, foot:[0.14,  0.39,  0.08], footIdle:[-0.30, 0.12,  0.08], leanIdle:0.65, leanRide:0.88, gowes:true, crank:[0.14, 0.39, 0.08, 0.165] },
+  rb_fixie:  { seatY:1.085, seatZ:0.24, grip:{a:[0.180, 0.942, -0.440], b:[0.180, 0.957, -0.535], r:0.017}, foot:[0.15,  0.36,  0.07], footIdle:[-0.30, 0.12,  0.07], leanIdle:0.56, leanRide:0.78, gowes:true, crank:[0.15, 0.36, 0.07, 0.165] }
 };
+// grip = ujung dalam (a) & luar (b) karet stang kanan, r = tebalnya; stang kiri cerminannya. Tangan menggenggam di tengahnya.
+Object.values(POSE_MOTOR).forEach(p => {
+  const t = p.grip.a.map((v, i) => (v + p.grip.b[i])/2);
+  p.handR = t; p.handL = [-t[0], t[1], t[2]];
+});
 
 // ---------- animasi prosedural ----------
 const kutubKaki = new THREE.Vector3(0,.25,-1), kutubTangan = new THREE.Vector3(), bahu = new THREE.Vector3(), tengkuk = new THREE.Vector3();
@@ -328,7 +366,7 @@ function animasi(r, a){
       arahkan(lengan.atas, lengan.L, lengan.S, 0, .86); arahkan(lengan.manset, lengan.L, lengan.S, .8, .9);
       lengan.siku.position.copy(lengan.S);
       arahkan(lengan.bawah, lengan.S, lengan.U); arahkan(lengan.jam, lengan.S, lengan.U, .84, .9);
-      lengan.tangan.position.copy(lengan.U);
+      tanganBebas(lengan);
     }
     return;
   }
@@ -382,18 +420,26 @@ function animasi(r, a){
     kaki.sepatu.position.set(kaki.U.x, kaki.U.y - .035, kaki.U.z - .03); kaki.sepatu.rotation.set(turun ? 0 : .08, Math.PI/2 - Math.PI/2 + turun*.25, 0);
 
     lengan.L.set(s*(r.buntut ? .165 : .188), .43, 0).applyMatrix4(r.torso.matrix);
-    const hg = s < 0 ? p.handL : p.handR;
+    // POV: bahu dipasang di bawah kamera, lengan atas dipanjangkan bila perlu supaya selalu masuk dari tepi bawah layar
+    if (a.pov) lengan.L.set(s*a.pov.bahu, a.pov.y - .27, a.pov.z + .04);
     if (kecebur){
       // Animasi lucu kecebur/nyungsep: kedua tangan terangkat melambai panik di udara!
       lengan.U.set(s * (.38 + Math.sin(a.t*19 + s)*.09), hy + .82 + Math.cos(a.t*17 + s)*.1, hz - .05);
     } else {
-      lengan.U.set(hg[0], hg[1], hg[2]);
+      // Tangan menempel di grip; pergelangan mengikuti arah lengan, lalu siku dihitung dari pergelangan
+      const hg = s < 0 ? p.handL : p.handR, ga = p.grip.a, gb = p.grip.b;
+      if (p.gowes) _a.set(1, -s*.42, s*.12); else _a.set(gb[0] - ga[0], s*(gb[1] - ga[1]), s*(gb[2] - ga[2]));
+      _b.set(hg[0], hg[1], hg[2]); if (p.gowes) _b.x += s*.014;
+      _p.subVectors(lengan.L, _b); _p.y *= .4; if (p.gowes) _p.x *= .3;
+      lengan.tangan.position.copy(_b); putarTangan(lengan.tangan, _a, _p);
+      lengan.U.copy(_b).addScaledVector(_y, PERGELANGAN[0]).addScaledVector(_z, PERGELANGAN[1]);
     }
-    tekuk(lengan.L, lengan.U, .305, .3, kutubTangan.set(s*.9, -.55, .35), lengan.S);
-    arahkan(lengan.atas, lengan.L, lengan.S, 0, .86); arahkan(lengan.manset, lengan.L, lengan.S, .8, .9);
+    const atas = a.pov ? Math.max(.305, lengan.L.distanceTo(lengan.U)*1.05 - .3) : .305;
+    tekuk(lengan.L, lengan.U, atas, .3, kutubTangan.set(a.pov && a.pov.bahu < .2 ? s*.25 : s*.9, -.55, .35), lengan.S);
+    arahkan(lengan.atas, lengan.L, lengan.S, 0, 1 - .043/atas); arahkan(lengan.manset, lengan.L, lengan.S, 1 - .061/atas, 1 - .03/atas);
     lengan.siku.position.copy(lengan.S);
     arahkan(lengan.bawah, lengan.S, lengan.U); arahkan(lengan.jam, lengan.S, lengan.U, .84, .9);
-    lengan.tangan.position.copy(lengan.U);
+    if (kecebur) tanganBebas(lengan);
   }
   k.putar = -a.jarak / .29;
   r.roda.forEach(o => o.rotation.x = k.putar % (Math.PI*2));

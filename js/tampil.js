@@ -190,7 +190,7 @@ function gambar(kini){
   const basah = dalamBanjir || S.rintangan.some(r => !r.bolong && Math.abs(r.m - S.m) < 1.6 && Math.abs(r.x - S.x) < r.w/2 + .2);
   bayangPemain.position.set(pxDunia, yP + .03, -S.m); bayangPemain.rotation.x = -Math.PI/2 + Math.atan(miring(S.m));
   bayangKaki.visible = Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
-  animasi(pemain.userData.rig, {v:Math.abs(S.v), belok, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:S.m});
+  animasi(pemain.userData.rig, {v:Math.abs(S.v), belok, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:S.m, pov:povAktif && mataPOV(pemain.userData.rig.pose)});
   pemain.userData.lampu.material = (tahan.rem || S.parkir) ? M.remNyala : M.rem;
 
   // Efek asap knalpot (2-tak selalu ngebul, semua motor makin ngebul saat BOOST!) & api knalpot / api ban sepeda!
@@ -332,24 +332,22 @@ function gambar(kini){
     camera.lookAt(pxDunia - 1.4, yP + 1.45, -S.m - 0.6);
   } else if (S.jalan || S.m > 0){
     if (povAktif){
-      // Kamera POV Stang (1st-Person): dikalibrasi otomatis dari POSE_MOTOR agar stang 3D & kedua tangan terlihat alami
+      // Kamera POV Stang (1st-Person): letak mata dihitung dari grip tiap kendaraan (mataPOV)
       const dasarFov = tegak ? 84 : 72;
       const targetFov = dasarFov + Math.min(5, Math.max(0, (S.v - 8) * .45)) + (S.boosting ? 8.5 : 0);
       if (Math.abs(camera.fov - targetFov) > .05){ camera.fov += (targetFov - camera.fov) * .12; camera.updateProjectionMatrix(); }
-      const p = (pemain.userData.rig && pemain.userData.rig.pose) || POSE_MOTOR.kalcer;
-      const handY = (p.handL[1] + p.handR[1]) * 0.5;
-      const handZ = (p.handL[2] + p.handR[2]) * 0.5;
+      const mata = mataPOV(pemain.userData.rig.pose);
       const getar = S.v > 1 ? Math.sin(kini * 0.042) * (isGowes ? 0.005 : 0.0035) : 0;
       const kenaGoyang = S.kebal > 1.0 ? Math.sin(kini * 0.09) * 0.06 * Math.min(1, S.kebal - 1.0) : 0;
       pemain.updateMatrixWorld(true);
-      _povPos.set(kenaGoyang, handY + (tegak ? 0.38 : 0.33) + getar, handZ + (tegak ? 0.60 : 0.48));
+      _povPos.set(kenaGoyang, mata.y + getar, mata.z);
       pemain.localToWorld(_povPos);
       camera.position.copy(_povPos);
       const roll = Math.max(-0.14, Math.min(0.14, pemain.rotation.z * 0.48));
       camera.up.set(-Math.sin(roll), Math.cos(roll), 0);
       const lookM = S.m + 18;
       const whPitch = Math.min(2.6, (S.wheelie || 0) * 2.6);
-      camera.lookAt(belokJalan(lookM) + S.x * 0.92 + kenaGoyang * 1.4, tinggi(lookM) + handY * 0.72 + whPitch, -lookM);
+      camera.lookAt(belokJalan(lookM) + S.x * 0.92 + kenaGoyang * 1.4, tinggi(lookM) + mata.y - 18.5*mata.tunduk + whPitch, -lookM);
     } else {
       camera.up.set(0, 1, 0);
       const dasarFov = tegak ? 70 : 55;
@@ -742,11 +740,23 @@ if ($("modeEndless")) $("modeEndless").onclick = () => {
   $("modeEndless").setAttribute("aria-pressed", modeEndless);
   tampilMenu();
 };
-const _povPos = new THREE.Vector3();
+const _povPos = new THREE.Vector3(), _mata = {y:0, z:0, tunduk:0, bahu:.23};
+// Letak mata POV per kendaraan: mundur secukupnya sampai kedua kepalan masuk layar, lalu menunduk agar kepalan ada di sepertiga bawah
+function mataPOV(p){
+  const tegak = camera.aspect < 1, th = Math.tan((tegak ? 84 : 72)*Math.PI/360), [x, y, z] = p.handR;
+  const naik = tegak ? .42 : .32, dalam = (x + (tegak ? .062 : .05))/(th*camera.aspect);                 // kedalaman agar kepalan tidak terpotong samping
+  const mundur = Math.max(.52, Math.min(1.04, dalam - naik*.12));
+  _mata.y = y + naik; _mata.z = z + mundur; _mata.bahu = tegak ? .15 : .23;   // layar sempit: lengan masuk dari bawah, bukan dari samping
+  _mata.tunduk = Math.max(.03, Math.min(.2, Math.tan(Math.atan(naik/mundur) - Math.atan((tegak ? .5 : .66)*th))));
+  return _mata;
+}
 function setVisibilitasRigPOV(rig, pov){
   if (!rig) return;
-  // Sembunyikan seluruh tubuh pengendara di mode POV Stang agar stang/speedometer 3D & jalan 100% bersih tanpa clipping lengan
-  if (rig.orang) rig.orang.visible = !pov;
+  // POV: hanya kedua lengan yang tampak; badan dan kepala disembunyikan karena kamera ada di posisi mata
+  if (rig.pov === pov) return;
+  rig.pov = pov;
+  const lengan = new Set(rig.sisi.flatMap(x => Object.values(x.lengan)));
+  rig.orang.children.forEach(o => { o.visible = !pov || lengan.has(o); });
 }
 function syncTombolKamera(){
   const pov = modeKamera === "pov";
