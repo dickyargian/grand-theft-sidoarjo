@@ -66,6 +66,8 @@ const SUARA = {
   dieselRig: null,
   klaksonUgalBuf: null,
   klaksonUgalMuat: false,
+  klaksonMotorBuf: null,
+  klaksonMotorMuat: false,
   pinkBuf: null,
   waveCache: {},
   gigiAktif: 1,
@@ -151,6 +153,7 @@ const SUARA = {
       this.rig = { osc1, osc2, oscSub, g2, subGain, filtPeak, filtLP, noiseFilt, noiseGain, master };
       this.siapkanDiesel();
       this.muatKlaksonUgal();
+      this.muatKlaksonMotor();
     } catch (e) {}
   },
 
@@ -161,6 +164,16 @@ const SUARA = {
       .then(r => r.ok ? r.arrayBuffer() : null)
       .then(ab => ab ? ac.decodeAudioData(ab) : null)
       .then(buf => { if (buf) this.klaksonUgalBuf = buf; })
+      .catch(() => {});
+  },
+
+  muatKlaksonMotor() {
+    if (this.klaksonMotorBuf || this.klaksonMotorMuat || !ac) return;
+    this.klaksonMotorMuat = true;
+    fetch("aset/suara/klakson_motor.wav")
+      .then(r => r.ok ? r.arrayBuffer() : null)
+      .then(ab => ab ? ac.decodeAudioData(ab) : null)
+      .then(buf => { if (buf) this.klaksonMotorBuf = buf; })
       .catch(() => {});
   },
 
@@ -441,6 +454,16 @@ const SUARA = {
     [[523,0],[659,120],[784,240],[659,360],[784,480],[1046,620]].forEach(([f, ms]) => {
       setTimeout(() => { try { bunyi(f, 0.14, "triangle", 0.07); } catch (e) {} }, ms);
     });
+  },
+  // Tombol TIN!: rekaman klakson motor asli (lihat aset/suara/CREDITS.md)
+  tin() {
+    if (!this.aktif() || !ac) return;
+    if (!this.klaksonMotorBuf) { this.muatKlaksonMotor(); bunyi(520, .22); bunyi(1036, .22); return; }
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = this.klaksonMotorBuf;
+    g.gain.value = 0.5;
+    src.connect(g).connect(ac.destination);
+    src.start();
   },
   totWuk() {
     if (!this.aktif() || !ac) return;

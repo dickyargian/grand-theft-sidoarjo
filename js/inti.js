@@ -231,7 +231,8 @@ function klakson(){
     if (typeof SUARA !== "undefined" && SUARA.belSepeda) SUARA.belSepeda();
     else bunyi(1900,.14,"sine",.08);
   } else {
-    bunyi(440,.25); bunyi(554,.25);
+    if (typeof SUARA !== "undefined" && SUARA.tin) SUARA.tin();
+    else { bunyi(440,.25); bunyi(554,.25); }
   }
   if (typeof TEROP !== "undefined"){
     for (const tp of TEROP){
