@@ -153,10 +153,10 @@
   const DAFTAR_MOTOR_PEMAIN = [
     { id:"vario",     file:"sketchfab/vario_psx_style_-_han66st.glb",       panjang:1.92, putarY:180 },
     { id:"supra",     file:"sketchfab/honda_supra_x_125.glb",               panjang:1.94, putarY:0 },
-    { id:"drag",      file:"sketchfab/honda_vario_led_old_250cc_dragspec.glb", panjang:2.08, putarY:0 },
-    { id:"aerox",     file:"sketchfab/yamaha_aerox_155.glb",                panjang:1.98, putarY:0 },
+    { id:"drag",      file:"sketchfab/honda_vario_led_old_250cc_dragspec.glb?v=2", panjang:2.08, putarY:0 },
+    { id:"aerox",     file:"sketchfab/yamaha_aerox_155.glb?v=2",                panjang:1.98, putarY:0 },
     { id:"rxking",    file:"sketchfab/yamaha_rx_king.glb",                  panjang:1.98, putarY:0 },
-    { id:"vespa_std", file:"sketchfab/vespa_primavera_sprint.glb",          panjang:1.88, putarY:180 },
+    { id:"vespa_std", file:"sketchfab/vespa_primavera_sprint.glb?v=2",          panjang:1.88, putarY:180 },
     { id:"vespa_2t",  file:"sketchfab/vespa_150_2t.glb",                    panjang:1.82, putarY:180 },
     { id:"rb_canyon", file:"sketchfab/roadbike_canyon_aeroad.glb",          panjang:1.74, putarY:0 },
     { id:"rb_fixie",  file:"sketchfab/roadbike_fixie_peacemaker.glb",       panjang:1.72, putarY:180 }

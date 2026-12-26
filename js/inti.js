@@ -165,6 +165,7 @@ function isiJalan(){
 // ---------- kendali ----------
 const tahan = { kiri:false, kanan:false, rem:false, boost:false, wheelie:false };
 const jari = new Map();
+const zonaSentuh = x => { const rx = x / Math.max(1, innerWidth); return rx < 0.33 ? "kiri" : rx > 0.67 ? "kanan" : "rem"; };
 function hitungJari(){
   const s = [...jari.values()];
   tahan.kiri = s.includes("kiri");
@@ -174,10 +175,14 @@ function hitungJari(){
 // Layar sentuh HP dibagi 3 zona alami: Kiri (0-33%) = belok kiri, Tengah (33-67%) = REM, Kanan (67-100%) = belok kanan!
 $("game").addEventListener("pointerdown", e => {
   if (!S.jalan || S.jeda) return;
-  const rx = e.clientX / Math.max(1, innerWidth);
-  const zona = rx < 0.33 ? "kiri" : rx > 0.67 ? "kanan" : "rem";
-  jari.set(e.pointerId, zona);
+  jari.set(e.pointerId, zonaSentuh(e.clientX));
   hitungJari();
+});
+// Jari boleh digeser antar zona tanpa diangkat (jeda 3% di batas supaya tidak bolak-balik)
+addEventListener("pointermove", e => {
+  const lama = jari.get(e.pointerId); if (!lama) return;
+  const m = innerWidth * .03, z = zonaSentuh(e.clientX);
+  if (z !== lama && zonaSentuh(e.clientX - m) === z && zonaSentuh(e.clientX + m) === z){ jari.set(e.pointerId, z); hitungJari(); }
 });
 ["pointerup","pointercancel"].forEach(n => addEventListener(n, e => { if (jari.delete(e.pointerId)) hitungJari(); }));
 if ($("tin")) $("tin").addEventListener("pointerdown", e => { e.preventDefault(); klakson(); });
@@ -281,7 +286,7 @@ function simpanSesi(){
   try {
     tulis("gts.sesi", JSON.stringify({
       level, m: Math.round(S.m), x: +S.x.toFixed(2), waktu: Math.ceil(S.waktu),
-      mood: Math.round(S.mood), outfit: Math.round(S.outfit), boost: Math.round(S.boost || 100),
+      mood: Math.round(S.mood), outfit: Math.round(S.outfit), boost: Math.round(S.boost ?? 100),
       nyelip: S.nyelip, wheeliePoin: S.wheeliePoin, bonusKhas: S.bonusKhas || 0,
       elevGain: Math.round(S.elevGain || 0), t: Math.round(S.t || 0),
       cuaca: cuacaAktif, motor: motorAktif().id, diff: diffPilihan
@@ -297,7 +302,7 @@ function bacaSesi(){
   } catch(e){ return null; }
 }
 function bacaBintang(){
-  try { return JSON.parse(baca("gts.bintang", "{}") || "{}"); } catch(e){ return {}; }
+  try { return JSON.parse(baca("gts.bintang", "{}") || "{}") || {}; } catch(e){ return {}; }
 }
 function simpanBintang(lv, b){
   const all = bacaBintang();
@@ -422,7 +427,7 @@ function maju(dt){
     const stB = bola(objU, bahan(0x1a66ff, .1, 0, {emissive:0x1a66ff, emissiveIntensity:1.6}),  0.45, 1.45, -1.6, 0.14); stB.userData.strobo = 2;
     scene.add(objU);
     const vUgal = Math.max(S.v + 11.5, 27);
-    const kUgal = { jenis:"ugal", obj:objU, m:S.m - 34, x:lxUgal, tx:lxUgal, w:2.1, p:4.75, v:vUgal, laju:vUgal, henti:0, lewat:false, ugal:true, namaUgal:Math.random() < .5 ? "PAJERO UGAL" : "FORTUNER UGAL" };
+    const kUgal = { jenis:"ugal", obj:objU, m:S.m - 48, x:lxUgal, tx:lxUgal, w:2.1, p:4.75, v:vUgal, laju:vUgal, henti:0, lewat:false, ugal:true, namaUgal:Math.random() < .5 ? "PAJERO UGAL" : "FORTUNER UGAL" };
     S.kendaraan.push(kUgal);
     S.ugalPeringatan = { k:kUgal, lajur: lxUgal < -1 ? "KIRI" : lxUgal > 1 ? "KANAN" : "TENGAH", nama:kUgal.namaUgal };
     if (typeof SUARA !== "undefined" && SUARA.totWuk) SUARA.totWuk();
@@ -459,8 +464,14 @@ function maju(dt){
         if (typeof TEROP !== "undefined" && TEROP.some(tp => tp.m - k.m > -6 && tp.m - k.m < 24 && Math.abs(xCek - (tp.sisi < 0 ? -1.4 : 1.4)) < 2.8)) return true;
         return S.kendaraan.some(o => o !== k && o.m > k.m - 2.5 && o.m - k.m < k.p + 18 && Math.abs(o.x - xCek) < (o.w + k.w) / 2 + 0.55);
       };
-      if (terhalangDi(k.tx)){
-        const kandidat = LAJUR.filter(lx => !terhalangDi(lx) && !(Math.abs(k.m - S.m) < 12 && Math.abs(lx - S.x) < 1.8));
+      // Adil ke pemain: begitu tinggal ±1,8 detik dari pemain, mobil ugal tidak boleh lagi pindah ke (atau memotong) lajur pemain
+      const jarakP = S.m - k.m;
+      const dekatP = jarakP > -12 && jarakP < k.p + 6 + Math.max(0, k.laju - S.v) * 1.8;
+      const potongP = lx => dekatP && S.x > Math.min(k.x, lx) - 1.8 && S.x < Math.max(k.x, lx) + 1.8;
+      // Pemain yang berhenti (lampu merah / palang KA) atau yang sudah pernah kena tidak ditarget lagi: cari lajur lain
+      const segan = (k.kenaPemain || S.v < 3) && jarakP > 0;
+      if (terhalangDi(k.tx) || (segan && Math.abs(k.tx - S.x) < 1.6)){
+        const kandidat = LAJUR.filter(lx => !terhalangDi(lx) && (segan ? Math.abs(lx - S.x) > 1.6 : !potongP(lx)));
         if (kandidat.length){
           k.tx = kandidat.sort((a, b) => Math.abs(a - k.x) - Math.abs(b - k.x))[0];
         }
@@ -477,6 +488,9 @@ function maju(dt){
           if (ka.aktif && jKA >= -1 && jKA < 6) lajuUgal = 0;
         }
       }
+      // Tepat di belakang pemain yang tidak boleh ditarget: ikut mengerem, bukan menyeruduk
+      const ekorP = (S.m - .95) - (k.m + k.p);
+      if (segan && ekorP > -.3 && ekorP < 12 && Math.abs(k.x - S.x) < (k.w + .8)/2 + .1) lajuUgal = Math.min(lajuUgal, Math.max(0, S.v) + Math.max(0, ekorP - 1.2) * 2);
       k.v = lajuUgal;
       k.m += lajuUgal * dt;
       k.x += Math.max(-8.5 * dt, Math.min(8.5 * dt, k.tx - k.x));
@@ -495,8 +509,8 @@ function maju(dt){
       }
       const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
       if (sela < 0 && d < 1.05 && d + k.p > -.95){
-        const baru = S.kebal <= 0;
-        if (baru){ S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; S.wheelie = 0; pesan("Aduh! Kesenggol mobil ugal!"); bunyi(85,.38,"sawtooth",.16); }
+        const baru = S.kebal <= 0 && !k.kenaPemain;                // satu mobil ugal hanya bisa melukai sekali
+        if (baru){ k.kenaPemain = true; S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; S.wheelie = 0; pesan("Aduh! Kesenggol mobil ugal!"); bunyi(85,.38,"sawtooth",.16); }
         pisahkan(k, sebelum, mLama, baru);
       }
       continue;
@@ -786,7 +800,7 @@ function selesai(sampai, alasan){
       gambarJalurStrava(rctx, ps.pts, 14, 10, rcv.width - 28, rcv.height - 20, 7.5);
     }
     if ($("stRingkas")){
-      $("stRingkas").innerHTML = `<b>☕ ${L.kedai}</b> · ${nama} · ${"★".repeat(bintang)}${"☆".repeat(3-bintang)} · <b>+${poin} Poin</b>` +
+      $("stRingkas").innerHTML = `<b>☕ ${L.kedai}</b> · ${nama.replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")} · ${"★".repeat(bintang)}${"☆".repeat(3-bintang)} · <b>+${poin} Poin</b>` +
         `<br>${mp.nama} · ${df.nama}` +
         (baruTerbuka && L.unlockInfo ? `<br>🔓 <b>TERBUKA:</b> ${L.unlockInfo}` : "") +
         (akhir ? "<br>🏆 Semua 12 Coffeeshop Sidoarjo Tamat!" : "");

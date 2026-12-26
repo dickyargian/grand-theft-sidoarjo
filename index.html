@@ -146,11 +146,24 @@
     #tengah { top:82px; width:min(94vw, 380px); }
     #routeWrap { padding:4px 9px; }
     #zona { font-size:10px; padding:2px 8px; margin-top:3px; }
-    #spionUgal { top:146px; font-size:11px; padding:5px 11px; }
-    #minimapWrap { position:fixed; left:10px; top:144px; width:112px; padding:8px 5px 10px; border-radius:16px; margin-top:0; opacity:.64; }
+    #spionUgal { top:140px; font-size:11px; padding:5px 11px; }
+    #pesan { left:132px; right:10px; top:184px; font-size:19px; line-height:1.2; }
+    #minimapWrap { position:fixed; left:10px; top:178px; width:112px; padding:8px 5px 10px; border-radius:16px; margin-top:0; opacity:.64; }
     #minimap { height:108px; border-radius:7px; }
     #minimapWrap.strava { width:118px; padding:9px 6px 14px; border-radius:16px 16px 20px 20px; opacity:.68; }
     #minimapWrap.strava #minimap { height:114px; }
+  }
+  /* HP posisi mendatar: tombol dibagi ke pojok kiri & kanan supaya motor di tengah tetap terlihat */
+  @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+    #aksiHP { grid-template-columns:76px 76px 1fr 76px 76px; }
+    #aksiHP button { height:46px; font-size:11px; }
+    #aksiHP button:nth-child(3) { grid-column:4; }
+    #aksiHP button:nth-child(4) { grid-column:5; }
+    #tengah { top:10px; width:min(400px,44vw); }
+    #minimapWrap, #minimapWrap.strava { position:relative; left:0; top:0; margin-top:6px; width:116px; padding:8px 5px 10px; border-radius:14px; }
+    #minimap, #minimapWrap.strava #minimap { height:112px; }
+    #spionUgal { top:66px; }
+    #pesan { left:0; right:0; top:28%; font-size:20px; }
   }
 </style>
 </head>
@@ -346,12 +359,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="js/stage.js?v=37"></script>
+<script src="js/stage.js?v=38"></script>
 <script src="js/suara.js?v=37"></script>
 <script src="js/mesin.js?v=28"></script>
 <script src="js/jalan.js?v=7"></script>
-<script src="js/model.js"></script>
-<script src="js/glb.js?v=29"></script>
+<script src="js/model.js?v=38"></script>
+<script src="js/glb.js?v=38"></script>
 <script src="js/karakter.js?v=24"></script>
 <script src="js/rambu.js?v=29"></script>
 <script src="js/prop.js?v=9"></script>
@@ -359,9 +372,9 @@
 <script src="js/dunia.js?v=37"></script>
 <script src="js/alam.js?v=6"></script>
 <script src="js/koridor.js?v=7"></script>
-<script src="js/koridor2.js"></script>
+<script src="js/koridor2.js?v=38"></script>
 <script src="js/horizon.js?v=9"></script>
-<script src="js/inti.js?v=37"></script>
-<script src="js/tampil.js?v=37"></script>
+<script src="js/inti.js?v=38"></script>
+<script src="js/tampil.js?v=38"></script>
 </body>
 </html>

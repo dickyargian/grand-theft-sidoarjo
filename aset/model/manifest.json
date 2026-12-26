@@ -5,11 +5,11 @@
     { "file": "sketchfab/2012_honda_brio_widebody_3_door.glb", "panjang": 3.85, "putarY": 0, "tahap": 1, "pelat": true, "pelatY": 0.56, "pelatZ": 0.04, "pelatW": 0.42 },
     { "file": "sketchfab/honda_hrv_2022.glb", "panjang": 4.38, "putarY": 180, "tahap": 2, "pelat": true, "pelatY": 0.52, "pelatZ": 0.04, "pelatW": 0.42 },
     { "file": "sketchfab/toyota_hiace_2013.glb", "panjang": 4.85, "putarY": 180, "tahap": 2, "pelat": true, "pelatY": 0.58, "pelatZ": 0.04, "pelatW": 0.44 },
-    { "file": "sketchfab/toyota_alphard_2025.glb", "panjang": 4.95, "putarY": 0, "tahap": 4, "pelat": true, "pelatY": 0.58, "pelatZ": 0.04, "pelatW": 0.44 }
+    { "file": "sketchfab/toyota_alphard_2025.glb?v=2", "panjang": 4.95, "putarY": 90, "tahap": 4, "pelat": true, "pelatY": 0.58, "pelatZ": 0.04, "pelatW": 0.44 }
   ],
   "motor": [
     { "file": "sketchfab/vario_psx_style_-_han66st.glb", "panjang": 1.92, "putarY": 180, "pelat": false, "pengendaraMotor": true, "tinggiOrang": 0.0, "zOrang": -0.90 },
-    { "file": "sketchfab/honda_vario_led_old_250cc_dragspec.glb", "panjang": 2.02, "putarY": 0, "pelat": false, "pengendaraMotor": true, "tinggiOrang": -0.08, "zOrang": -0.95 },
+    { "file": "sketchfab/honda_vario_led_old_250cc_dragspec.glb?v=2", "panjang": 2.02, "putarY": 0, "pelat": false, "pengendaraMotor": true, "tinggiOrang": -0.08, "zOrang": -0.95 },
     { "file": "sketchfab/honda_supra_x_125.glb", "panjang": 1.94, "putarY": 0, "pelat": false, "pengendaraMotor": true, "tinggiOrang": -0.02, "zOrang": -0.92 }
   ],
   "angkot": [
@@ -34,7 +34,7 @@
     { "file": "sketchfab/low-poly_vintage_bicycle_model.glb", "panjang": 1.8, "putarY": 0, "pelat": false, "pengendaraOntel": true }
   ],
   "ugal": [
-    { "file": "sketchfab/pajero_ugal.glb", "panjang": 4.78, "putarY": 180, "pelat": true, "pelatY": 0.68, "pelatZ": 0.04, "pelatW": 0.46 },
-    { "file": "sketchfab/fortuner_ugal.glb", "panjang": 4.82, "putarY": 180, "pelat": true, "pelatY": 0.72, "pelatZ": 0.04, "pelatW": 0.46 }
+    { "file": "sketchfab/pajero_ugal.glb?v=2", "panjang": 4.78, "putarY": 180, "pelat": true, "pelatY": 0.68, "pelatZ": 0.04, "pelatW": 0.46 },
+    { "file": "sketchfab/fortuner_ugal.glb?v=2", "panjang": 4.82, "putarY": 180, "pelat": true, "pelatY": 0.72, "pelatZ": 0.04, "pelatW": 0.46 }
   ]
 }

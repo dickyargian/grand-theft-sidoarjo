@@ -28,3 +28,5 @@ Semua model 3D di folder ini diunduh gratis & legal dari **Sketchfab** (Creative
 
 - `pajero_ugal.glb` — "2017 Mitsubishi Pajero Sport MRX Tuned" (Sketchfab, CC-BY) — https://sketchfab.com/3d-models/2017-mitsubishi-pajero-sport-mrx-tuned-3bd6df48cc0c4e63875678b9fce57b20
 - `fortuner_ugal.glb` — "Toyota Fortuner Gen 3 Offroad Mod" by Knitro Builds (Sketchfab, CC-BY) — https://sketchfab.com/3d-models/toyota-fortuner-gen-3-offroad-mod-knitro-builds-3ccacfd8826a497b9f080a6a7caf150c
+
+Catatan modifikasi: `toyota_alphard_2025`, `fortuner_ugal`, `pajero_ugal`, `honda_vario_led_old_250cc_dragspec`, `yamaha_aerox_155`, dan `vespa_primavera_sprint` disederhanakan (jumlah segitiga dan data yang tidak terpakai dikurangi) supaya ringan di HP.

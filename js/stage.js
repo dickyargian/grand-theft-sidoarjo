@@ -136,7 +136,7 @@ const CUACA_LIST = [
 ];
 const DIFF_LIST = [
   { id:"cupu",  nama:"CUPU",       ket:"Lega santai, waktu panjang, banjir/salju nggak bikin langsung mogok",   rapat:1.65, dobel:0.30, lubang:0.50, laju:0.80, waktu:1.45, dmg:0.55, angkot:0.03, poin:1.0  },
-  { id:"umume", nama:"UMUME",      ket:"Rame pas & nyaman ala Sidoarjo (1.25x Poin)",                           rapat:1.35, dobel:0.55, lubang:0.72, laju:0.88, waktu:1.28, dmg:0.72, angkot:0.04, poin:1.25 },
+  { id:"umume", nama:"UMUME",      ket:"Rame pas & nyaman ala Sidoarjo (1.25x Poin)",                           rapat:1.40, dobel:0.50, lubang:0.70, laju:0.92, waktu:1.36, dmg:0.62, angkot:0.04, poin:1.25 },
   { id:"darjo", nama:"DARJO NYEL", ket:"Macet pol, emak sein kiri belok kanan & lawan arah! (2x Poin)",          rapat:0.95, dobel:1.20, lubang:1.25, laju:1.06, waktu:0.98, dmg:1.15, angkot:0.12, poin:2.0  }
 ];
 

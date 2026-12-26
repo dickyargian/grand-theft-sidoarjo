@@ -444,7 +444,7 @@ function gambarMinimap(){
   // Titik lampu merah APILL
   for (const l of LAMPU){
     if (l.m >= mMulai && l.m <= mMulai + rentangM){
-      ctx.fillStyle = statusLampu(S.t, l.geser) === "merah" ? "#ff3b30" : "#34c759";
+      ctx.fillStyle = statusLampu(S.t, l.geser).nama === "merah" ? "#ff3b30" : "#34c759";
       ctx.beginPath(); ctx.arc(mapX(l.m), mapY(l.m), 4, 0, Math.PI * 2); ctx.fill();
     }
   }
@@ -560,9 +560,11 @@ function toggleJeda(paksa){
   }
 }
 function mulai(dariSesi = null){
+  if (!dariSesi && !modeEndless && level > terbuka) return;      // stage terkunci tidak bisa dimulai lewat jalan mana pun
+  tutupModal();
   tulis("gts.nama", $("nama").value.trim());
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){}
-  if (modeEndless && !S.jalan) totalJarakEndless = 0;
+  if (modeEndless) totalJarakEndless = 0;
   if (dariSesi){
     level = Math.max(0, Math.min(LEVEL.length - 1, dariSesi.level));
     tulis("gts.level", level);
@@ -580,7 +582,8 @@ function mulai(dariSesi = null){
     S.boost = dariSesi.boost ?? 100; S.nyelip = dariSesi.nyelip || 0;
     S.wheeliePoin = dariSesi.wheeliePoin || 0; S.bonusKhas = dariSesi.bonusKhas || 0;
     S.elevGain = dariSesi.elevGain || 0; S.t = dariSesi.t || 0;
-    S.barisBerikut = Math.max(35, S.m + 35); S.rintBerikut = Math.max(70, S.m + 55);
+    S.barisBerikut = Math.max(S.barisBerikut, S.m + 35); S.rintBerikut = Math.max(S.rintBerikut, S.m + 55);
+    S.blokCuaca = Math.floor(S.m / 800); S.mElevLalu = tinggi(S.m);   // cuaca tersimpan dipertahankan, elevasi tidak dihitung dobel
     S.ugalBerikut = Math.max(85, S.m + 110);
     if (dariSesi.cuaca && dariSesi.cuaca !== cuacaAktif && typeof terapkanCuacaDinamis === "function") terapkanCuacaDinamis(dariSesi.cuaca, S.m + 40);
   }
@@ -780,7 +783,7 @@ function gantiLevel(n){
 [0,1].forEach(i => $("p"+i).onclick = () => pilih(i));
 $("nama").value = baca("gts.nama", "");
 $("nama").addEventListener("input", e => tulis("gts.nama", e.target.value));
-$("nama").addEventListener("keydown", e => { if (e.key === "Enter") mulai(); });
+$("nama").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 $("lvKurang").onclick = () => gantiLevel(level-1);
 $("lvTambah").onclick = () => gantiLevel(level+1);
 $("mulai").onclick = () => mulai(null);
