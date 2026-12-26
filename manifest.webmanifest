@@ -8,25 +8,25 @@
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "background_color": "#14171c",
-  "theme_color": "#14171c",
+  "background_color": "#141a26",
+  "theme_color": "#141a26",
   "lang": "id",
   "categories": ["games", "entertainment"],
   "icons": [
     {
-      "src": "aset/ikon/icon-192.png",
+      "src": "aset/ikon/logo-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "aset/ikon/icon-512.png",
+      "src": "aset/ikon/logo-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "aset/ikon/icon-maskable-512.png",
+      "src": "aset/ikon/logo-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

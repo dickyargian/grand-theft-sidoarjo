@@ -1,6 +1,8 @@
 "use strict";
 // ---------- gambar ----------
 function ukur(){
+  renderer.setPixelRatio(rasioLayar());
+  $("game").classList.toggle("pixel", modeGrafis === "pixel");
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth/innerHeight; camera.fov = camera.aspect < 1 ? 70 : 55; camera.updateProjectionMatrix();
 }
@@ -361,9 +363,9 @@ function gambar(kini){
     const mFov = tegak ? 60 : 50;
     if (Math.abs(camera.fov - mFov) > .1){ camera.fov = mFov; camera.updateProjectionMatrix(); }
     const a = Math.sin(kini/2600)*.45 + .35;
-    const dist = tegak ? 4.05 : 4.35;
+    const dist = tegak ? 4.45 : 4.35;
     camera.position.set(pxDunia + Math.sin(a)*dist, yP + (tegak ? 1.55 : 2.0), Math.cos(a)*dist);
-    camera.lookAt(pxDunia + (tegak ? 0 : 1.05), yP + (tegak ? -0.14 : 0.96), 0);
+    camera.lookAt(pxDunia + (tegak ? 0 : 1.05), yP + (tegak ? -0.42 : 0.96), 0);
   }
   const zBayang = Math.round(-S.m*2)/2;                        // digeser bertahap agar tepi bayangan tidak bergetar
   matahari.position.set(pxDunia - 14, yP + 22, zBayang + 12); matahari.target.position.set(pxDunia, yP, zBayang - 10);
@@ -373,32 +375,37 @@ function gambar(kini){
   renderer.render(scene, camera);
 }
 function hud(){
-  $("bMood").style.width = Math.max(0, S.mood) + "%"; $("bMood").style.background = S.mood < 35 ? "#ff5b4d" : "";
+  $("bMood").style.width = Math.max(0, S.mood) + "%"; $("bMood").classList.toggle("kritis", S.mood < 35);
   $("bOutfit").style.width = S.outfit + "%";
   if ($("bBoost")){
     $("bBoost").style.width = Math.max(0, Math.min(100, S.boost || 0)) + "%";
-    $("bBoost").style.background = S.boosting ? "linear-gradient(90deg,#38bdf8,#ff7a1a)" : "#38bdf8";
+    $("bBoost").classList.toggle("nyala", !!S.boosting);
   }
-  $("detik").textContent = modeEndless ? (totalJarakEndless + Math.round(S.m)) + " m" : Math.max(0, Math.ceil(S.waktu)) + " dtk";
-  $("detik").style.color = (!modeEndless && S.waktu < 20) ? "#ff8a80" : "";
-  $("sisaM").textContent = modeEndless ? "ENDLESS" : Math.max(0, Math.ceil(L.jarak - S.m)) + " m lagi";
-  $("kmj").textContent = Math.round(S.v*3.6) + " km/j" + (S.klakson > 0 ? " · klakson " + Math.ceil(S.klakson) : "");
+  const tempuh = totalJarakEndless + Math.round(S.m);
+  $("detik").textContent = !modeEndless ? Math.max(0, Math.ceil(S.waktu)) + " dtk" : tempuh < 10000 ? tempuh + " m" : (tempuh/1000).toFixed(1).replace(".", ",") + " km";
+  $("detik").classList.toggle("panjang", modeEndless);
+  $("detik").classList.toggle("kritis", !modeEndless && S.waktu < 20);
+  $("sisaM").innerHTML = modeEndless ? "Endless" : Math.max(0, Math.ceil(L.jarak - S.m)) + ' m<span class="lagi"> lagi</span>';
+  $("kmj").textContent = Math.max(0, Math.round(S.v*3.6)) + " km/j";            // terpental ke belakang tidak ditulis minus
+  $("klaksonSisa").classList.toggle("sembunyi", !(S.klakson > 0));
+  if (S.klakson > 0) tulisIkon($("klaksonSisa"), "tin", Math.ceil(S.klakson) + " dtk");
   const pct = Math.min(100, Math.max(0, S.m / L.jarak * 100));
   $("bJalur").style.width = pct + "%";
   if ($("routePlayer")){
     $("routePlayer").style.left = pct + "%";
-    $("routePlayer").textContent = motorAktif().gowes ? "🚴" : "🏍️";
+    tulisIkon($("routePlayer"), motorAktif().gowes ? "sepeda" : "motor", "");
   }
   const namaSeg = L.segmen ? L.segmen.reduce((n, [m, nama]) => S.m >= m ? nama : n, "") : L.zona[indeksZona(S.m)];
-  $("zona").textContent = `📍 ${namaSeg} · ${Math.round(pct)}% · Stage ${level+1}/${LEVEL.length} · ${diffAktif().nama}`;
+  tulisIkon($("zonaNama"), "lokasi", namaSeg);
+  $("zonaProgres").textContent = `${Math.round(pct)}% · Stage ${level+1}/${LEVEL.length}`;
   if ($("badgeCuaca")){
     const ci = CUACA_LIST.find(x => x.id === cuacaAktif) || CUACA_LIST[0];
-    $("badgeCuaca").textContent = ci.nama;
+    tulisIkon($("badgeCuaca"), ci.id, ci.nama);
   }
   if ($("spionUgal")){
     if (S.ugalPeringatan){
       $("spionUgal").classList.remove("sembunyi");
-      $("spionUgal").textContent = `⚠️ ${S.ugalPeringatan.nama || "PAJERO UGAL"} DARI BELAKANG · LAJUR ${S.ugalPeringatan.lajur || "TENGAH"}!`;
+      tulisIkon($("spionUgal"), "waspada", `${S.ugalPeringatan.nama || "PAJERO UGAL"} DARI BELAKANG, LAJUR ${S.ugalPeringatan.lajur || "TENGAH"}!`);
     } else {
       $("spionUgal").classList.add("sembunyi");
     }
@@ -424,32 +431,21 @@ function gambarMinimap(){
   if (gowes){
     // Header Cyclocomp Strava Live
     ctx.fillStyle = "#fc4c02";
-    ctx.fillRect(0, 0, W, 24);
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 10.5px system-ui, sans-serif";
-    ctx.fillText("STRAVA · LIVE", 7, 16);
-    ctx.textAlign = "right";
-    ctx.fillText("GPS ▮▮▮", W - 7, 16);
-    ctx.textAlign = "left";
+    ctx.fillRect(0, 0, W, 28);
+    ctx.fillStyle = "#141a26";
+    ctx.font = "24px 'Jersey 10', system-ui, sans-serif";
+    ctx.fillText("STRAVA LIVE", 7, 21);
   } else {
-    // Status bar HP (jam, 5G, baterai) + bar navigasi Maps
-    ctx.fillStyle = "#0d1117";
-    ctx.fillRect(0, 0, W, 15);
-    ctx.fillStyle = "rgba(255,255,255,.78)";
-    ctx.font = "bold 8.5px system-ui, sans-serif";
-    ctx.fillText("07:45", 7, 11);
-    ctx.textAlign = "right";
-    ctx.fillText("5G 94%", W - 7, 11);
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#1d7a5f";
-    ctx.fillRect(0, 15, W, 20);
+    // Bar navigasi Maps: tujuan stage
+    ctx.fillStyle = "#1d683d";
+    ctx.fillRect(0, 0, W, 28);
     ctx.fillStyle = "#fff";
-    ctx.font = "bold 10px system-ui, sans-serif";
-    ctx.fillText("▲ " + (L.kedai || "Coffeeshop"), 7, 29);
+    ctx.font = "24px 'Jersey 10', system-ui, sans-serif";
+    ctx.fillText(L.kedai || "Coffeeshop", 7, 21);
   }
 
   // Area peta rute berkelok
-  const yTop = gowes ? 26 : 37, yBot = gowes ? H - 56 : H - 24;
+  const yTop = 28, yBot = gowes ? H - 78 : H - 28;
   const rentangM = 280, mMulai = Math.max(0, S.m - 30);
   const mapX = (m) => W * 0.5 + (belokJalan(m) - belokJalan(S.m)) * 1.9;
   const mapY = (m) => yBot - ((m - mMulai) / rentangM) * (yBot - yTop);
@@ -485,30 +481,24 @@ function gambarMinimap(){
       ctx.beginPath(); ctx.arc(mapX(k.m) + k.x * 1.8, mapY(k.m), 5, 0, Math.PI * 2); ctx.fill();
     }
   }
-  // Titik Terop Hajatan (⛺) & Rel Kereta Api (🚂) di Mini-Map!
+  // Terop hajatan & rel kereta api di mini-map
   if (typeof TEROP !== "undefined"){
     for (const tp of TEROP){
       if (tp.m >= mMulai && tp.m <= mMulai + rentangM){
-        ctx.fillStyle = "#e11d48";
-        ctx.beginPath(); ctx.arc(mapX(tp.m), mapY(tp.m), 5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#fff"; ctx.font = "bold 7.5px sans-serif"; ctx.fillText("⛺", mapX(tp.m) - 4.5, mapY(tp.m) + 3);
+        gambarIkon(ctx, "terop", mapX(tp.m), mapY(tp.m));
       }
     }
   }
   if (typeof KERETA !== "undefined"){
     for (const ka of KERETA){
       if (ka.m >= mMulai && ka.m <= mMulai + rentangM){
-        ctx.fillStyle = "#f59e0b";
-        ctx.beginPath(); ctx.arc(mapX(ka.m), mapY(ka.m), 5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#111"; ctx.font = "bold 7.5px sans-serif"; ctx.fillText("🚂", mapX(ka.m) - 4.5, mapY(ka.m) + 3);
+        gambarIkon(ctx, "kereta", mapX(ka.m), mapY(ka.m));
       }
     }
   }
   // Pin Coffeeshop Finish
   if (L.jarak >= mMulai && L.jarak <= mMulai + rentangM){
-    ctx.fillStyle = "#22c55e";
-    ctx.beginPath(); ctx.arc(mapX(L.jarak), mapY(L.jarak), 6.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = "bold 9px sans-serif"; ctx.fillText("☕", mapX(L.jarak) - 5, mapY(L.jarak) + 3.5);
+    gambarIkon(ctx, "kopi", mapX(L.jarak), mapY(L.jarak));
   }
   // Posisi Pemain (panah navigasi di HP / titik hitam di Cyclocomp)
   const pyP = mapY(S.m), pxP = mapX(S.m) + S.x * 1.5;
@@ -519,42 +509,42 @@ function gambarMinimap(){
 
   if (gowes){
     // Panel 4 kotak data Cyclocomputer (SPEED | DIST | ELEV | CADENCE)
-    const yD = H - 54;
+    const yD = H - 78;
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, yD, W, 54);
+    ctx.fillRect(0, yD, W, 78);
     ctx.strokeStyle = "#cfd5cc";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, yD); ctx.lineTo(W, yD);
-    ctx.moveTo(0, yD + 27); ctx.lineTo(W, yD + 27);
+    ctx.moveTo(0, yD + 39); ctx.lineTo(W, yD + 39);
     ctx.moveTo(W / 2, yD); ctx.lineTo(W / 2, H);
     ctx.stroke();
-    const kmj = Math.round(S.v * 3.6);
+    const kmj = Math.max(0, Math.round(S.v * 3.6));
     const rpm = Math.round(S.v * 6.8);
     // Baris 1: KM/J & DIST
-    ctx.fillStyle = "#666"; ctx.font = "bold 7.5px system-ui, sans-serif";
-    ctx.fillText("SPEED", 6, yD + 9); ctx.fillText("DIST", W / 2 + 6, yD + 9);
-    ctx.fillStyle = "#111"; ctx.font = "900 13px system-ui, sans-serif";
-    ctx.fillText(kmj + " km/j", 6, yD + 23);
-    ctx.fillText((S.m / 1000).toFixed(2) + " km", W / 2 + 6, yD + 23);
+    ctx.fillStyle = "#555"; ctx.font = "17px 'Jersey 10', system-ui, sans-serif";
+    ctx.fillText("SPEED", 6, yD + 14); ctx.fillText("DIST", W / 2 + 6, yD + 14);
+    ctx.fillStyle = "#111"; ctx.font = "23px 'Jersey 10', system-ui, sans-serif";
+    ctx.fillText(kmj + " km/j", 6, yD + 33);
+    ctx.fillText((S.m / 1000).toFixed(2) + " km", W / 2 + 6, yD + 33);
     // Baris 2: ELEV & CAD
-    ctx.fillStyle = "#666"; ctx.font = "bold 7.5px system-ui, sans-serif";
-    ctx.fillText("ELEV", 6, yD + 36); ctx.fillText("CADENCE", W / 2 + 6, yD + 36);
-    ctx.fillStyle = "#fc4c02"; ctx.font = "900 12.5px system-ui, sans-serif";
-    ctx.fillText("+" + Math.round(S.elevGain || 0) + " m", 6, yD + 50);
+    ctx.fillStyle = "#555"; ctx.font = "17px 'Jersey 10', system-ui, sans-serif";
+    ctx.fillText("ELEV", 6, yD + 53); ctx.fillText("CADENCE", W / 2 + 6, yD + 53);
+    ctx.fillStyle = "#b5380a"; ctx.font = "23px 'Jersey 10', system-ui, sans-serif";
+    ctx.fillText("+" + Math.round(S.elevGain || 0) + " m", 6, yD + 72);
     ctx.fillStyle = "#111";
-    ctx.fillText(rpm + " RPM", W / 2 + 6, yD + 50);
+    ctx.fillText(rpm + " RPM", W / 2 + 6, yD + 72);
   } else {
     // Footer HP Google Maps (ETA & sisa jarak)
     ctx.fillStyle = "#10151e";
-    ctx.fillRect(0, H - 24, W, 24);
-    ctx.fillStyle = "#34c759";
-    ctx.font = "bold 10.5px system-ui, sans-serif";
+    ctx.fillRect(0, H - 28, W, 28);
+    ctx.fillStyle = "#6fdc7a";
+    ctx.font = "24px 'Jersey 10', system-ui, sans-serif";
     const sisa = Math.max(0, Math.ceil(L.jarak - S.m));
     ctx.fillText(sisa + " m", 8, H - 8);
     ctx.textAlign = "right";
     ctx.fillStyle = "#cfd6e0";
-    ctx.font = "bold 9.5px system-ui, sans-serif";
+    ctx.font = "24px 'Jersey 10', system-ui, sans-serif";
     ctx.fillText(Math.max(0, Math.ceil(S.waktu)) + " dtk", W - 8, H - 8);
     ctx.textAlign = "left";
   }
@@ -563,9 +553,16 @@ function gambarMinimap(){
 // ---------- layar muat: menu ditahan sampai langit dan aspal siap ----------
 function bukaTirai(){
   const t = $("muat"); if (!t || t.classList.contains("pudar")) return;
-  gambar(performance.now()); t.classList.add("pudar"); setTimeout(() => t.remove(), 600);
+  gambar(performance.now()); t.classList.add("pudar"); setTimeout(() => t.remove(), 750);
 }
-Promise.all([siapAspal, siapLangit, window.siapGLB || Promise.resolve()]).then(() => { if (!S.jalan) baru(); setTimeout(bukaTirai, 120); });
+const bagianMuat = {aspal:0, langit:0, glb:0};                 // bobot mengikuti besar filenya
+function catatMuat(nama, n){ bagianMuat[nama] = n; majuMuat(30 + 68*(bagianMuat.aspal*.1 + bagianMuat.langit*.15 + bagianMuat.glb*.75)); }
+window.kemajuanGLB = n => catatMuat("glb", n);
+siapAspal.then(() => catatMuat("aspal", 1)); siapLangit.then(() => catatMuat("langit", 1));
+Promise.all([siapAspal, siapLangit, window.siapGLB || Promise.resolve()]).then(() => {
+  if (!S.jalan) baru();
+  majuMuat(100); setTimeout(bukaTirai, Math.max(350, 1700 - performance.now()));   // sempat terlihat walau semuanya sudah ada di cache
+});
 setTimeout(bukaTirai, 9000);                                   // jaringan lambat: tetap lanjut
 
 // ---------- alur ----------
@@ -582,6 +579,7 @@ function toggleJeda(paksa){
   lepasSemua();
   const mp = $("modalPause");
   if (mp) mp.classList.toggle("sembunyi", !S.jeda);
+  if (S.jeda) $("lanjutPause").focus({preventScroll:true});
   if (S.jeda){
     const pct = Math.min(100, Math.round(S.m / L.jarak * 100));
     if ($("infoPause")) $("infoPause").textContent = `Stage ${level+1}/${LEVEL.length}: ${L.kedai} · ${pct}% (${Math.max(0, Math.ceil(L.jarak - S.m))} m lagi)`;
@@ -633,72 +631,59 @@ function renderRoutePins(){
   const box = $("routePins"); if (!box || !L) return;
   box.innerHTML = "";
   const pins = [];
-  (L.elevasi || []).forEach(e => pins.push([((e.dari + e.sampai) / 2) / L.jarak * 100, "🌉", "Flyover / Jembatan"]));
-  (L.kereta || []).forEach(m => pins.push([m / L.jarak * 100, "🚂", "Perlintasan KA"]));
-  (L.terop || []).forEach(tp => pins.push([tp.m / L.jarak * 100, "⛺", "Terop Hajatan"]));
+  (L.elevasi || []).forEach(e => pins.push([((e.dari + e.sampai) / 2) / L.jarak * 100, "jembatan", "Flyover / Jembatan"]));
+  (L.kereta || []).forEach(m => pins.push([m / L.jarak * 100, "kereta", "Perlintasan KA"]));
+  (L.terop || []).forEach(tp => pins.push([tp.m / L.jarak * 100, "terop", "Terop Hajatan"]));
   pins.forEach(([p, ico, tit]) => {
     if (p <= 4 || p >= 96) return;
     const s = document.createElement("span");
-    s.className = "rPin"; s.style.left = p.toFixed(1) + "%"; s.textContent = ico; s.title = tit;
+    s.className = "rPin"; s.style.left = p.toFixed(1) + "%"; s.innerHTML = ikon(ico); s.title = tit;
     box.appendChild(s);
   });
 }
 function tampilMenu(){
   const l = LEVEL[level], terkunci = !modeEndless && level > terbuka;
   const bintangLv = (typeof bacaBintang === "function" ? bacaBintang()[level] : 0) || 0;
-  $("infoLevel").innerHTML = "";
-  const b = document.createElement("b");
-  b.textContent = `Stage ${level+1}/${LEVEL.length}: ${l.kedai}${terkunci ? " 🔒" : ""}`;
-  $("infoLevel").append(b, document.createElement("br"), terkunci ? `Selesaikan Stage ${level} dulu untuk membuka` : l.rute);
-  if (bintangLv > 0){
-    const st = document.createElement("div");
-    st.style.cssText = "color:#e69a18;font-size:12px;margin-top:2px;letter-spacing:1px";
-    st.textContent = "★".repeat(bintangLv) + "☆".repeat(3 - bintangLv);
-    $("infoLevel").append(st);
-  }
+  $("infoLevel").innerHTML = `<span class="nomor">Stage ${level+1}/${LEVEL.length} · ${labelSuasana()}</span><b>${l.kedai}</b>`
+    + (terkunci ? `Selesaikan Stage ${level} dulu untuk membuka` : l.rute) + (bintangLv > 0 ? `<br>${bintangIkon(bintangLv)}` : "");
   $("lvKurang").disabled = level === 0; $("lvTambah").disabled = level >= LEVEL.length - 1;
   $("mulai").disabled = terkunci;
-  $("mulai").textContent = terkunci ? "STAGE TERKUNCI 🔒" : "BERANGKAT!";
+  tulisIkon($("mulai"), terkunci ? "gembok" : "", terkunci ? "TERKUNCI" : "BERANGKAT!");
   const sesi = typeof bacaSesi === "function" ? bacaSesi() : null;
   if ($("lanjutSesi")){
     if (sesi){
       const ls = LEVEL[sesi.level], pct = Math.min(99, Math.round(sesi.m / ls.jarak * 100));
-      $("lanjutSesi").textContent = `▶ Lanjutkan Stage ${sesi.level+1}: ${ls.kedai} (${pct}%)`;
+      tulisIkon($("lanjutSesi"), "lanjut", `Lanjut ke ${ls.kedai} (${pct}%)`);
       $("lanjutSesi").classList.remove("sembunyi");
     } else {
       $("lanjutSesi").classList.add("sembunyi");
     }
   }
-  $("poin").textContent = "★ " + (+baca("gts.poin",0) || 0) + " Poin";
+  tulisIkon($("poin"), "bintang", (+baca("gts.poin",0) || 0) + " Poin");
+  tulisIkon($("modeEndless"), "endless", "Endless " + (modeEndless ? "nyala" : "mati"));
   renderMotor();
   renderSuasana();
-  renderToko();
   renderGarasi();
 }
 function renderGarasi(){
-  const buatBaris = (wadahId, list, punyaSet, aktifId, keyAktif, keyPunya, setFn) => {
+  const buatBaris = (wadahId, list, aktifId, kunci, setFn) => {
     const wadah = $(wadahId); if (!wadah) return;
     wadah.innerHTML = "";
-    const poin = +baca("gts.poin", 0) || 0;
     list.forEach(item => {
       const b = document.createElement("button");
-      const punya = punyaSet.has(item.id);
-      b.textContent = punya ? item.nama : `${item.nama} (${item.harga})`;
-      if (item.id === aktifId) b.classList.add("aktif");
-      b.onclick = () => {
-        if (punya){ setFn(item.id); tulis(keyAktif, item.id); gantiPemain(); renderGarasi(); return; }
-        if (poin < item.harga){ b.textContent = "Poin kurang"; setTimeout(renderGarasi, 900); return; }
-        tulis("gts.poin", poin - item.harga); punyaSet.add(item.id);
-        tulis(keyPunya, [...punyaSet].join(","));
-        setFn(item.id); tulis(keyAktif, item.id);
-        if (typeof SUARA !== "undefined") SUARA.beli();
-        gantiPemain(); tampilMenu();
-      };
+      b.textContent = item.nama;
+      b.classList.toggle("aktif", item.id === aktifId);
+      b.onclick = () => { setFn(item.id); tulis(kunci, item.id); gantiPemain(); renderGarasi(); };
       wadah.appendChild(b);
     });
   };
-  buatBaris("tokoHelm", HELM_LIST, helmPunya, helmAktif, "gts.helm", "gts.helm_punya", v => helmAktif = v);
-  buatBaris("tokoCat",  CAT_LIST,  catPunya,  catAktif,  "gts.cat",  "gts.cat_punya",  v => catAktif = v);
+  buatBaris("tokoOutfit", OUTFIT_LIST, outfitAktif, "gts.outfit", v => outfitAktif = v);
+  buatBaris("tokoHelm",   HELM_LIST,   helmAktif,   "gts.helm",   v => helmAktif = v);
+  buatBaris("tokoCat",    CAT_LIST,    catAktif,    "gts.cat",    v => catAktif = v);
+}
+function labelSuasana(){                                        // tingkat kesulitan & waktu yang akan dimainkan
+  const w = WAKTU_LIST.find(x => x.id === waktuPilihan) || WAKTU_LIST[0], nama = w.id === "auto" ? (LEVEL[level].waktuStage || "siang") : w.nama;
+  return `${diffAktif().nama} · ${nama.charAt(0).toUpperCase() + nama.slice(1)}`;
 }
 function renderSuasana(){
   const w = WAKTU_LIST.find(x => x.id === waktuPilihan) || WAKTU_LIST[0];
@@ -706,7 +691,8 @@ function renderSuasana(){
   const wLabel = w.id === "auto" ? `Auto (${(LEVEL[level].waktuStage || "siang").toUpperCase()})` : w.nama;
   if ($("infoWaktu")) $("infoWaktu").textContent = wLabel;
   if ($("infoDiff")) $("infoDiff").textContent = df.ket;
-  if ($("badgeDiffMenu")) $("badgeDiffMenu").textContent = `${df.nama} · ${w.id === "auto" ? (LEVEL[level].waktuStage || "siang").toUpperCase() : w.nama.toUpperCase()}`;
+  const nomor = document.querySelector("#infoLevel .nomor");
+  if (nomor) nomor.textContent = `Stage ${level+1}/${LEVEL.length} · ${labelSuasana()}`;
   DIFF_LIST.forEach(d => {
     const b = $("df_" + d.id);
     if (b) b.setAttribute("aria-pressed", d.id === df.id);
@@ -729,15 +715,15 @@ function renderMotor(){
   const kmj = Math.round(mp.topSpeed * 3.6);
   const suaraNama = (typeof PROFIL_SUARA !== "undefined" && PROFIL_SUARA[mp.id]) ? PROFIL_SUARA[mp.id].nama : "Mesin Standar";
   if ($("ringkasMotor")){
-    $("ringkasMotor").innerHTML = `<span>${kmj} km/j · Handling ${mp.bar[3]}%</span><button id="cekSoundMenu" type="button" class="miniAct">🔊 Geber</button>`;
+    $("ringkasMotor").textContent = `${kmj} km/j · Handling ${mp.bar[3]}%`;
     const bm = $("cekSoundMenu");
     if (bm) bm.onclick = () => { if (typeof SUARA !== "undefined") SUARA.geber(mp.id); };
   }
   const box = $("spekMotor"); if (!box) return;
-  const label = [["Top Speed", mp.bar[0], kmj + " km/j", "#e8552d"], ["Akselerasi", mp.bar[1], mp.bar[1] + "%", "#e69a18"], ["Pengereman", mp.bar[2], mp.bar[2] + "%", "#1c8c84"], ["Handling", mp.bar[3], mp.bar[3] + "%", "#2b6cb0"]];
-  box.innerHTML = `<div class="spekKet">${mp.ket}</div>` + label.map(([n, pct, val, col]) =>
-    `<div class="spekBar"><span>${n}</span><i><b style="width:${pct}%;background:${col}"></b></i><em>${val}</em></div>`
-  ).join("") + `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(45,42,38,.12);font-size:11px;color:#555"><span style="font-weight:600">Knalpot: ${suaraNama}</span><button id="cekSound" type="button" style="padding:3px 9px;font-size:11px;border-radius:8px;min-height:0">🔊 Geber</button></div>`;
+  const label = [["Top speed", mp.bar[0], kmj + " km/j"], ["Akselerasi", mp.bar[1], mp.bar[1] + "%"], ["Pengereman", mp.bar[2], mp.bar[2] + "%"], ["Handling", mp.bar[3], mp.bar[3] + "%"]];
+  box.innerHTML = `<div class="spekKet">${mp.ket}</div>` + label.map(([n, pct, val]) =>
+    `<div class="spekBar"><span>${n}</span><i><b style="width:${pct}%"></b></i><em>${val}</em></div>`
+  ).join("") + `<div class="spekKaki"><span>${suaraNama}</span><button id="cekSound" type="button" class="miniAct kecil">${ikon("geber")}Geber</button></div>`;
   const btn = $("cekSound");
   if (btn) btn.onclick = () => { if (typeof SUARA !== "undefined") SUARA.geber(mp.id); };
 }
@@ -751,31 +737,9 @@ function gantiMotor(delta){
 }
 if ($("mtKurang")) $("mtKurang").onclick = () => gantiMotor(-1);
 if ($("mtTambah")) $("mtTambah").onclick = () => gantiMotor(1);
-function renderToko(){
-  const wadah = $("tokoOutfit"); if (!wadah) return;
-  wadah.innerHTML = "";
-  const poin = +baca("gts.poin", 0) || 0;
-  OUTFIT_LIST.forEach(o => {
-    const b = document.createElement("button");
-    const punya = outfitPunya.has(o.id);
-    b.textContent = punya ? o.nama : `${o.nama} (${o.harga})`;
-    if (o.id === outfitAktif) b.classList.add("aktif");
-    b.onclick = () => {
-      if (punya){ outfitAktif = o.id; tulis("gts.outfit", o.id); gantiPemain(); renderToko(); return; }
-      if (poin < o.harga){ b.textContent = "Poin kurang"; setTimeout(renderToko, 900); return; }
-      tulis("gts.poin", poin - o.harga); outfitPunya.add(o.id);
-      tulis("gts.outfit_punya", [...outfitPunya].join(","));
-      outfitAktif = o.id; tulis("gts.outfit", o.id);
-      if (typeof SUARA !== "undefined") SUARA.beli();
-      gantiPemain(); tampilMenu();
-    };
-    wadah.appendChild(b);
-  });
-}
 if ($("modeEndless")) $("modeEndless").onclick = () => {
   modeEndless = !modeEndless;
   $("modeEndless").setAttribute("aria-pressed", modeEndless);
-  $("modeEndless").textContent = "♾️ Mode Endless: " + (modeEndless ? "NYALA" : "MATI");
   tampilMenu();
 };
 const _povPos = new THREE.Vector3();
@@ -788,13 +752,12 @@ function syncTombolKamera(){
   const pov = modeKamera === "pov";
   const bHud = $("camBtn");
   if (bHud){
-    bHud.textContent = pov ? "🎥 POV" : "🎥 3P";
-    bHud.classList.toggle("pov", pov);
+    tulisIkon(bHud, pov ? "pov" : "kamera", pov ? "POV" : "3P");
     bHud.setAttribute("aria-pressed", pov);
   }
   const bSet = $("modeKamera");
   if (bSet){
-    bSet.textContent = pov ? "🎥 Kamera: POV STANG (1P)" : "🎥 Kamera: BELAKANG (3P)";
+    tulisIkon(bSet, pov ? "pov" : "kamera", pov ? "POV stang" : "Dari belakang");
     bSet.setAttribute("aria-pressed", pov);
   }
 }
@@ -803,7 +766,7 @@ function toggleKamera(paksa){
   tulis("gts.kamera", modeKamera);
   syncTombolKamera();
   if (S && S.jalan && !S.jeda && typeof pesan === "function"){
-    pesan(modeKamera === "pov" ? "🎥 Kamera POV Stang" : "🎥 Kamera Belakang");
+    modeKamera === "pov" ? pesan("Kamera POV stang", "pov") : pesan("Kamera belakang", "kamera");
   }
 }
 if ($("camBtn")) $("camBtn").onclick = () => toggleKamera();
@@ -845,15 +808,12 @@ syncTombolKamera();
 })();
 
 function syncTombolGrafis(){
-  const b = $("modeGrafis"); if (!b) return;
-  const ringan = modeGrafis === "ringan";
-  b.setAttribute("aria-pressed", ringan);
-  b.textContent = ringan ? "Grafis: RINGAN (Super Ngebut)" : "Grafis: NORMAL (Optimal)";
+  ["pixel","normal","ringan"].forEach(m => $("gf_" + m).setAttribute("aria-pressed", m === modeGrafis));
+  $("gf_pixel").disabled = !PIXEL_BISA;
+  $("infoGrafis").textContent = !PIXEL_BISA ? "Gaya pixel tidak didukung browser ini." :
+    { pixel:"Gambar pixel dengan garis tepi, tampilan utama game ini.", normal:"Grafis 3D halus seperti versi sebelumnya.", ringan:"3D tanpa bayangan, untuk HP yang tersendat." }[modeGrafis];
 }
-if ($("modeGrafis")) $("modeGrafis").onclick = () => {
-  if (typeof terapkanGrafis === "function") terapkanGrafis(modeGrafis === "ringan" ? "normal" : "ringan");
-  syncTombolGrafis();
-};
+["pixel","normal","ringan"].forEach(m => $("gf_" + m).onclick = () => { terapkanGrafis(m); syncTombolGrafis(); });
 syncTombolGrafis();
 if ($("pauseBtn")) $("pauseBtn").onclick = () => toggleJeda(true);
 if ($("lanjutPause")) $("lanjutPause").onclick = () => toggleJeda(false);
@@ -866,9 +826,13 @@ if ($("menuPause")) $("menuPause").onclick = () => {
 };
 if ($("muteBtn")) $("muteBtn").onclick = () => {
   const bisu = typeof SUARA !== "undefined" ? SUARA.toggle() : true;
-  $("muteBtn").textContent = bisu ? "🔇 Bisu" : "🔊 Suara";
+  syncTombolSuara(bisu);
 };
-if ($("muteBtn") && typeof SUARA !== "undefined") $("muteBtn").textContent = SUARA.bisu ? "🔇 Bisu" : "🔊 Suara";
+function syncTombolSuara(bisu){
+  tulisIkon($("muteBtn"), bisu ? "bisu" : "suara", "");
+  $("muteBtn").setAttribute("aria-label", bisu ? "Nyalakan suara" : "Matikan suara");
+}
+syncTombolSuara(typeof SUARA !== "undefined" && !!SUARA.bisu);
 function gantiLevel(n){
   level = Math.max(0, Math.min(LEVEL.length - 1, n));
   if (level <= terbuka){
@@ -888,18 +852,16 @@ if ($("lanjutSesi")) $("lanjutSesi").onclick = () => { const s = bacaSesi(); if 
 if ($("btnEksporSave")) $("btnEksporSave").onclick = () => {
   const kode = eksporSave();
   if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(kode).then(() => { if ($("statusSave")) $("statusSave").textContent = "✅ Kode Save tersalin! Simpan di catatan/WA untuk pindah HP."; })
+    navigator.clipboard.writeText(kode).then(() => { tulisIkon($("statusSave"), "centang", " Kode save tersalin. Simpan di catatan atau WA untuk pindah HP."); })
       .catch(() => { prompt("Salin kode save ini:", kode); });
   } else { prompt("Salin kode save ini:", kode); }
 };
 if ($("btnImporSave")) $("btnImporSave").onclick = () => {
   const kode = prompt("Tempel Kode Save kamu di sini:");
   if (!kode) return;
-  try { imporSave(kode); } catch(e){ if ($("statusSave")) $("statusSave").textContent = "❌ Kode Save tidak valid."; }
+  try { imporSave(kode); } catch(e){ tulisIkon($("statusSave"), "silang", " Kode save tidak valid. Salin ulang dari HP lama."); }
 };
 $("lagi").onclick = () => mulai(null);
-if ($("simpanFoto")) $("simpanFoto").onclick = unduhKartuFoto;
-$("lanjut").onclick = () => { level = Math.min(LEVEL.length - 1, level + 1); tulis("gts.level", level); mulai(null); };
 $("keMenu").onclick = () => { baru(); tampilMenu(); $("hasil").classList.add("sembunyi"); $("menu").classList.remove("sembunyi"); };
 if ($("stLanjut")) $("stLanjut").onclick = () => { level = Math.min(LEVEL.length - 1, level + 1); tulis("gts.level", level); mulai(null); };
 if ($("stSimpan")) $("stSimpan").onclick = unduhKartuFoto;
@@ -908,14 +870,21 @@ if ($("stMenu"))   $("stMenu").onclick   = () => { baru(); tampilMenu(); $("hasi
 // Pop-up terpadu Garasi / Pengaturan / Kontrol
 function bukaTabModal(tab){
   const m = $("modalSetting"); if (!m) return;
-  m.classList.remove("sembunyi");
+  const baruDibuka = m.classList.contains("sembunyi");
+  m.classList.remove("sembunyi"); $("menu").classList.add("tertutup");
   [["Garasi","tabGarasi","panelGarasi"],["Setting","tabSetting","panelSetting"],["Kontrol","tabKontrol","panelKontrol"]].forEach(([k, tb, pn]) => {
     const aktif = k === tab;
     if ($(tb)) $(tb).setAttribute("aria-selected", aktif);
     if ($(pn)) $(pn).classList.toggle("sembunyi", !aktif);
+    if (aktif && baruDibuka) $(tb).focus({preventScroll:true});
   });
+  m.querySelector(".modalBody").scrollTop = 0;
 }
-function tutupModal(){ if ($("modalSetting")) $("modalSetting").classList.add("sembunyi"); }
+function tutupModal(){
+  const m = $("modalSetting"); if (!m || m.classList.contains("sembunyi")) return;
+  const asal = $("tabGarasi").getAttribute("aria-selected") === "true" ? "bukaGarasi" : "bukaSetting";
+  m.classList.add("sembunyi"); $("menu").classList.remove("tertutup"); $(asal).focus({preventScroll:true});   // fokus kembali ke tombol pembuka
+}
 if ($("bukaGarasi"))  $("bukaGarasi").onclick  = () => bukaTabModal("Garasi");
 if ($("bukaSetting")) $("bukaSetting").onclick = () => bukaTabModal("Setting");
 if ($("tabGarasi"))   $("tabGarasi").onclick   = () => bukaTabModal("Garasi");

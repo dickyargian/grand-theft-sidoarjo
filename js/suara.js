@@ -512,10 +512,6 @@ const SUARA = {
       [0, 0.22, 0.46].forEach((d, i) => setTimeout(() => { try { bunyi(115 - i * 24, 0.16, "triangle", 0.08); } catch (e) {} }, d * 1000));
     } catch (e) {}
   },
-  beli() {
-    if (!this.aktif()) return;
-    [523, 659, 784].forEach((f, i) => setTimeout(() => { try { bunyi(f, 0.12, "triangle", 0.07); } catch (e) {} }, i * 90));
-  },
   suaraKereta() {
     if (!this.aktif()) return;
     [0, 340, 680].forEach(ms => setTimeout(() => { try { bunyi(980, 0.16, "triangle", 0.08); bunyi(1470, 0.12, "sine", 0.04); } catch (e) {} }, ms));

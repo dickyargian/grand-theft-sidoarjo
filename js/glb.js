@@ -142,10 +142,11 @@
   window.muatModelGLB = function(){
     return fetch("aset/model/manifest.json", { cache:"no-store" })
       .then(r => r.ok ? r.json() : {})
-      .then(manifest => Promise.all(Object.entries(manifest).map(([jenis, val]) => {
-        const list = Array.isArray(val) ? val : [val];
-        return Promise.all(list.map(v => muatSatu(jenis, v)));
-      })))
+      .then(manifest => {
+        const semua = Object.entries(manifest).flatMap(([jenis, val]) => (Array.isArray(val) ? val : [val]).map(v => [jenis, v]));
+        let siap = 0;
+        return Promise.all(semua.map(([jenis, v]) => muatSatu(jenis, v).then(h => { if (window.kemajuanGLB) window.kemajuanGLB(++siap / semua.length); return h; })));
+      })
       .catch(() => []);
   };
 

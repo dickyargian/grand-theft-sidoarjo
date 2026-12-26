@@ -107,7 +107,7 @@ const LEVEL = [
    khusus:"stage6", lampu:[380,960,1540], npcTahap:6, cuacaPool:["hujan","salju"],
    terop:[{m:720,sisi:-1}], kereta:[1320], pisang:[520,1740], pakOgah:[1120], bakso:true,
    elevasi:[{dari:140,sampai:460,h:4.8,jembatan:true}],
-   unlockInfo:"🏆 SELAMAT! Semua 12 Coffeeshop Sidoarjo Tamat! Bebas keliling di Mode Endless!",
+   unlockInfo:"SELAMAT! Semua 12 Coffeeshop Sidoarjo Tamat! Bebas keliling di Mode Endless!",
    tikungan:[{dari:160,sampai:560,dx:28},{dari:680,sampai:1180,dx:-32},{dari:1360,sampai:1900,dx:26}],
    segmen:[[0,"Tanggul Lapindo"],[480,"Zona Lumpur Malam"],[980,"Rel KA Porong"],[1440,"Jl. Diponegoro"],[1820,"Finis Alun-Alun"]],
    zona:["Tanggul Lapindo","Zona Lumpur Malam","Rel KA Porong","Jl. Diponegoro","Finis Alun-Alun"]}
@@ -129,10 +129,10 @@ const WAKTU_LIST = [
   { id:"malam", nama:"Malam" }
 ];
 const CUACA_LIST = [
-  { id:"terang",  nama:"☀️ Terang" },
-  { id:"gerimis", nama:"🌦️ Gerimis" },
-  { id:"hujan",   nama:"🌧️ Hujan Banjir" },
-  { id:"salju",   nama:"❄️ Salju" }
+  { id:"terang",  nama:"Terang" },
+  { id:"gerimis", nama:"Gerimis" },
+  { id:"hujan",   nama:"Banjir" },
+  { id:"salju",   nama:"Salju" }
 ];
 const DIFF_LIST = [
   { id:"cupu",  nama:"CUPU",       ket:"Lega santai, waktu panjang, banjir/salju nggak bikin langsung mogok",   rapat:1.65, dobel:0.30, lubang:0.50, laju:0.80, waktu:1.45, dmg:0.55, angkot:0.03, poin:1.0  },

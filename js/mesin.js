@@ -1,8 +1,16 @@
 "use strict";
 // ---------- mesin 3D (dioptimasi untuk FPS tinggi di laptop & HP) ----------
-let modeGrafis = baca("gts.grafis", "normal");
+let modeGrafis = baca("gts.grafis", "pixel");
 const renderer = new THREE.WebGLRenderer({canvas:$("game"), antialias:true, powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, modeGrafis === "ringan" ? 1 : 1.25));
+const PIXEL_BISA = renderer.capabilities.isWebGL2;               // gaya pixel butuh tekstur kedalaman (WebGL2)
+if (!["pixel","normal","ringan"].includes(modeGrafis) || (modeGrafis === "pixel" && !PIXEL_BISA)) modeGrafis = "normal";
+// Mode pixel: satu pixel gambar = beberapa pixel layar utuh (min. 2), sasaran sekitar 800 baris
+function rasioLayar(){
+  const dpr = devicePixelRatio || 1;
+  if (modeGrafis === "pixel") return dpr / Math.max(2, Math.round(innerHeight * dpr / 800));
+  return Math.min(dpr, modeGrafis === "ringan" ? 1 : 1.25);
+}
+renderer.setPixelRatio(rasioLayar());
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -22,10 +30,9 @@ matahari.shadow.bias = -.0004;
 scene.add(hemi, matahari, matahari.target);
 
 function terapkanGrafis(mode){
-  modeGrafis = mode === "ringan" ? "ringan" : "normal";
+  modeGrafis = mode === "ringan" || (mode === "pixel" && PIXEL_BISA) ? mode : "normal";
   tulis("gts.grafis", modeGrafis);
   const ringan = modeGrafis === "ringan";
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ringan ? 1 : 1.25));
   renderer.shadowMap.enabled = !ringan;
   matahari.castShadow = !ringan;
   renderer.shadowMap.needsUpdate = true;

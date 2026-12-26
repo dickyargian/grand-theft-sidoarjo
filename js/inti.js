@@ -36,36 +36,31 @@ let cuacaAktif = "terang";
 let diffPilihan = baca("gts.diff", "umume");
 const diffAktif = () => DIFF_LIST.find(d => d.id === diffPilihan) || DIFF_LIST[1];
 
+// Jaket, helm, dan cat kendaraan gratis, langsung terbuka semua. Poin hanya jadi skor.
 const OUTFIT_LIST = [
-  { id:"default", nama:"Kalcer", harga:0, jaket:null, motor:null },
-  { id:"sidoarjo", nama:"Kuning SDA", harga:120, jaket:0xf2c224, motor:0x1f6f54 },
-  { id:"juanda", nama:"Toska", harga:180, jaket:0x1c8c84, motor:0xe8e4da },
-  { id:"delta", nama:"Terakota", harga:240, jaket:0xc84b31, motor:0x2b2e33 },
-  { id:"surabaya", nama:"Indigo", harga:300, jaket:0x23466e, motor:0xd89f2c }
+  { id:"default", nama:"Kalcer", jaket:null, motor:null },
+  { id:"sidoarjo", nama:"Kuning SDA", jaket:0xf2c224, motor:0x1f6f54 },
+  { id:"juanda", nama:"Toska", jaket:0x1c8c84, motor:0xe8e4da },
+  { id:"delta", nama:"Terakota", jaket:0xc84b31, motor:0x2b2e33 },
+  { id:"surabaya", nama:"Indigo", jaket:0x23466e, motor:0xd89f2c }
 ];
 let outfitAktif = baca("gts.outfit", "default");
-let outfitPunya = new Set((baca("gts.outfit_punya", "default") || "default").split(",").filter(Boolean));
-outfitPunya.add("default");
 const HELM_LIST = [
-  { id:"bogo",     nama:"Helm Bogo",     harga:0,   warna:null },
-  { id:"halfface", nama:"Half-Face",     harga:90,  warna:0x1f2937 },
-  { id:"fullface", nama:"Full-Face",     harga:160, warna:0xdc2626 },
-  { id:"aero",     nama:"Aero Gowes",    harga:140, warna:0xfc4c02 }
+  { id:"bogo",     nama:"Helm Bogo",     warna:null },
+  { id:"halfface", nama:"Half-Face",     warna:0x1f2937 },
+  { id:"fullface", nama:"Full-Face",     warna:0xdc2626 },
+  { id:"aero",     nama:"Aero Gowes",    warna:0xfc4c02 }
 ];
 let helmAktif = baca("gts.helm", "bogo");
-let helmPunya = new Set((baca("gts.helm_punya", "bogo") || "bogo").split(",").filter(Boolean));
-helmPunya.add("bogo");
 const CAT_LIST = [
-  { id:"ori",    nama:"Cat Ori",      harga:0,   warna:null },
-  { id:"merah",  nama:"Merah Darjo",  harga:100, warna:0xd62828 },
-  { id:"hijau",  nama:"Hijau Botol",  harga:120, warna:0x1b6b4b },
-  { id:"biru",   nama:"Biru Kalcer",  harga:140, warna:0x1d4ed8 },
-  { id:"kuning", nama:"Kuning SDA",   harga:160, warna:0xf2b705 },
-  { id:"hitam",  nama:"Hitam Doff",   harga:180, warna:0x222429 }
+  { id:"ori",    nama:"Cat Ori",      warna:null },
+  { id:"merah",  nama:"Merah Darjo",  warna:0xd62828 },
+  { id:"hijau",  nama:"Hijau Botol",  warna:0x1b6b4b },
+  { id:"biru",   nama:"Biru Kalcer",  warna:0x1d4ed8 },
+  { id:"kuning", nama:"Kuning SDA",   warna:0xf2b705 },
+  { id:"hitam",  nama:"Hitam Doff",   warna:0x222429 }
 ];
 let catAktif = baca("gts.cat", "ori");
-let catPunya = new Set((baca("gts.cat_punya", "ori") || "ori").split(",").filter(Boolean));
-catPunya.add("ori");
 let S, L, pemain = null, ringkasTerakhir = null;
 function baru(){
   if (S) S.kendaraan.concat(S.rintangan).forEach(o => bersihkan(o.obj));
@@ -102,7 +97,7 @@ function gantiPemain(){
   base.jaket = origJ; base.rangka = origR;
   pemain = new THREE.Group(); pemain.add(m); pemain.userData.lampu = m.userData.lampu; pemain.userData.rig = m.userData.rig; scene.add(pemain);
 }
-function pesan(t){ S.pesanSisa = 1.6; $("pesan").textContent = t; }
+function pesan(t, gbr=""){ S.pesanSisa = 1.6; tulisIkon($("pesan"), gbr, t); }
 
 const ZONA_ISI = [
   {f:0,   jeda:24, isi:1, jenis:["motor","motor","mobil"]},
@@ -416,7 +411,7 @@ function maju(dt){
 
   // Celetukan lokal khas Sidoarjo saat melewati landmark ikonik
   if (L.khusus === "stage1" && S.m > 580 && !S.celetuk.alun){ S.celetuk.alun = true; pesan("Wih Alun-Alun! Bau kupang lontong!"); }
-  if (L.khusus === "stage1" && S.m > 1300 && !S.celetuk.fly){ S.celetuk.fly = true; pesan((mp.id === "rb_canyon" || mp.id === "rb_fixie") ? "🏆 Segmen Strava: Flyover Buduran!" : "Nanjak Flyover Buduran, gas!"); }
+  if (L.khusus === "stage1" && S.m > 1300 && !S.celetuk.fly){ S.celetuk.fly = true; (mp.id === "rb_canyon" || mp.id === "rb_fixie") ? pesan("Segmen Strava: Flyover Buduran!", "piala") : pesan("Nanjak Flyover Buduran, gas!", "jembatan"); }
   if (L.khusus === "stage6" && S.m > 1100 && !S.celetuk.lap){ S.celetuk.lap = true; pesan("Bau belerang Tanggul Lapindo, Rek!"); }
 
   // Spawn PAJERO / FORTUNER UGAL menyalip kencang dari belakang dengan peringatan spion!
@@ -683,7 +678,7 @@ function maju(dt){
       if (!ka.aktif && !ka.lewat && d < 78 && d > -4){
         ka.aktif = true; ka.fase = 0;
         if (typeof SUARA !== "undefined" && SUARA.suaraKereta) SUARA.suaraKereta();
-        pesan("🚂 TENG-TENG-TENG! Palang KA turun, REM sek Rek!");
+        pesan("TENG-TENG-TENG! Palang KA turun, REM sek Rek!", "kereta");
       }
       if (ka.aktif){
         ka.fase += dt;
@@ -711,8 +706,8 @@ function maju(dt){
         pk.obj.userData.hilang = true;
         if (pk.obj.parent) pk.obj.parent.remove(pk.obj);
         if (typeof pemicuSparkle === "function") pemicuSparkle(pk.x + belokJalan(pk.m), tinggi(pk.m, true) + 0.9, -pk.m, pk.jenis === "esteh" ? 0xffd23f : 0x38bdf8);
-        if (pk.jenis === "esteh"){ S.mood = Math.min(100, S.mood + 15); S.boost = Math.min(100, (S.boost || 0) + 20); pesan("🧋 Es Teh Jumbo Rp3.000! Segerrr +15 Mood!"); }
-        else { S.outfit = Math.min(100, S.outfit + 20); pesan("🧽 Kanebo & Jas Hujan! Outfit kering +20!"); }
+        if (pk.jenis === "esteh"){ S.mood = Math.min(100, S.mood + 15); S.boost = Math.min(100, (S.boost || 0) + 20); pesan("Es Teh Jumbo Rp3.000! Segerrr +15 Mood!", "esteh"); }
+        else { S.outfit = Math.min(100, S.outfit + 20); pesan("Kanebo & Jas Hujan! Outfit kering +20!", "kanebo"); }
         if (typeof SUARA !== "undefined" && SUARA.suaraPickup) SUARA.suaraPickup();
       }
     }
@@ -799,11 +794,11 @@ function selesai(sampai, alasan){
       gambarJalurStrava(rctx, ps.pts, 14, 10, rcv.width - 28, rcv.height - 20, 7.5);
     }
     if ($("stRingkas")){
-      const nmAman = nama.replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
-      const bukaTxt = akhir ? " · 🏆 TAMAT 12 STAGE" : (baruTerbuka ? ` · 🔓 Stage ${Math.min(LEVEL.length, level + 2)} Terbuka` : "");
-      $("stRingkas").innerHTML = `☕ ${L.kedai} · ${nmAman} · ${"★".repeat(bintang)}${"☆".repeat(3-bintang)} · +${poin} Poin · ${mp.nama} · ${df.nama}${bukaTxt}`;
+      const bukaTxt = akhir ? ` · ${ikon("piala")} TAMAT 12 STAGE` : "";
+      $("stRingkas").innerHTML = `${ikon("kopi")} ${L.kedai} · ${amankan(nama)} · ${bintangIkon(bintang)} · +${poin} Poin · ${mp.nama}${bukaTxt}`;
     }
     if ($("stLanjut")) $("stLanjut").classList.toggle("sembunyi", akhir);
+    if (!akhir) tulisIkon($("stLanjut"), baruTerbuka ? "terbuka" : "", `Stage ${level + 2}: ${LEVEL[level + 1].kedai}`);
     $("hasil").classList.remove("sembunyi");
     if ($("stLanjut") && !akhir) $("stLanjut").focus();
   } else {
@@ -811,8 +806,6 @@ function selesai(sampai, alasan){
     if (hasilEl) hasilEl.classList.remove("stravaMode");
     $("judul").textContent = "Gagal ngopi";
     $("rincian").textContent = isi;
-    if ($("simpanFoto")) $("simpanFoto").classList.add("sembunyi");
-    $("lanjut").classList.add("sembunyi");
     $("hasil").classList.remove("sembunyi");
     $("lagi").focus();
   }
@@ -830,6 +823,7 @@ function unduhKartuFoto(){
     const src = renderer.domElement, sw = src.width, sh = src.height;
     const scale = Math.max(720 / sw, 1280 / sh);
     const dw = sw * scale, dh = sh * scale;
+    ctx.imageSmoothingEnabled = modeGrafis !== "pixel";
     ctx.drawImage(src, (720 - dw) / 2, (1280 - dh) / 2, dw, dh);
   } catch(e){ ctx.fillStyle = "#1c2430"; ctx.fillRect(0, 0, 720, 1280); }
   // Gradasi lembut atas & bawah supaya teks putih Strava super kebaca
@@ -841,20 +835,20 @@ function unduhKartuFoto(){
   ctx.save();
   ctx.textAlign = "center"; ctx.fillStyle = "#ffffff";
   ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
-  ctx.font = "700 22px system-ui, sans-serif"; ctx.fillText("Jarak", 360, 118);
-  ctx.font = "900 58px system-ui, sans-serif"; ctx.fillText(r.jarakTxt, 360, 180);
-  ctx.font = "700 22px system-ui, sans-serif"; ctx.fillText("Waktu", 360, 238);
-  ctx.font = "900 54px system-ui, sans-serif"; ctx.fillText(r.waktuTxt, 360, 296);
-  ctx.font = "700 20px system-ui, sans-serif"; ctx.fillText("Kec. Rata-rata", 225, 354); ctx.fillText("Kenaikan Elev", 495, 354);
-  ctx.font = "900 38px system-ui, sans-serif"; ctx.fillText(r.avgTxt, 225, 398); ctx.fillText(r.elevTxt, 495, 398);
+  ctx.font = "29px 'Jersey 10', system-ui, sans-serif"; ctx.fillText("Jarak", 360, 118);
+  ctx.font = "75px 'Jersey 10', system-ui, sans-serif"; ctx.fillText(r.jarakTxt, 360, 180);
+  ctx.font = "29px 'Jersey 10', system-ui, sans-serif"; ctx.fillText("Waktu", 360, 238);
+  ctx.font = "70px 'Jersey 10', system-ui, sans-serif"; ctx.fillText(r.waktuTxt, 360, 296);
+  ctx.font = "26px 'Jersey 10', system-ui, sans-serif"; ctx.fillText("Kec. Rata-rata", 225, 354); ctx.fillText("Kenaikan Elev", 495, 354);
+  ctx.font = "49px 'Jersey 10', system-ui, sans-serif"; ctx.fillText(r.avgTxt, 225, 398); ctx.fillText(r.elevTxt, 495, 398);
   // Gambar jalur jalan oranye Google Maps
   gambarJalurStrava(ctx, r.pts, 220, 424, 280, 156, 12);
-  ctx.font = "900 36px system-ui, sans-serif";
+  ctx.font = "47px 'Jersey 10', system-ui, sans-serif";
   ctx.fillText("S T R A V A", 360, 622);
   // Watermark estetik di pojok kiri bawah
   ctx.textAlign = "left";
-  ctx.font = "800 22px system-ui, sans-serif"; ctx.fillText(`☕ ${r.kedai} · Stage ${r.stage}/12`, 36, 1206);
-  ctx.font = "600 18px system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.font = "29px 'Jersey 10', system-ui, sans-serif"; gambarIkon(ctx, "kopi", 52, 1198, 32); ctx.fillText(`${r.kedai} · Stage ${r.stage}/12`, 76, 1206);
+  ctx.font = "23px 'Jersey 10', system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.88)";
   ctx.fillText(`@${r.nama} · ${r.motor} · #GrandTheftSidoarjo`, 36, 1238);
   ctx.restore();
   const a = document.createElement("a");

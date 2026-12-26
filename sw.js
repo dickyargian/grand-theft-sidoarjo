@@ -1,7 +1,8 @@
-const CACHE_NAME = "gts-shell-v42";
+const CACHE_NAME = "gts-shell-v46";
 const SHELL_ASSETS = [
   "./manifest.webmanifest",
-  "./aset/ikon/icon-192.png"
+  "./aset/ikon/logo-192.png",
+  "./aset/logo/logo.png"
 ];
 const SKIP_EXT = /\.(glb|hdr|mp3|wav|ogg|jpg|jpeg|webp)$/i;
 

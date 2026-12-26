@@ -5,270 +5,426 @@
 <title>Grand Theft Sidoarjo</title>
 <meta name="claude:search" content="Game motor 3D dengan tampak belakang, berlatar jalanan macet Sidoarjo. Pemain memberi nama tokohnya, menyelip di antara motor, mobil, angkot, dan truk, menghindari lubang dan genangan, lalu sampai ke coffeeshop sebelum tutup. Enam level yang makin sulit, bisa dimainkan dengan keyboard atau layar sentuh.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#14171c">
+<meta name="theme-color" content="#141a26">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GT Sidoarjo">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="aset/ikon/icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="aset/ikon/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="aset/ikon/logo-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="aset/ikon/logo-apple-180.png">
+<link rel="preload" as="image" href="aset/logo/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap">
 <style>
-  :root { --gelap:#14171c; --kertas:#f7f4ee; --aksen:#e8552d; --kuning:#ffc23d; --toska:#1c8c84; }
+  /* ===== Tema pixel Sidoarjo =====
+     Huruf : Jersey 10, huruf pixel yang B/G dan 5/S-nya tetap mudah dibedakan. Hanya satu ketebalan, jadi hierarki memakai ukuran.
+     Motif : trotoar hitam-putih di tepi panel, papan rambu hijau untuk tujuan stage.
+     Warna : tinta + kertas sebagai dasar, oranye hanya untuk aksi utama. Hijau rambu = tujuan, kuning = klakson & nilai, toska = pilihan aktif. */
+  :root {
+    --tinta:#141a26; --kertas:#f6ead0; --kertasGelap:#d9c39a; --putih:#fffaf0; --redup:#5a4a36;
+    --aksen:#cf4520; --aksenGelap:#8a2a12; --kuning:#ffc83d; --kuningGelap:#c28a1a; --toska:#17736b; --toskaGelap:#0e4a45;
+    --rambu:#1d683d; --rambuGelap:#114327; --biru:#2f6fc0; --biruGelap:#1c4580; --merah:#b3281e;
+    --garisHuruf: 2px 0 0 var(--tinta), -2px 0 0 var(--tinta), 0 2px 0 var(--tinta), 0 -2px 0 var(--tinta), 2px 2px 0 var(--tinta), -2px 2px 0 var(--tinta), 2px -2px 0 var(--tinta), -2px -2px 0 var(--tinta);
+    --kotak: 0 -3px 0 0 var(--tinta), 0 3px 0 0 var(--tinta), -3px 0 0 0 var(--tinta), 3px 0 0 0 var(--tinta);
+    --trotoar: repeating-linear-gradient(90deg, var(--tinta) 0 18px, var(--putih) 18px 36px);
+  }
   * { box-sizing:border-box; margin:0; padding:0; }
-  html,body { width:100%; height:100%; overflow:hidden; background:var(--gelap); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--gelap); }
+  html,body { width:100%; height:100%; overflow:hidden; background:var(--tinta); font-family:"Jersey 10",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--tinta); font-weight:400; -webkit-font-smoothing:none; }
+  h1,h2,b,kbd,button { font-weight:400; }
   body { touch-action:none; user-select:none; -webkit-user-select:none; }
   canvas#game { display:block; width:100vw; height:100vh; height:100dvh; }
+  canvas#game.pixel { image-rendering:pixelated; }
+  .sembunyi { display:none !important; }
+
+  /* Ikon gambar sendiri 16x16 (js/ikon.js) */
+  .ik { display:inline-block; flex:none; width:24px; height:24px; background-size:100% 100%; image-rendering:pixelated; vertical-align:middle; }
+  .kecil .ik, .bintang .ik { width:16px; height:16px; }
+  .bintang { display:inline-flex; gap:2px; vertical-align:middle; }
+
+  /* Teks */
+  /* Logo: besar di pojok kiri layar lebar, versi memanjang di dalam kartu untuk HP */
+  h1 { position:absolute; left:calc(28px + env(safe-area-inset-left)); top:calc(24px + env(safe-area-inset-top)); width:min(26vw,444px); }
+  h1 img, .logoPanjang { display:block; width:100%; height:auto; image-rendering:pixelated; }
+  .logoPanjang { display:none; margin:0 auto; }
+  h2 { font-size:32px; margin-bottom:8px; }
+  p { font-size:18px; line-height:1.2; margin:4px 0; color:var(--redup); }
+
+  /* Tombol: kotak dengan sudut bertakik, bibir bawah yang hilang saat ditekan */
+  button { --muka:var(--putih); --bibir:var(--kertasGelap); --huruf:var(--tinta);
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:6px 12px 10px;
+    font:inherit; font-size:20px; line-height:1.15; color:var(--huruf); background:var(--muka);
+    border:0; border-radius:0; box-shadow:var(--kotak), inset 0 -4px 0 0 var(--bibir); cursor:pointer; touch-action:none; }
+  button:active:not(:disabled) { padding-top:10px; padding-bottom:6px; box-shadow:var(--kotak), inset 0 4px 0 0 var(--bibir); }
+  @media (hover:hover) { button:hover:not(:disabled) { filter:brightness(1.07); } }
+  button:disabled { --muka:#cdbf9f; --bibir:#b3a27c; --huruf:#5d5138; cursor:default; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--kuning); outline-offset:3px; }
+  .penuh { width:100%; margin-top:12px; }
+  .utama { --muka:var(--aksen); --bibir:var(--aksenGelap); --huruf:#fff; width:100%; min-height:54px; font-size:30px; }
+  .lanjutSesiBtn { --muka:var(--toska); --bibir:var(--toskaGelap); --huruf:#fff; }
+  .navBtn { width:44px; padding-left:0; padding-right:0; flex:none; }
+  .pilih[aria-pressed="true"], .modeBtn[aria-pressed="true"], .toko button.aktif { --muka:var(--toska); --bibir:var(--toskaGelap); --huruf:#fff; }
+  input { width:100%; font:inherit; font-size:20px; text-align:center; padding:10px 12px; min-height:44px; color:var(--tinta); border:0; border-radius:0; background:var(--putih); box-shadow:var(--kotak), inset 0 4px 0 0 var(--kertasGelap); user-select:text; -webkit-user-select:text; }
+  input::placeholder { color:#75664d; opacity:1; }
+
+  /* Panel kertas dengan tepi trotoar */
   .layar { position:fixed; inset:0; display:flex; padding:20px; overflow:auto; touch-action:pan-y; }
-  .kartu { margin:auto 0 auto auto; width:min(352px,100%); background:rgba(247,244,238,.94); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.7); border-radius:20px; box-shadow:0 20px 50px rgba(14,17,22,.34); padding:22px 20px; text-align:center; }
+  .kartu, .modalBox { position:relative; background:var(--kertas); box-shadow:0 -4px 0 0 var(--tinta), 0 4px 0 0 var(--tinta), -4px 0 0 0 var(--tinta), 4px 0 0 0 var(--tinta); }
+  .kartu::before, .modalBox::before { content:""; position:absolute; left:0; right:0; top:0; height:10px; background:var(--trotoar); border-bottom:3px solid var(--tinta); }
+  .kartu { margin:auto 0 auto auto; width:min(372px,100%); padding:28px 20px 22px; text-align:center; }
   #hasil .kartu { margin:auto; }
-  /* Mode Finish ala Strava Transparent Story Overlay (karakter berdiri di sebelah motor + coffeeshop di belakang!) */
-  #hasil.stravaMode { padding:0; pointer-events:none; background:linear-gradient(180deg,rgba(8,14,26,.34) 0%,rgba(8,14,26,.06) 44%,rgba(8,14,26,0) 68%,rgba(8,14,26,.58) 100%); flex-direction:column; justify-content:space-between; align-items:center; }
+  .menuSub { margin:10px 0 16px; }
+
+  .pickLbl { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:20px; color:var(--redup); margin-bottom:12px; }
+  #poin { display:inline-flex; align-items:center; gap:4px; color:var(--tinta); }
+  .pickLbl .miniAct { margin-right:3px; }
+  .pickRow { display:flex; align-items:center; gap:12px; }
+  .pickBox { margin-bottom:16px; }
+  .pickNilai { flex:1; min-width:0; text-align:center; line-height:1.1; }
+  #infoMotor { font-size:26px; }
+  .ringkasBar { font-size:18px; color:var(--redup); }
+  .miniAct { min-height:44px; font-size:18px; padding:4px 10px 8px; }
+
+  /* Tujuan stage = papan penunjuk jalan */
+  .rambu { background:var(--rambu); color:#fff; padding:12px 10px 10px; box-shadow:var(--kotak), inset 0 0 0 2px var(--rambu), inset 0 0 0 4px #fff; }
+  #infoLevel { flex:1; min-width:0; font-size:18px; line-height:1.05; text-align:center; }
+  #infoLevel b { display:block; font-size:28px; line-height:1.1; }
+  #infoLevel .nomor { display:block; font-size:18px; }
+  .aksiGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px; }
+  .aksiGrid button { flex-direction:column; gap:2px; padding:5px 2px 9px; font-size:20px; }
+  .aksiGrid button:active { padding-top:9px !important; padding-bottom:5px !important; }
+
+  /* Pop-up Garasi, Pengaturan, Kontrol, Jeda */
+  .modalBg { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(13,17,27,.62); }
+  .modalBox { width:min(450px,100%); max-height:86dvh; display:flex; flex-direction:column; padding-top:13px; }
+  .modalHead { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 14px 12px; border-bottom:3px solid var(--tinta); }
+  .modalTabs { display:flex; gap:9px; flex:1; min-width:0; }
+  .tabBtn { flex:1 1 auto; padding-left:8px; padding-right:8px; font-size:18px; gap:5px; }
+  .tabBtn[aria-selected="true"] { --muka:var(--tinta); --bibir:#2c3648; --huruf:#fff; }
+  .tutupBtn { width:44px; padding-left:0; padding-right:0; flex:none; }
+  .modalBody { padding:16px 18px 20px; overflow-y:auto; text-align:left; }
+  .secLbl { font-size:20px; color:var(--tinta); margin:20px 0 9px; }
+  .secLbl:first-child { margin-top:0; }
+  .baris { display:flex; gap:10px; margin:10px 0; align-items:center; }
+  .baris > button.pilih { flex:1; padding-left:4px; padding-right:4px; }
+  .nilai { flex:1; text-align:center; font-size:20px; }
+  .modeBtn { width:100%; }
+  .saveRow { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .saveRow button { font-size:18px; }
+  #statusSave { min-height:20px; margin-top:10px; color:var(--tinta); }
+  .spekBox { text-align:left; font-size:18px; }
+  .spekKet { color:var(--redup); margin-bottom:8px; line-height:1.35; }
+  .spekBar { display:flex; align-items:center; gap:8px; margin:6px 0; }
+  .spekBar span { width:84px; }
+  .spekBar em { width:62px; text-align:right; font-style:normal; }
+  .spekBar i, .meter i { position:relative; display:block; height:12px; background:var(--tinta); border:2px solid var(--tinta); }
+  .spekBar i { flex:1; background:#4a4334; }
+  .spekBar b, .meter b { display:block; height:100%; }
+  .spekBar b { background:var(--kuning); }
+  .spekBar i::after, .meter i::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg, transparent 0 6px, var(--tinta) 6px 8px); }  /* bar bersekat */
+  .spekKaki { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }
+  .toko { display:flex; flex-wrap:wrap; gap:10px; }
+  .toko button { font-size:18px; padding-left:10px; padding-right:10px; }
+  .tombolKtr { display:grid; grid-template-columns:auto 1fr; gap:10px 14px; align-items:center; font-size:18px; line-height:1.15; }
+  .tombolKtr dt { display:flex; gap:7px; padding:0 2px; }
+  kbd { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:28px; padding:0 7px 3px; font:inherit; font-size:18px; background:var(--putih); box-shadow:0 -2px 0 0 var(--tinta), 0 2px 0 0 var(--tinta), -2px 0 0 0 var(--tinta), 2px 0 0 0 var(--tinta), inset 0 -3px 0 0 var(--kertasGelap); }
+  #modalPause .modalBox { width:min(340px,100%); padding:32px 22px 24px; text-align:center; }
+  #infoPause { margin-bottom:14px; }
+
+  /* Tombol aksi HP: klakson paling sering dipakai (kuning), boost mengikuti warna bar BOOST */
+  #aksiHP { position:fixed; left:calc(13px + env(safe-area-inset-left)); right:calc(13px + env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,1fr); gap:12px; z-index:8; pointer-events:none; }
+  #aksiHP button { pointer-events:auto; height:62px; flex-direction:column; gap:1px; padding:3px 2px 8px; font-size:18px; }
+  #aksiHP button:active { padding:7px 2px 4px; }
+  #aksiHP .ik { width:32px; height:32px; }
+  #bst { --muka:var(--biru); --bibir:var(--biruGelap); --huruf:#fff; }
+  #tin { --muka:var(--kuning); --bibir:var(--kuningGelap); }
+
+  /* HUD */
+  #hud { position:fixed; inset:0; pointer-events:none; color:#fff; text-shadow:var(--garisHuruf); font-size:20px; }
+  #hud button, #badgeCuaca, #spionUgal { text-shadow:none; }
+  /* Tiga kolom: --lk kiri (bar, suara, kamera, cuaca, peta), tengah (rute), --rk kanan (jeda, waktu, jarak, kecepatan) */
+  #hud { --tepi:14px; --atas:calc(12px + env(safe-area-inset-top)); --kiri:calc(var(--tepi) + env(safe-area-inset-left)); --kanan:calc(var(--tepi) + env(safe-area-inset-right)); --lk:190px; --rk:92px; }
+  #kiriAtas { position:absolute; left:var(--kiri); top:var(--atas); width:var(--lk); }
+  .meter { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .meter span { width:56px; }
+  .meter i { flex:1; }
+  .meter b { background:var(--kuning); }
+  #bOutfit { background:#5cd0c0; } #bBoost { background:#5aa9f0; }
+  #bMood.kritis { background:#ff6a58; } #bBoost.nyala { background:var(--kuning); }
+  .hudBtns { display:grid; grid-template-columns:44fr 60fr; gap:9px; margin:11px 3px 0; }
+  #muteBtn, #camBtn { pointer-events:auto; min-height:44px; padding:2px 8px 6px; font-size:18px; }
+  #badgeCuaca { grid-column:1 / -1; display:flex; align-items:center; justify-content:center; gap:6px; height:44px; font-size:18px; background:var(--tinta); color:#fff; box-shadow:var(--kotak); }
+  #kananAtas { position:absolute; right:var(--kanan); top:var(--atas); width:var(--rk); }
+  #infoJalan { margin:9px 3px 0; padding:4px 0 6px; background:var(--tinta); box-shadow:var(--kotak); text-align:center; text-shadow:none; font-size:18px; line-height:1.15; white-space:nowrap; }
+  #detik { font-size:28px; line-height:1; margin-bottom:2px; }
+  #detik.panjang { font-size:22px; }
+  #klaksonSisa { margin-top:9px; text-align:center; font-size:18px; }
+  #klaksonSisa .ik { vertical-align:-5px; margin-right:5px; }
+  #detik.kritis { color:#ff8d7e; }
+  #pauseBtn { width:calc(100% - 6px); height:44px; margin:3px 3px 0; padding:0 0 4px; pointer-events:auto; }
+  #tengah { position:absolute; top:var(--atas); left:calc(var(--kiri) + var(--lk) + 12px); right:calc(var(--kanan) + var(--rk) + 12px); max-width:760px; margin:0 auto; text-align:center; }
+  #kotakRute { margin:3px 3px 0; background:var(--tinta); box-shadow:var(--kotak); text-shadow:none; }
+  #routeWrap { display:flex; align-items:center; gap:10px; padding:7px 9px 2px; }
+  /* Jalur rute = aspal dengan marka putus-putus */
+  #jalur { position:relative; flex:1; height:14px; background:#4c5159; }
+  #jalur::before { content:""; position:absolute; left:0; right:0; top:6px; height:2px; background:repeating-linear-gradient(90deg,#fff6e0 0 8px,transparent 8px 16px); }
+  #jalur b { position:relative; display:block; height:100%; width:0%; background:var(--kuning); }
+  #routePins { position:absolute; inset:0; pointer-events:none; }
+  .rPin { position:absolute; top:50%; width:16px; height:16px; transform:translate(-50%,-50%); }
+  .rPin .ik { display:block; width:16px; height:16px; }
+  #routePlayer { position:absolute; top:50%; left:0%; transform:translate(-50%,-62%); z-index:2; }
+  #routePlayer .ik { display:block; width:32px; height:32px; }
+  #zona { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; column-gap:10px; padding:1px 6px 6px; font-size:18px; line-height:1.15; }
+  #zonaNama { display:inline-flex; align-items:center; gap:4px; }
+  #zonaProgres { color:#d3cbb8; white-space:nowrap; }
+  #spionUgal { display:inline-flex; align-items:center; gap:7px; margin-top:13px; max-width:calc(100% - 6px); background:var(--merah); color:#fff; padding:6px 12px; font-size:20px; line-height:1.1; box-shadow:0 -3px 0 0 #fff, 0 3px 0 0 #fff, -3px 0 0 0 #fff, 3px 0 0 0 #fff; }
+  #spionUgal .ik { flex:none; }
+  #dimUgal { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse 46% 38% at var(--dimX,50%) 104%, rgba(255,253,238,.92) 0%, rgba(190,224,255,.46) 38%, rgba(255,255,255,0) 74%); opacity:0; transition:opacity .04s linear; }
+  #pesan { position:absolute; left:16px; right:16px; top:28%; text-align:center; font-size:38px; line-height:1.1; color:var(--kuning); }
+  #pesan .ik { width:32px; height:32px; margin-right:8px; vertical-align:-6px; }
+
+  /* Mini-map: HP untuk motor, cyclocomp untuk sepeda */
+  #minimapWrap { position:relative; padding:14px 8px 16px; background:#2a303a; box-shadow:var(--kotak), inset 0 0 0 2px #4c5159; pointer-events:none; margin:14px 3px 0; opacity:.86; }
+  #minimapWrap::before { content:""; position:absolute; top:6px; left:50%; width:40px; height:4px; margin-left:-20px; background:var(--tinta); }
+  #minimapWrap::after { content:""; position:absolute; bottom:6px; left:50%; width:48px; height:4px; margin-left:-24px; background:#9d9e9c; }
+  #minimapWrap.strava { padding:16px 10px 20px; background:#3a4049; text-shadow:none; }
+  #minimapWrap.strava::before { content:"CYCLOCOMP"; top:1px; left:0; right:0; width:auto; margin:0; height:auto; background:none; font-size:14px; line-height:14px; text-align:center; color:#dedcd3; }
+  #minimapWrap.strava::after { bottom:6px; width:24px; height:8px; margin-left:-12px; background:#fc4c02; box-shadow:-38px 0 0 var(--tinta), 38px 0 0 var(--tinta); }
+  #minimap { display:block; width:100%; height:186px; }
+  #minimapWrap.strava #minimap { height:200px; }
+
+  /* Layar finish: foto di depan coffeeshop + ringkasan perjalanan */
+  #hasil.stravaMode { padding:0; pointer-events:none; }
   #hasil.stravaMode .kartu { display:none; }
   #stravaOverlay { display:none; width:100%; height:100%; flex-direction:column; justify-content:space-between; align-items:center; padding:calc(22px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); text-align:center; color:#fff; pointer-events:none; }
   #hasil.stravaMode #stravaOverlay { display:flex; }
-  .stStats { display:flex; flex-direction:column; align-items:center; gap:6px; text-shadow:0 2px 10px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.75); }
-  .stLbl { font-size:12px; font-weight:700; letter-spacing:.5px; opacity:.92; }
-  .stVal { font-size:29px; font-weight:900; line-height:1.05; letter-spacing:-.4px; margin-bottom:2px; }
+  .stStats { display:flex; flex-direction:column; align-items:center; gap:6px; text-shadow:var(--garisHuruf); }
+  .stLbl { font-size:20px; }
+  .stVal { font-size:46px; line-height:1; margin-bottom:2px; }
   .stRow2 { display:flex; gap:26px; justify-content:center; margin-top:2px; }
-  .stRow2 .stVal { font-size:21px; }
-  #stravaRouteCv { display:block; margin:4px auto 0; filter:drop-shadow(0 3px 8px rgba(0,0,0,.45)); }
-  .stLogo { font-size:21px; font-weight:900; letter-spacing:3.2px; text-transform:uppercase; margin-top:-2px; text-shadow:0 2px 10px rgba(0,0,0,.55); }
-  .stBottom { pointer-events:auto; width:min(540px,100%); display:flex; flex-direction:column; align-items:center; gap:9px; }
-  .stSide { position:fixed; right:10px; top:50%; transform:translateY(-50%); writing-mode:vertical-rl; text-orientation:mixed; pointer-events:none; font-size:11.5px; font-weight:800; letter-spacing:.6px; line-height:1.35; color:rgba(255,255,255,.94); text-shadow:0 2px 8px rgba(0,0,0,.78), 0 1px 2px rgba(0,0,0,.9); max-height:72dvh; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-  .stBtns { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; width:100%; }
-  .stBtns button { padding:10px 14px; font-size:13px; border-radius:12px; border:0; box-shadow:0 6px 18px rgba(0,0,0,.35); }
-  .stBtns .stNext { background:var(--aksen); color:#fff; flex:1; min-width:150px; }
-  .stBtns .stSave { background:#fc4c02; color:#fff; }
-  .stBtns .stSub  { background:rgba(247,244,238,.92); color:var(--gelap); }
-  @media (max-aspect-ratio:1/1) {
-    #menu { padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
-    #menu .kartu { margin:auto auto 0; width:min(390px,100%); padding:12px 13px; border-radius:18px; background:rgba(247,244,238,.91); }
-    #menu .menuTop { margin-bottom:4px; }
-    #menu h1 { font-size:20px; margin-bottom:1px; }
-    #menu .menuSub { font-size:11px; margin:0 0 8px; }
-    #menu .pickBox { padding:7px 8px; margin-bottom:6px; border-radius:12px; }
-    #menu .pickLbl { font-size:9.5px; margin-bottom:3px; }
-    #menu .navBtn { width:30px; height:30px; font-size:16px; }
-    #menu #infoMotor { font-size:12.5px !important; }
-    #menu #infoLevel { font-size:11.5px; line-height:1.25; }
-    #menu .ringkasBar { margin-top:5px; padding-top:5px; font-size:11px; }
-    #menu .utama { font-size:15px; padding:9px 12px; margin-top:2px; }
-    #menu .modeBtn { margin-top:5px; font-size:12px; padding:6px 8px; }
-    #menu .lanjutSesiBtn { margin-top:5px; font-size:12px; padding:7px 10px; }
-    #menu .aksiGrid { margin-top:6px; gap:6px; }
-    #menu .sekunderBtn { padding:8px 6px; font-size:12px; }
-    #modalSetting { align-items:flex-end; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); background:rgba(14,17,22,.16); backdrop-filter:none; }
-    #modalSetting .modalBox { max-height:54dvh; }
-  }
-  h1 { font-size:26px; font-weight:900; line-height:1.06; letter-spacing:-.6px; margin-bottom:4px; }
-  h1 span { color:var(--aksen); }
-  h2 { font-size:20px; font-weight:800; margin-bottom:8px; letter-spacing:-.3px; }
-  p { font-size:13px; line-height:1.5; margin:4px 0; color:#4b4740; }
-  .menuTop { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
-  .poinPill { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; background:#efeae0; border:1px solid #dbd4c6; font-size:11.5px; font-weight:800; color:#3a352e; }
-  .tagPill { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; background:rgba(28,140,132,.12); color:var(--toska); font-size:11px; font-weight:800; }
-  .menuSub { font-size:12.5px; color:#635e56; margin:2px 0 14px; }
-  .pickBox { background:#fff; border:1.5px solid #dfd8cb; border-radius:14px; padding:10px 10px; margin-bottom:10px; }
-  .pickLbl { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.8px; color:#867f73; margin-bottom:5px; text-align:left; padding-left:2px; }
-  .pickRow { display:flex; align-items:center; gap:8px; }
-  .navBtn { width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:10px; font-size:18px; line-height:1; border:1.5px solid #d8d0c3; background:#f8f5ef; flex-shrink:0; }
-  .navBtn:hover:not(:disabled) { background:#efeae0; }
-  .ringkasBar { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:8px; padding-top:8px; border-top:1px dashed #e5dfd2; font-size:11.5px; color:#575149; font-weight:600; }
-  .miniAct { padding:4px 10px; font-size:11px; border-radius:8px; border:1.5px solid #d8d0c3; background:#f8f5ef; }
-  .aksiGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
-  .sekunderBtn { padding:10px 8px; font-size:12.5px; border-radius:12px; border:1.5px solid #d5cec0; background:#fff; color:#26231e; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
-  .sekunderBtn:hover { background:#f3eee5; }
-  /* Modal Pop-up Garasi & Pengaturan */
-  .modalBg { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(14,17,22,.52); backdrop-filter:blur(4px); }
-  .modalBox { width:min(430px,100%); max-height:86dvh; display:flex; flex-direction:column; background:var(--kertas); border-radius:20px; border:1px solid rgba(255,255,255,.75); box-shadow:0 24px 64px rgba(0,0,0,.48); overflow:hidden; }
-  .modalHead { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 10px; border-bottom:1px solid #e2dcd0; }
-  .modalTabs { display:flex; gap:6px; }
-  .tabBtn { padding:7px 12px; font-size:12px; border-radius:10px; border:1.5px solid #d8d1c4; background:#fff; color:#4b4740; }
-  .tabBtn[aria-selected="true"] { background:var(--gelap); border-color:var(--gelap); color:#fff; }
-  .tutupBtn { width:32px; height:32px; padding:0; border-radius:10px; font-size:15px; border:1.5px solid #d8d1c4; background:#fff; }
-  .modalBody { padding:14px 16px 18px; overflow-y:auto; text-align:left; }
-  .secLbl { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.7px; color:#746e63; margin:12px 0 6px; }
-  .secLbl:first-child { margin-top:0; }
-  input { width:100%; font:inherit; font-size:15px; text-align:center; padding:9px 12px; border:1.5px solid #cfc9bd; border-radius:12px; background:#fff; user-select:text; -webkit-user-select:text; }
-  button { font:inherit; font-weight:700; border:1.5px solid #cfc9bd; border-radius:11px; background:#fff; color:var(--gelap); padding:9px 12px; cursor:pointer; touch-action:none; transition:background .15s, transform .1s; }
-  button:active:not(:disabled) { transform:scale(.98); }
-  button:disabled { opacity:.35; cursor:default; }
-  button:focus-visible, input:focus-visible { outline:3px solid var(--toska); outline-offset:2px; }
-  .baris { display:flex; gap:8px; margin:8px 0; align-items:center; }
-  .baris > button.pilih { flex:1; }
-  .pilih[aria-pressed="true"] { background:var(--toska); border-color:var(--toska); color:#fff; }
-  #infoLevel { flex:1; font-size:12.5px; line-height:1.35; text-align:center; }
-  .utama { width:100%; background:var(--aksen); border-color:var(--aksen); color:#fff; font-size:17px; padding:12px 16px; border-radius:13px; margin-top:4px; box-shadow:0 8px 20px rgba(232,85,45,.32); }
-  .utama:hover:not(:disabled) { background:#d84922; }
-  .sembunyi { display:none !important; }
-  /* Dock tombol aksi HP 4 kolom rapi (tidak pernah bertumpuk; REM cukup tekan tengah layar!) */
-  #aksiHP { position:fixed; left:calc(10px + env(safe-area-inset-left)); right:calc(10px + env(safe-area-inset-right)); bottom:calc(12px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,1fr); gap:8px; z-index:8; pointer-events:none; }
-  #aksiHP button { pointer-events:auto; height:52px; padding:0 4px; font-size:12px; font-weight:800; border:0; border-radius:13px; color:#fff; box-shadow:0 6px 16px rgba(0,0,0,.38); backdrop-filter:blur(4px); }
-  #bst { background:linear-gradient(135deg,rgba(14,165,233,.92),rgba(37,99,235,.92)); }
-  #gbr { background:rgba(176,42,42,.9); }
-  #whl { background:rgba(232,85,45,.9); }
-  #tin { background:rgba(235,160,20,.92); color:#1a1714 !important; }
-  #minimapWrap { position:relative; width:196px; padding:12px 7px 14px; border-radius:22px; background:linear-gradient(160deg,rgba(37,40,48,.76),rgba(16,18,22,.78)); border:2px solid rgba(255,255,255,.22); box-shadow:0 8px 20px rgba(0,0,0,.38); pointer-events:none; margin-top:8px; opacity:.80; }
-  #minimapWrap::before { content:""; position:absolute; top:5px; left:50%; transform:translateX(-50%); width:42px; height:4px; border-radius:4px; background:#090a0d; box-shadow:0 0 0 1px rgba(255,255,255,.1); }
-  #minimapWrap::after { content:""; position:absolute; bottom:5px; left:50%; transform:translateX(-50%); width:48px; height:3.5px; border-radius:4px; background:rgba(255,255,255,.38); }
-  #minimapWrap.strava { width:204px; padding:12px 10px 20px; border-radius:20px 20px 26px 26px; background:linear-gradient(175deg,rgba(43,46,53,.8),rgba(22,24,29,.82)); border:2.5px solid rgba(255,255,255,.24); box-shadow:0 8px 22px rgba(0,0,0,.42); color:#222; text-shadow:none; opacity:.82; }
-  #minimapWrap.strava::before { content:"GARMIN · SDA"; top:2.5px; width:auto; height:auto; background:none; box-shadow:none; font-size:7px; font-weight:900; letter-spacing:1.4px; color:rgba(255,255,255,.62); }
-  #minimapWrap.strava::after { bottom:5px; width:26px; height:8px; border-radius:4px; background:#fc4c02; box-shadow:-38px 0 0 #3a3e47, 38px 0 0 #3a3e47; }
-  #minimap { display:block; width:100%; height:186px; border-radius:10px; }
-  #minimapWrap.strava #minimap { height:200px; border-radius:8px; border:1.5px solid #0e1013; }
-  #hud { position:fixed; inset:0; pointer-events:none; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.8); font-weight:700; font-size:12px; }
-  #kiriAtas { position:absolute; left:calc(12px + env(safe-area-inset-left)); top:calc(10px + env(safe-area-inset-top)); }
-  .meter { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
-  .meter span { width:48px; }
-  .meter i { display:block; width:96px; height:8px; border-radius:4px; background:rgba(0,0,0,.45); overflow:hidden; }
-  .meter b { display:block; height:100%; background:var(--kuning); }
-  #kananAtas { position:absolute; right:calc(66px + env(safe-area-inset-right)); top:calc(8px + env(safe-area-inset-top)); text-align:right; }
-  #pauseBtn { position:absolute; right:calc(12px + env(safe-area-inset-right)); top:calc(10px + env(safe-area-inset-top)); width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; pointer-events:auto; font-size:18px; border-radius:12px; border:1.5px solid rgba(255,255,255,.32); background:rgba(20,23,28,.72); backdrop-filter:blur(6px); color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.38); }
-  #pauseBtn:active { transform:scale(.94); }
-  #detik { font-size:24px; }
-  #tengah { position:absolute; left:50%; top:calc(10px + env(safe-area-inset-top)); transform:translateX(-50%); width:min(400px,48vw); text-align:center; }
-  #routeWrap { display:flex; align-items:center; gap:7px; background:rgba(20,23,28,.76); border:1.5px solid rgba(255,255,255,.22); border-radius:999px; padding:5px 11px; box-shadow:0 6px 18px rgba(0,0,0,.38); }
-  .routeEnd { font-size:15px; line-height:1; }
-  #jalur { position:relative; flex:1; height:12px; border-radius:999px; background:linear-gradient(180deg,#2c313a,#1b1f26); border:1px solid rgba(255,255,255,.15); overflow:visible; }
-  #jalur::before { content:""; position:absolute; left:6px; right:6px; top:50%; height:1.5px; transform:translateY(-50%); background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px); }
-  #jalur b { position:relative; display:block; height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#e8552d,#ffc23d); box-shadow:0 0 10px rgba(255,194,61,.55); transition:width .12s linear; }
-  #routePins { position:absolute; inset:0; pointer-events:none; }
-  .rPin { position:absolute; top:50%; transform:translate(-50%,-50%); font-size:11px; line-height:1; filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
-  #routePlayer { position:absolute; top:50%; left:0%; transform:translate(-50%,-58%) scaleX(-1); font-size:17px; line-height:1; filter:drop-shadow(0 2px 3px rgba(0,0,0,.85)); transition:left .12s linear; z-index:2; }
-  #zona { display:inline-block; margin-top:5px; padding:3px 10px; border-radius:999px; background:rgba(20,23,28,.68); font-size:11.5px; letter-spacing:.2px; }
-  #spionUgal { position:absolute; left:50%; top:calc(76px + env(safe-area-inset-top)); transform:translateX(-50%); background:linear-gradient(90deg,#d82020,#1638b8); color:#fff; padding:6px 14px; border-radius:99px; font-size:12px; font-weight:800; letter-spacing:.3px; box-shadow:0 4px 16px rgba(0,0,0,.55); border:2px solid #fff; white-space:nowrap; }
-  #dimUgal { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse 46% 38% at var(--dimX,50%) 104%, rgba(255,253,238,.92) 0%, rgba(190,224,255,.46) 38%, rgba(255,255,255,0) 74%); opacity:0; transition:opacity .04s linear; }
-  #pesan { position:absolute; left:0; right:0; top:28%; text-align:center; font-size:26px; color:var(--kuning); }
-  .hudBtns { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:2px; }
-  #muteBtn, #camBtn { pointer-events:auto; padding:4px 8px; font-size:12px; border:0; border-radius:6px; background:rgba(0,0,0,.45); color:#fff; }
-  #camBtn.pov { background:rgba(232,85,45,.88); }
-  #badgeCuaca { font-size:11px; font-weight:700; background:rgba(24,22,20,.65); color:#fff; padding:4px 8px; border-radius:6px; display:inline-block; }
-  .spekBox { background:rgba(20,23,28,.06); border:1px solid #d8d2c6; border-radius:10px; padding:8px 10px; margin:7px 0; text-align:left; font-size:11px; }
-  .spekKet { color:#555; font-size:11px; margin-bottom:5px; text-align:center; }
-  .spekBar { display:flex; align-items:center; gap:6px; margin:3px 0; }
-  .spekBar span { width:68px; font-weight:700; color:#2b2e33; }
-  .spekBar i { flex:1; height:7px; border-radius:4px; background:#dcd6ca; overflow:hidden; display:block; }
-  .spekBar b { display:block; height:100%; background:var(--toska); border-radius:4px; transition:width .25s; }
-  .spekBar em { width:44px; text-align:right; font-style:normal; font-weight:700; color:#333; }
-  .toko { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin:8px 0; }
-  .toko button { padding:5px 8px; font-size:11px; border-radius:8px; }
-  .toko button.aktif { background:var(--aksen); border-color:var(--aksen); color:#fff; }
-  .modeBtn { width:100%; margin-top:6px; font-size:13px; padding:7px 10px; }
-  .modeBtn[aria-pressed="true"] { background:var(--toska); border-color:var(--toska); color:#fff; }
-  .lanjutSesiBtn { width:100%; background:var(--toska); border-color:var(--toska); color:#fff; font-size:13.5px; padding:10px 12px; border-radius:12px; margin-top:8px; box-shadow:0 6px 16px rgba(28,140,132,.28); }
-  .saveRow { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
-  #muat { position:fixed; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; background:var(--gelap); color:#fff; text-align:center; font-size:22px; transition:opacity .5s; }
-  #muat span { color:var(--aksen); }
+  .stRow2 .stVal { font-size:32px; }
+  #stravaRouteCv { display:block; margin:4px auto 0; image-rendering:pixelated; }
+  .stLogo { font-size:30px; letter-spacing:3px; }
+  .stSide { position:fixed; right:calc(8px + env(safe-area-inset-right)); top:calc(70px + env(safe-area-inset-top)); writing-mode:vertical-rl; pointer-events:none; font-size:20px; color:#fff; text-shadow:var(--garisHuruf); max-height:calc(100dvh - 250px); overflow:hidden; white-space:nowrap; padding:4px; }
+  .stBottom { pointer-events:auto; width:min(540px,100%); }
+  .stBtns { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; width:100%; }
+  .stBtns .utama { width:auto; flex:1 1 100%; }
+  .stBtns .stSub { flex:1; }
+
+  /* Layar muat: naik motor melewati senja Sidoarjo. Semua gerak memakai transform agar tetap mulus saat mesin 3D disiapkan.
+     --u = ukuran satu pixel gambar, --kaki = tinggi bidang bar di bawah jalan. Gambar dibuat oleh alat/logo.py */
+  #muat { --u:2px; --kaki:104px; --tanah:calc(var(--kaki) + 26*var(--u)); position:fixed; inset:0; z-index:30; overflow:hidden; background:var(--tinta); color:var(--putih); transition:opacity .35s .3s; }
+  #muat i { position:absolute; left:0; bottom:var(--tanah); image-rendering:pixelated; background-repeat:repeat-x; }
+  #muat .mLangit { width:100%; height:calc(120*var(--u)); background-image:url(aset/logo/langit.png); background-size:calc(16*var(--u)) 100%; }
+  #muat .mMatahari { left:50%; width:calc(70*var(--u)); height:calc(35*var(--u)); margin-left:calc(-35*var(--u)); background:url(aset/logo/matahari.png) 0 0/100% 100%; }
+  #muat .mJauh { --l:320; height:calc(58*var(--u)); background-image:url(aset/logo/jauh.png); animation-duration:48s; }
+  #muat .mDekat { --l:384; height:calc(56*var(--u)); background-image:url(aset/logo/dekat.png); animation-duration:13s; }
+  #muat .mJalan { --l:48; bottom:var(--kaki); height:calc(26*var(--u)); background-image:url(aset/logo/jalan.png); animation-duration:.8s; }
+  #muat .mJauh, #muat .mDekat, #muat .mJalan { width:calc(100% + var(--l)*var(--u)); background-size:calc(var(--l)*var(--u)) 100%; animation-name:muatGeser; animation-timing-function:linear; animation-iteration-count:infinite; }
+  @keyframes muatGeser { to { transform:translateX(calc(var(--l)*var(--u)*-1)); } }
+  #muat .mMotor { position:absolute; left:50%; bottom:calc(var(--kaki) + 9*var(--u)); width:calc(58*var(--u)); height:calc(56*var(--u)); margin-left:calc(-29*var(--u)); overflow:hidden; transition:transform .55s cubic-bezier(.6,0,.9,.5); }
+  #muat .mMotor i { bottom:0; width:calc(232*var(--u)); height:100%; background:url(aset/logo/motor.png) 0 0/100% 100%; animation:muatMotor .34s steps(4) infinite; }
+  @keyframes muatMotor { to { transform:translateX(-100%); } }
+  #muat .mLogo { position:absolute; left:0; right:0; top:env(safe-area-inset-top); bottom:calc(var(--tanah) + 58*var(--u)); display:flex; align-items:center; justify-content:center; padding:20px 16px 8px; }
+  #muat .mLogo img { width:100%; height:100%; max-width:666px; object-fit:contain; image-rendering:pixelated; animation:muatLogo .5s steps(7) both; }
+  @keyframes muatLogo { from { transform:translateY(-60%); opacity:0; } to { transform:none; opacity:1; } }
+  #muat .mKaki { position:absolute; left:0; right:0; bottom:0; height:var(--kaki); background:#333947; padding:12px 20px 0; }
+  #muat .mInfo { display:flex; justify-content:space-between; width:min(440px,100%); margin:0 auto 9px; font-size:20px; line-height:1; text-shadow:var(--garisHuruf); }
+  #muat .mBar { position:relative; width:min(440px,100%); height:16px; margin:0 auto; overflow:hidden; background:#4a5160; border:3px solid var(--tinta); }
+  #muat .mBar b { display:block; width:100%; height:100%; background:var(--kuning); transform:translateX(-100%); transition:transform .3s steps(6); }
+  #muat .mBar::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg, transparent 0 8px, var(--tinta) 8px 10px); }
   #muat.pudar { opacity:0; pointer-events:none; }
-  #gagalMuat { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; color:#fff; text-align:center; }
-  /* Tata ulang HUD HP portrait (wajib di akhir CSS agar menang cascade atas aturan desktop!) */
-  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-    #kiriAtas { left:calc(10px + env(safe-area-inset-left)); top:calc(8px + env(safe-area-inset-top)); }
-    .meter { gap:4px; margin-bottom:3px; }
-    .meter span { width:42px; font-size:10px; }
-    .meter i { width:66px; height:7px; }
-    #muteBtn, #camBtn { padding:3px 7px; font-size:10.5px; }
-    #badgeCuaca { font-size:10px; padding:3px 7px; }
-    #kananAtas { right:calc(58px + env(safe-area-inset-right)); top:calc(6px + env(safe-area-inset-top)); font-size:11px; }
-    #detik { font-size:19px; line-height:1.1; }
-    #pauseBtn { right:calc(10px + env(safe-area-inset-right)); top:calc(8px + env(safe-area-inset-top)); width:42px; height:42px; }
-    #tengah { top:calc(84px + env(safe-area-inset-top)); width:min(94vw, 380px); }
-    #routeWrap { padding:4px 9px; }
-    #zona { font-size:10px; padding:2px 8px; margin-top:3px; }
-    #spionUgal { top:calc(140px + env(safe-area-inset-top)); font-size:11px; padding:5px 11px; }
-    #pesan { left:132px; right:10px; top:calc(184px + env(safe-area-inset-top)); font-size:19px; line-height:1.2; }
-    #minimapWrap { position:fixed; left:calc(10px + env(safe-area-inset-left)); top:calc(178px + env(safe-area-inset-top)); width:112px; padding:8px 5px 10px; border-radius:16px; margin-top:0; opacity:.64; }
-    #minimap { height:108px; border-radius:7px; }
-    #minimapWrap.strava { width:118px; padding:9px 6px 14px; border-radius:16px 16px 20px 20px; opacity:.68; }
-    #minimapWrap.strava #minimap { height:114px; }
+  #muat.pudar .mMotor { transform:translateX(70vw); }                       /* motor melaju keluar, lalu menu muncul */
+  @media (min-height:700px) { #muat { --u:3px; --kaki:112px; } }
+  @media (max-height:500px) { #muat { --u:1.5px; --kaki:66px; } #muat .mLogo { padding-top:10px; bottom:calc(var(--tanah) + 46*var(--u)); } #muat .mKaki { padding-top:6px; } #muat .mInfo { margin-bottom:6px; } }
+  @media (prefers-reduced-motion:reduce) { #muat i, #muat .mLogo img { animation:none; } }
+  #gagalMuat { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; font-size:20px; line-height:1.4; color:#fff; text-align:center; }
+
+  /* Menu di HP tegak: lembar bawah, kendaraan tetap terlihat di atasnya */
+  @media (max-aspect-ratio:1/1) {
+    #menu { padding:14px 14px calc(14px + env(safe-area-inset-bottom)); }
+    #menu .kartu { margin:auto auto 0; width:min(400px,100%); padding:22px 14px 14px; }
+    #menu h1 { width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }      /* tetap terbaca pembaca layar */
+    #menu .logoPanjang { display:block; width:min(100%,350px); }
+    #menu .menuSub { margin:6px 0 8px; }
+    #menu .pickBox { margin-bottom:12px; }
+    #menu .rambu { padding:10px 10px 9px; }
+    #menu .utama { min-height:50px; }
+    #menu .penuh, #menu .aksiGrid { margin-top:10px; }
+    #menu.tertutup { visibility:hidden; }
+    #menu .kartu:has(#lanjutSesi:not(.sembunyi)) .menuSub { display:none; }
+    #menu .kartu:has(#lanjutSesi:not(.sembunyi)) .logoPanjang { margin-bottom:10px; }
+    #modalSetting { align-items:flex-end; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); background:transparent; }
+    #modalSetting .modalBox { max-height:58dvh; }
   }
-  /* HP posisi mendatar: tombol dibagi ke pojok kiri & kanan supaya motor di tengah tetap terlihat */
+  @media (max-width:400px) { .tabBtn .ik { display:none; } }
+  @media (max-aspect-ratio:1/1) and (max-height:700px) { #menu .menuSub { display:none; } #menu .logoPanjang { margin-bottom:9px; } }
+  /* HUD HP tegak (wajib di akhir CSS agar menang atas aturan desktop) */
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    #hud { font-size:18px; --tepi:10px; --atas:calc(9px + env(safe-area-inset-top)); --lk:142px; --rk:86px; }
+    .meter { gap:5px; margin-bottom:3px; }
+    .meter span { width:50px; }
+    .hudBtns { margin-top:9px; }
+    #detik { font-size:26px; }
+    #spionUgal { font-size:18px; padding:5px 9px; }
+    #pesan { left:calc(var(--kiri) + var(--lk) + 8px); right:12px; top:calc(204px + env(safe-area-inset-top)); font-size:28px; }
+    #pesan .ik { width:24px; height:24px; margin-right:5px; }
+    #minimapWrap, #minimapWrap.strava { padding:10px 6px 12px; margin-top:13px; opacity:.78; }
+    #minimapWrap::before { top:4px; } #minimapWrap::after { bottom:4px; }
+    #minimapWrap.strava { padding-top:15px; padding-bottom:16px; }
+    #minimapWrap.strava::before { top:1px; } #minimapWrap.strava::after { bottom:4px; }
+    #minimap, #minimapWrap.strava #minimap { height:118px; }
+  }
+  @media (max-width:479px) {
+    #hud { --lk:120px; --rk:70px; }
+    #tengah { left:calc(var(--kiri) + var(--lk) + 7px); right:calc(var(--kanan) + var(--rk) + 7px); }
+    #detik { font-size:23px; }
+    #detik.panjang { font-size:18px; }
+    #sisaM .lagi { display:none; }
+    #routeWrap { gap:6px; padding-left:16px; padding-right:6px; }
+    #routeWrap > .ik:first-child { display:none; }                      /* ruang sempit: jalur lebih penting daripada ikon rumah */
+    #routePlayer .ik { width:24px; height:24px; }
+    #muteBtn, #camBtn { padding-left:2px; padding-right:2px; }
+    #camBtn { gap:4px; }
+    #spionUgal { gap:5px; padding:4px 6px 5px; }
+    #tengah:has(#spionUgal:not(.sembunyi)) ~ #pesan { top:calc(242px + env(safe-area-inset-top)); }   /* peringatan jadi beberapa baris, pesan turun */
+  }
+  /* HP mendatar: tombol dibagi ke pojok kiri & kanan supaya motor di tengah tetap terlihat */
   @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
     #aksiHP { grid-template-columns:76px 76px 1fr 76px 76px; }
-    #aksiHP button { height:46px; font-size:11px; }
+    #aksiHP button { height:54px; }
+    #aksiHP .ik { width:24px; height:24px; }
     #aksiHP button:nth-child(3) { grid-column:4; }
     #aksiHP button:nth-child(4) { grid-column:5; }
-    #tengah { top:calc(10px + env(safe-area-inset-top)); width:min(400px,44vw); }
-    #minimapWrap, #minimapWrap.strava { position:relative; left:0; top:0; margin-top:6px; width:116px; padding:8px 5px 10px; border-radius:14px; }
-    #minimap, #minimapWrap.strava #minimap { height:112px; }
-    #spionUgal { top:calc(66px + env(safe-area-inset-top)); }
-    #pesan { left:0; right:0; top:28%; font-size:20px; }
+    #hud { --lk:142px; --rk:86px; --tepi:14px; }
+    #minimapWrap, #minimapWrap.strava { position:fixed; right:calc(var(--kanan) + 3px); top:calc(154px + env(safe-area-inset-top)); margin:0; width:120px; }
+    #minimap, #minimapWrap.strava #minimap { height:104px; }
+    #klaksonSisa { position:absolute; right:calc(100% + 12px); top:76px; margin:0; white-space:nowrap; }
+    #pesan { left:150px; right:150px; top:calc(138px + env(safe-area-inset-top)); font-size:28px; }
+    #menu, #hasil { padding:10px calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left)); }
+    /* Menu dipadatkan supaya BERANGKAT terlihat tanpa menggulir */
+    #menu .kartu { margin:auto 0 auto auto; width:min(440px,56vw); padding:21px 14px 13px; }
+    #menu h1 { width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    #menu .logoPanjang { display:block; width:233px; margin:0 0 8px; }
+    #menu .menuSub { display:none; }
+    #menu .pickBox { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+    #menu .pickRow { flex:1; min-width:0; }
+    #menu .pickLbl { order:2; margin:0; }
+    #menu #poin { position:absolute; right:16px; top:22px; font-size:20px; }
+    #menu #infoMotor { font-size:22px; }
+    #menu .rambu { padding:7px 10px; }
+    #menu #infoLevel b { font-size:24px; }
+    #menu .utama { min-height:46px; font-size:26px; padding:3px 12px 7px; }
+    #menu .penuh, #menu .aksiGrid { margin-top:10px; }
+    #menu .aksiGrid button { flex-direction:row; gap:5px; font-size:18px; padding:4px 2px 8px; }
+    #modalSetting .modalBox { max-height:calc(100dvh - 20px); }
+    #modalSetting { padding:10px 16px; }
+    .stStats { gap:0; } .stVal { font-size:32px; } .stRow2 .stVal { font-size:26px; }
+    #stravaRouteCv, .stLogo { display:none; }
+    .stBottom { width:min(700px,100%); }
+    .stBtns { flex-wrap:nowrap; gap:10px; }
+    .stBtns .utama { flex:2.4 1 0; min-width:0; min-height:46px; font-size:22px; line-height:1; }
+    .stBtns .stSub { flex:1 1 0; min-width:0; padding-left:4px; padding-right:4px; }
+    .stSide { writing-mode:horizontal-tb; left:12px; right:12px; top:auto; bottom:calc(84px + env(safe-area-inset-bottom)); max-height:none; text-align:center; font-size:18px; }
   }
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="Arena permainan"></canvas>
-<div id="muat" role="status"><div><b>GRAND THEFT <span>SIDOARJO</span></b><p>Memanaskan motor&hellip;</p></div></div>
+<div id="muat">
+  <i class="mLangit"></i><i class="mMatahari"></i><i class="mJauh"></i><i class="mDekat"></i><i class="mJalan"></i>
+  <div class="mMotor"><i></i></div>
+  <div class="mLogo"><img src="aset/logo/logo.png" width="222" height="141" alt="Grand Theft Sidoarjo"></div>
+  <div class="mKaki">
+    <div class="mInfo"><span id="muatTeks" role="status">Memanaskan motor</span><span id="muatPersen">0%</span></div>
+    <div class="mBar" id="muatBar" role="progressbar" aria-label="Memuat game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b></div>
+  </div>
+</div>
+<script>
+// Kemajuan muat yang sebenarnya: skrip 0-30%, lalu aspal, langit, dan model kendaraan (lihat js/tampil.js).
+(function(){
+  var kini = 0, skrip = 0, $ = function(i){ return document.getElementById(i); };
+  window.majuMuat = function(p){
+    if (!$("muat") || p <= kini) return;
+    kini = Math.min(100, Math.round(p));
+    $("muatPersen").textContent = kini + "%"; $("muatBar").setAttribute("aria-valuenow", kini);
+    $("muatBar").firstElementChild.style.transform = "translateX(" + (kini - 100) + "%)";
+    var t = kini < 30 ? "Memanaskan motor" : kini < 55 ? "Nambal lubang jalan" : kini < 80 ? "Menata kemacetan" : kini < 100 ? "Menyeduh kopi" : "Berangkat!";
+    if ($("muatTeks").textContent !== t) $("muatTeks").textContent = t;
+  };
+  majuMuat(3);
+  document.addEventListener("load", function(e){ if (e.target.tagName === "SCRIPT") majuMuat(Math.min(30, 3 + ++skrip * 1.3)); }, true);
+})();
+</script>
 <div id="hud" class="sembunyi">
   <div id="kiriAtas">
     <div class="meter"><span>MOOD</span><i><b id="bMood"></b></i></div>
-    <div class="meter"><span>OUTFIT</span><i><b id="bOutfit" style="background:#57d3c6"></b></i></div>
-    <div class="meter"><span>BOOST</span><i><b id="bBoost" style="background:#38bdf8"></b></i></div>
+    <div class="meter"><span>OUTFIT</span><i><b id="bOutfit"></b></i></div>
+    <div class="meter"><span>BOOST</span><i><b id="bBoost"></b></i></div>
     <div class="hudBtns">
-      <button id="muteBtn" aria-label="Bisu/suara">🔊 Suara</button>
-      <button id="camBtn" aria-label="Ganti sudut kamera" title="Ganti sudut kamera (C)">🎥 3P</button>
-      <div id="badgeCuaca">☀️ Terang</div>
+      <button id="muteBtn" aria-label="Matikan suara" title="Suara"></button>
+      <button id="camBtn" aria-label="Ganti sudut kamera" title="Ganti sudut kamera (C)"></button>
+      <div id="badgeCuaca"></div>
     </div>
     <div id="minimapWrap"><canvas id="minimap" width="184" height="200"></canvas></div>
   </div>
-  <div id="kananAtas"><div id="detik"></div><div id="sisaM"></div><div id="kmj"></div></div>
-  <button id="pauseBtn" aria-label="Jeda permainan" title="Jeda (Esc / P)">⏸</button>
-  <div id="tengah">
-    <div id="routeWrap">
-      <span class="routeEnd" title="Start">🏠</span>
-      <div id="jalur"><b id="bJalur"></b><div id="routePins"></div><span id="routePlayer">🏍️</span></div>
-      <span class="routeEnd" title="Finish Coffeeshop">☕</span>
-    </div>
-    <div id="zona"></div>
+  <div id="kananAtas">
+    <button id="pauseBtn" aria-label="Jeda permainan" title="Jeda (Esc / P)"><i class="ik" data-i="jeda"></i></button>
+    <div id="infoJalan"><div id="detik"></div><div id="sisaM"></div><div id="kmj"></div></div>
+    <div id="klaksonSisa" class="sembunyi"></div>
   </div>
-  <div id="spionUgal" class="sembunyi">⚠️ PAJERO UGAL DARI BELAKANG!</div>
+  <div id="tengah">
+    <div id="kotakRute">
+    <div id="routeWrap">
+      <i class="ik" data-i="rumah" title="Berangkat"></i>
+      <div id="jalur"><b id="bJalur"></b><div id="routePins"></div><span id="routePlayer"></span></div>
+      <i class="ik" data-i="kopi" title="Coffeeshop tujuan"></i>
+    </div>
+    <div id="zona"><span id="zonaNama"></span><span id="zonaProgres"></span></div>
+    </div>
+    <div id="spionUgal" class="sembunyi" role="alert"></div>
+  </div>
   <div id="dimUgal"></div>
   <div id="pesan"></div>
 </div>
 
 <div id="aksiHP" class="sembunyi">
-  <button id="bst">⚡ BOOST</button>
-  <button id="gbr">🔥 GEBER</button>
-  <button id="whl">🏍️ STAND</button>
-  <button id="tin">📣 TIN!</button>
+  <button id="bst"><i class="ik" data-i="boost"></i>BOOST</button>
+  <button id="gbr"><i class="ik" data-i="geber"></i>GEBER</button>
+  <button id="whl"><i class="ik" data-i="stand"></i>STAND</button>
+  <button id="tin"><i class="ik" data-i="tin"></i>TIN!</button>
 </div>
 
 <div id="menu" class="layar">
+  <h1><img src="aset/logo/logo.png" width="222" height="141" alt="Grand Theft Sidoarjo"></h1>
   <div class="kartu">
-    <div class="menuTop">
-      <span id="badgeDiffMenu" class="tagPill">UMUME · Auto</span>
-      <span id="poin" class="poinPill">★ 0 Poin</span>
-    </div>
-    <h1>GRAND THEFT <span>SIDOARJO</span></h1>
+    <img class="logoPanjang" src="aset/logo/logo-panjang.png" width="233" height="37" alt="">
     <p class="menuSub">Mau ngopi, tapi jalanannya tidak mendukung.</p>
 
     <div class="pickBox">
-      <div class="pickLbl">Kendaraan</div>
+      <div class="pickLbl kecil"><button id="cekSoundMenu" type="button" class="miniAct"><i class="ik" data-i="geber"></i>Geber</button><span id="poin"></span></div>
       <div class="pickRow">
-        <button id="mtKurang" class="navBtn" aria-label="Motor sebelumnya">&lsaquo;</button>
-        <div id="infoMotor" style="flex:1;font-size:13.5px;font-weight:800;text-align:center"></div>
-        <button id="mtTambah" class="navBtn" aria-label="Motor berikutnya">&rsaquo;</button>
+        <button id="mtKurang" class="navBtn" aria-label="Motor sebelumnya"><i class="ik" data-i="kiri"></i></button>
+        <div class="pickNilai"><div id="infoMotor"></div><div id="ringkasMotor" class="ringkasBar"></div></div>
+        <button id="mtTambah" class="navBtn" aria-label="Motor berikutnya"><i class="ik" data-i="kanan"></i></button>
       </div>
-      <div id="ringkasMotor" class="ringkasBar"></div>
     </div>
 
-    <div class="pickBox">
-      <div class="pickLbl">Tujuan Ngopi</div>
+    <div class="pickBox rambu">
       <div class="pickRow">
-        <button id="lvKurang" class="navBtn" aria-label="Stage sebelumnya">&lsaquo;</button>
+        <button id="lvKurang" class="navBtn" aria-label="Stage sebelumnya"><i class="ik" data-i="kiri"></i></button>
         <div id="infoLevel"></div>
-        <button id="lvTambah" class="navBtn" aria-label="Stage berikutnya">&rsaquo;</button>
+        <button id="lvTambah" class="navBtn" aria-label="Stage berikutnya"><i class="ik" data-i="kanan"></i></button>
       </div>
     </div>
 
     <button id="mulai" class="utama">BERANGKAT!</button>
-    <button id="modeEndless" type="button" class="modeBtn" aria-pressed="false">♾️ Mode Endless: MATI</button>
-    <button id="lanjutSesi" type="button" class="lanjutSesiBtn sembunyi">▶ Lanjutkan Perjalanan</button>
-
+    <button id="lanjutSesi" type="button" class="lanjutSesiBtn penuh sembunyi"></button>
     <div class="aksiGrid">
-      <button id="bukaGarasi" type="button" class="sekunderBtn">🛠️ Garasi</button>
-      <button id="bukaSetting" type="button" class="sekunderBtn">⚙️ Pengaturan</button>
+      <button id="modeEndless" type="button" class="pilih" aria-pressed="false"></button>
+      <button id="bukaGarasi" type="button"><i class="ik" data-i="garasi"></i>Garasi</button>
+      <button id="bukaSetting" type="button"><i class="ik" data-i="setelan"></i>Pengaturan</button>
     </div>
   </div>
 </div>
@@ -277,109 +433,125 @@
 <div id="modalSetting" class="modalBg sembunyi" role="dialog" aria-modal="true" aria-label="Garasi dan Pengaturan">
   <div class="modalBox">
     <div class="modalHead">
-      <div class="modalTabs" role="tablist">
-        <button id="tabGarasi" type="button" class="tabBtn" role="tab" aria-selected="true">🛠️ Garasi</button>
-        <button id="tabSetting" type="button" class="tabBtn" role="tab" aria-selected="false">⚙️ Pengaturan</button>
-        <button id="tabKontrol" type="button" class="tabBtn" role="tab" aria-selected="false">🎮 Kontrol</button>
+      <div class="modalTabs kecil" role="tablist">
+        <button id="tabGarasi" type="button" class="tabBtn" role="tab" aria-selected="true"><i class="ik" data-i="garasi"></i>Garasi</button>
+        <button id="tabSetting" type="button" class="tabBtn" role="tab" aria-selected="false"><i class="ik" data-i="setelan"></i>Pengaturan</button>
+        <button id="tabKontrol" type="button" class="tabBtn" role="tab" aria-selected="false"><i class="ik" data-i="kontrol"></i>Kontrol</button>
       </div>
-      <button id="tutupModal" type="button" class="tutupBtn" aria-label="Tutup">✕</button>
+      <button id="tutupModal" type="button" class="tutupBtn" aria-label="Tutup"><i class="ik" data-i="tutup"></i></button>
     </div>
     <div class="modalBody">
       <div id="panelGarasi">
-        <div class="secLbl">Profil Pengendara</div>
+        <div class="secLbl">Profil pengendara</div>
         <input id="nama" maxlength="12" placeholder="Tulis namamu" autocomplete="off" aria-label="Nama tokoh">
         <div class="baris">
           <button id="p0" class="pilih" aria-pressed="true">Pemuda</button>
           <button id="p1" class="pilih" aria-pressed="false">Pemudi</button>
         </div>
-        <div class="secLbl">Spesifikasi Kendaraan</div>
+        <div class="secLbl">Spesifikasi kendaraan</div>
         <div id="spekMotor" class="spekBox" aria-label="Spesifikasi motor"></div>
-        <div class="secLbl">Outfit Jaket</div>
-        <div id="tokoOutfit" class="toko" style="justify-content:flex-start" aria-label="Toko outfit"></div>
-        <div class="secLbl">Helm Kalcer</div>
-        <div id="tokoHelm" class="toko" style="justify-content:flex-start" aria-label="Garasi helm"></div>
-        <div class="secLbl">Cat Motor / Sepeda</div>
-        <div id="tokoCat" class="toko" style="justify-content:flex-start" aria-label="Garasi cat motor"></div>
+        <div class="secLbl">Outfit jaket</div>
+        <div id="tokoOutfit" class="toko" aria-label="Pilih jaket"></div>
+        <div class="secLbl">Helm kalcer</div>
+        <div id="tokoHelm" class="toko" aria-label="Pilih helm"></div>
+        <div class="secLbl">Cat motor / sepeda</div>
+        <div id="tokoCat" class="toko" aria-label="Pilih cat kendaraan"></div>
       </div>
 
       <div id="panelSetting" class="sembunyi">
-        <div class="secLbl">Tingkat Kesulitan</div>
-        <div class="baris" style="gap:6px;margin-bottom:4px" role="group" aria-label="Tingkat kesulitan">
-          <button id="df_cupu" class="pilih" style="padding:8px 4px;font-size:12px" aria-pressed="false">CUPU</button>
-          <button id="df_umume" class="pilih" style="padding:8px 4px;font-size:12px" aria-pressed="true">UMUME</button>
-          <button id="df_darjo" class="pilih" style="padding:8px 4px;font-size:12px" aria-pressed="false">DARJO NYEL</button>
+        <div class="secLbl">Tingkat kesulitan</div>
+        <div class="baris" role="group" aria-label="Tingkat kesulitan">
+          <button id="df_cupu" class="pilih" aria-pressed="false">CUPU</button>
+          <button id="df_umume" class="pilih" aria-pressed="true">UMUME</button>
+          <button id="df_darjo" class="pilih" aria-pressed="false">DARJO NYEL</button>
         </div>
-        <div id="infoDiff" style="font-size:12px;color:#5d5850;margin-bottom:10px"></div>
+        <p id="infoDiff"></p>
 
-        <div class="secLbl">Waktu Perjalanan</div>
-        <div class="baris" style="gap:8px">
-          <button id="wkKurang" class="navBtn" aria-label="Waktu sebelumnya">&lsaquo;</button>
-          <div id="infoWaktu" style="flex:1;text-align:center;font-size:13px;font-weight:700">Auto (PAGI)</div>
-          <button id="wkTambah" class="navBtn" aria-label="Waktu berikutnya">&rsaquo;</button>
+        <div class="secLbl">Waktu perjalanan</div>
+        <div class="baris">
+          <button id="wkKurang" class="navBtn" aria-label="Waktu sebelumnya"><i class="ik" data-i="kiri"></i></button>
+          <div id="infoWaktu" class="nilai">Auto (PAGI)</div>
+          <button id="wkTambah" class="navBtn" aria-label="Waktu berikutnya"><i class="ik" data-i="kanan"></i></button>
         </div>
+        <p>Cuaca (terang, gerimis, hujan banjir, salju) berganti sendiri tiap 800 m.</p>
 
-        <div class="secLbl">Mode Tambahan</div>
-        <button id="modeGrafis" class="modeBtn" aria-pressed="false">Grafis: NORMAL (Optimal)</button>
-        <button id="modeKamera" type="button" class="modeBtn" aria-pressed="false">🎥 Kamera: BELAKANG (3P)</button>
-        <p style="font-size:11.5px;color:#6e685e;margin-top:6px">Cuaca (Terang, Gerimis, Hujan Banjir, Salju) berubah dinamis otomatis tiap 800m sebagai tantangan.</p>
+        <div class="secLbl">Gaya gambar</div>
+        <div class="baris" role="group" aria-label="Gaya gambar">
+          <button id="gf_pixel" class="pilih" aria-pressed="false">Pixel</button>
+          <button id="gf_normal" class="pilih" aria-pressed="false">3D Halus</button>
+          <button id="gf_ringan" class="pilih" aria-pressed="false">3D Ringan</button>
+        </div>
+        <p id="infoGrafis"></p>
+
+        <div class="secLbl">Kamera</div>
+        <button id="modeKamera" type="button" class="modeBtn" aria-pressed="false"></button>
 
         <div id="pwaSec" class="sembunyi">
-          <div class="secLbl">Aplikasi Layar Penuh (PWA)</div>
-          <button id="btnInstallPwa" type="button" class="modeBtn sembunyi" style="background:var(--toska);border-color:var(--toska);color:#fff">📲 Pasang ke Layar Utama (Fullscreen)</button>
-          <p id="infoPwaIos" class="sembunyi" style="font-size:11.5px;color:#5d5850;margin-top:4px">Di iPhone/iPad: tekan tombol <b>Bagikan (⬆️)</b> di Safari lalu pilih <b>Tambah ke Layar Utama</b> untuk main layar penuh tanpa bar browser.</p>
+          <div class="secLbl">Main layar penuh</div>
+          <button id="btnInstallPwa" type="button" class="modeBtn sembunyi"><i class="ik" data-i="pasang"></i>Pasang ke layar utama</button>
+          <p id="infoPwaIos" class="sembunyi kecil">Di iPhone/iPad: tekan tombol <b>Bagikan</b> <i class="ik" data-i="bagikan"></i> di Safari, lalu pilih <b>Tambah ke Layar Utama</b>.</p>
         </div>
 
-        <div class="secLbl">Simpan &amp; Pindah Progres</div>
+        <div class="secLbl">Simpan &amp; pindah progres</div>
         <div class="saveRow">
-          <button id="btnEksporSave" type="button" style="font-size:12px;padding:8px 6px">💾 Salin Kode Save</button>
-          <button id="btnImporSave" type="button" style="font-size:12px;padding:8px 6px">📥 Muat Kode Save</button>
+          <button id="btnEksporSave" type="button"><i class="ik" data-i="simpan"></i>Salin kode save</button>
+          <button id="btnImporSave" type="button"><i class="ik" data-i="muat"></i>Muat kode save</button>
         </div>
-        <p id="statusSave" style="font-size:11.5px;color:var(--toska);min-height:16px;margin-top:4px"></p>
+        <p id="statusSave" class="kecil" role="status"></p>
       </div>
 
       <div id="panelKontrol" class="sembunyi">
-        <div class="secLbl">Laptop / Keyboard</div>
-        <p><b>&larr; / &rarr;</b> atau <b>A / D</b> — Belok kiri &amp; kanan<br>
-        <b>&uarr; / W</b> — <b>BOOST</b> (kecepatan tambahan +34%!)<br>
-        <b>Shift</b> — Freestyle Wheelie / Standing<br>
-        <b>G</b> — <b>Geber / Blayer Knalpot</b> (bisa diulang-ulang!)<br>
-        <b>&darr; / S</b> — Rem (wajib rem di Palang KA &amp; Lampu Merah)<br>
-        <b>Spasi</b> — Klakson (Telolet Bus, Terop Manten, Pak Ogah, Bel Sepeda)<br>
-        <b>C</b> — Ganti sudut kamera (<b>Belakang &harr; POV Stang</b>)<br>
-        <b>Esc / P</b> — Jeda (Pause) permainan</p>
-        <div class="secLbl">HP / Layar Sentuh</div>
-        <p>Tahan <b>kiri layar</b> (belok kiri), <b>tengah layar</b> (<b>REM</b>), atau <b>kanan layar</b> (belok kanan). Gunakan 4 tombol rapi di bawah untuk <b>BOOST</b>, <b>GEBER</b>, <b>STAND (Wheelie)</b>, dan <b>TIN!</b>, serta tombol <b>🎥 3P / POV</b> di kiri atas untuk ganti kamera stang.</p>
+        <div class="secLbl">Laptop / keyboard</div>
+        <dl class="tombolKtr">
+          <dt><kbd>&larr;</kbd><kbd>&rarr;</kbd></dt><dd>Belok kiri dan kanan (atau A / D)</dd>
+          <dt><kbd>&uarr;</kbd><kbd>W</kbd></dt><dd>BOOST, tambahan kecepatan selama bar masih ada</dd>
+          <dt><kbd>&darr;</kbd><kbd>S</kbd></dt><dd>Rem, wajib di palang KA dan lampu merah</dd>
+          <dt><kbd>Spasi</kbd></dt><dd>Klakson: bus telolet, terop manten, pak ogah</dd>
+          <dt><kbd>G</kbd></dt><dd>Geber knalpot, bisa diulang-ulang</dd>
+          <dt><kbd>Shift</kbd></dt><dd>Standing / wheelie</dd>
+          <dt><kbd>C</kbd></dt><dd>Ganti kamera: belakang atau POV stang</dd>
+          <dt><kbd>Esc</kbd><kbd>P</kbd></dt><dd>Jeda permainan</dd>
+        </dl>
+        <div class="secLbl">HP / layar sentuh</div>
+        <dl class="tombolKtr">
+          <dt><kbd>Kiri</kbd></dt><dd>Tahan sisi kiri layar untuk belok kiri</dd>
+          <dt><kbd>Tengah</kbd></dt><dd>Tahan tengah layar untuk rem</dd>
+          <dt><kbd>Kanan</kbd></dt><dd>Tahan sisi kanan layar untuk belok kanan</dd>
+          <dt><i class="ik" data-i="boost"></i></dt><dd>BOOST, tahan untuk menambah kecepatan</dd>
+          <dt><i class="ik" data-i="geber"></i></dt><dd>GEBER knalpot</dd>
+          <dt><i class="ik" data-i="stand"></i></dt><dd>STAND, tahan untuk wheelie</dd>
+          <dt><i class="ik" data-i="tin"></i></dt><dd>TIN! alias klakson</dd>
+          <dt><i class="ik" data-i="kamera"></i></dt><dd>Ganti kamera, di kiri atas</dd>
+        </dl>
       </div>
     </div>
   </div>
 </div>
 
 <div id="modalPause" class="modalBg sembunyi" role="dialog" aria-modal="true" aria-label="Permainan dijeda">
-  <div class="modalBox" style="width:min(340px,100%);padding:22px 20px;text-align:center">
-    <h2 style="margin-bottom:4px">⏸ Dijeda</h2>
-    <p id="infoPause" style="font-size:12.5px;color:#5e584f;margin-bottom:14px"></p>
-    <button id="lanjutPause" class="utama" style="margin-top:0">▶ Lanjutkan</button>
-    <button id="ulangiPause" style="width:100%;margin-top:8px">🔄 Ulangi Stage</button>
-    <button id="menuPause" style="width:100%;margin-top:8px">🏠 Kembali ke Menu</button>
+  <div class="modalBox">
+    <h2>Dijeda</h2>
+    <p id="infoPause"></p>
+    <button id="lanjutPause" class="utama"><i class="ik" data-i="lanjut"></i>Lanjutkan</button>
+    <button id="ulangiPause" class="penuh"><i class="ik" data-i="ulang"></i>Ulangi stage</button>
+    <button id="menuPause" class="penuh"><i class="ik" data-i="rumah"></i>Kembali ke menu</button>
   </div>
 </div>
 
 <div id="hasil" class="layar sembunyi">
   <div class="kartu">
     <h2 id="judul"></h2>
-    <p id="rincian" style="white-space:pre-line"></p>
-    <button id="lanjut" class="utama">STAGE BERIKUTNYA</button>
-    <button id="simpanFoto" style="width:100%;margin-top:8px;background:#1c8c84;border-color:#1c8c84;color:#fff">📸 Simpan Foto / Share Card</button>
-    <button id="lagi" style="width:100%;margin-top:8px">Ulangi stage ini</button>
-    <button id="keMenu" style="width:100%;margin-top:8px">Ke menu</button>
+    <p id="rincian" style="white-space:pre-line;margin-bottom:14px"></p>
+    <button id="lagi" class="utama"><i class="ik" data-i="ulang"></i>Ulangi stage ini</button>
+    <button id="keMenu" class="penuh"><i class="ik" data-i="rumah"></i>Ke menu</button>
   </div>
   <div id="stravaOverlay">
     <div class="stStats">
-      <div><div class="stLbl">Jarak</div><div id="stJarak" class="stVal">5,42 km</div></div>
-      <div><div class="stLbl">Waktu</div><div id="stWaktu" class="stVal">14m 18d</div></div>
+      <div><div class="stLbl">Jarak</div><div id="stJarak" class="stVal"></div></div>
+      <div><div class="stLbl">Waktu</div><div id="stWaktu" class="stVal"></div></div>
       <div class="stRow2">
-        <div><div class="stLbl">Kec. Rata-rata</div><div id="stAvg" class="stVal">22,8 km/j</div></div>
-        <div><div class="stLbl">Kenaikan Elev</div><div id="stElev" class="stVal">24 m</div></div>
+        <div><div class="stLbl">Kec. rata-rata</div><div id="stAvg" class="stVal"></div></div>
+        <div><div class="stLbl">Kenaikan elev</div><div id="stElev" class="stVal"></div></div>
       </div>
       <canvas id="stravaRouteCv" width="180" height="104"></canvas>
       <div class="stLogo">STRAVA</div>
@@ -387,25 +559,27 @@
     <div id="stRingkas" class="stSide"></div>
     <div class="stBottom">
       <div class="stBtns">
-        <button id="stLanjut" class="stNext">STAGE BERIKUTNYA</button>
-        <button id="stSimpan" class="stSave">📸 Simpan Foto</button>
-        <button id="stLagi" class="stSub">Ulangi</button>
-        <button id="stMenu" class="stSub">Menu</button>
+        <button id="stLanjut" class="utama">STAGE BERIKUTNYA</button>
+        <button id="stSimpan" class="stSub" aria-label="Simpan foto"><i class="ik" data-i="foto"></i>Foto</button>
+        <button id="stLagi" class="stSub"><i class="ik" data-i="ulang"></i>Ulangi</button>
+        <button id="stMenu" class="stSub"><i class="ik" data-i="rumah"></i>Menu</button>
       </div>
     </div>
   </div>
 </div>
-<div id="gagalMuat" class="sembunyi" style="z-index:6">Mesin 3D gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman.</div>
+<div id="gagalMuat" class="sembunyi" style="z-index:31">Mesin 3D gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman.</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="js/stage.js?v=38"></script>
+<script src="js/stage.js?v=46"></script>
+<script src="js/ikon.js?v=46"></script>
 <script src="js/suara.js?v=40"></script>
-<script src="js/mesin.js?v=28"></script>
+<script src="js/mesin.js?v=46"></script>
+<script src="js/pixel.js?v=46"></script>
 <script src="js/jalan.js?v=7"></script>
 <script src="js/model.js?v=38"></script>
-<script src="js/glb.js?v=43"></script>
+<script src="js/glb.js?v=46"></script>
 <script src="js/karakter.js?v=43"></script>
 <script src="js/rambu.js?v=29"></script>
 <script src="js/prop.js?v=9"></script>
@@ -415,7 +589,7 @@
 <script src="js/koridor.js?v=7"></script>
 <script src="js/koridor2.js?v=38"></script>
 <script src="js/horizon.js?v=9"></script>
-<script src="js/inti.js?v=42"></script>
-<script src="js/tampil.js?v=44"></script>
+<script src="js/inti.js?v=46"></script>
+<script src="js/tampil.js?v=46"></script>
 </body>
 </html>
