@@ -16,6 +16,7 @@ let pilihan = +baca("gts.tokoh", 0) === 1 ? 1 : 0;
 let terbuka = Math.min(LEVEL.length - 1, Math.max(0, +baca("gts.terbuka", 0) || 0)); // progresi berurutan: rumah Kahuripan → coffeeshop 1..6
 let level = Math.min(terbuka, Math.max(0, +baca("gts.level", 0) || 0));
 let modeEndless = false, totalJarakEndless = 0;
+let modeKamera = baca("gts.kamera", "3p") === "pov" ? "pov" : "3p";
 const MOTOR_PEMAIN = [
   { id:"vario",     nama:"Honda Vario Standar",      ket:"Lincah selap-selip macet, rem pakem",          topSpeed:15.2, aksel:7.6,  rem:29, handling:5.6, tanjak:20, bar:[74, 78, 88, 94] },
   { id:"supra",     nama:"Honda Supra X 125",        ket:"Bebek legendaris, rem & stabilitas mantap",    topSpeed:16.0, aksel:7.2,  rem:30, handling:5.3, tanjak:18, bar:[80, 74, 92, 86] },
@@ -206,6 +207,7 @@ addEventListener("keydown", e => {
   if (TOMBOL[e.code]){ tahan[TOMBOL[e.code]] = true; e.preventDefault(); }
   if (e.code === "Space"){ e.preventDefault(); if (!e.repeat) klakson(); }
   if (e.code === "KeyG"){ e.preventDefault(); if (!e.repeat) geberKnalpot(); }
+  if (e.code === "KeyC"){ e.preventDefault(); if (!e.repeat && typeof toggleKamera === "function") toggleKamera(); }
 });
 addEventListener("keyup", e => { if (TOMBOL[e.code]) tahan[TOMBOL[e.code]] = false; });
 function lepasSemua(){ jari.clear(); tahan.kiri = tahan.kanan = tahan.rem = tahan.boost = tahan.wheelie = false; }

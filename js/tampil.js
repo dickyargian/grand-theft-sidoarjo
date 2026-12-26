@@ -181,7 +181,9 @@ function gambar(kini){
   }
   const targetYaw = S.fotoFinish ? (-sp + 0.35) : S.parkir ? (-sp + 0.55) : (-sp - belok*.08);
   pemain.rotation.y += (targetYaw - pemain.rotation.y) * (S.fotoFinish ? 1 : .15);
-  pemain.visible = !(S.kebal > 1.2 && Math.floor(S.t*12) % 2);
+  const povAktif = (modeKamera === "pov") && (S.jalan || S.m > 0) && !S.fotoFinish && !S.parkir && !S.kecebur;
+  pemain.visible = povAktif ? true : !(S.kebal > 1.2 && Math.floor(S.t*12) % 2);
+  setVisibilitasRigPOV(pemain.userData.rig, povAktif);
   const dalamBanjir = typeof BANJIR !== "undefined" && BANJIR.some(b => S.m >= b.dari && S.m <= b.sampai);
   const basah = dalamBanjir || S.rintangan.some(r => !r.bolong && Math.abs(r.m - S.m) < 1.6 && Math.abs(r.x - S.x) < r.w/2 + .2);
   bayangPemain.position.set(pxDunia, yP + .03, -S.m); bayangPemain.rotation.x = -Math.PI/2 + Math.atan(miring(S.m));
@@ -314,23 +316,48 @@ function gambar(kini){
   }
 
   if (S.fotoFinish){
+    camera.up.set(0, 1, 0);
     // Kamera potret rendah estetik: pemain berdiri bersampingan dengan kendaraan di bagian bawah, coffeeshop di belakang, dan langit luas di atas untuk overlay Strava!
     const fFov = tegak ? 64 : 52;
     if (Math.abs(camera.fov - fFov) > .1){ camera.fov = fFov; camera.updateProjectionMatrix(); }
     camera.position.set(pxDunia + 3.6, yP + 1.38, -S.m + 4.1);
     camera.lookAt(pxDunia - 0.8, yP + 2.35, -S.m - 1.4);
   } else if (S.parkir){
+    camera.up.set(0, 1, 0);
     // Sudut kamera cozy memperlihatkan pemain parkir di depan coffeeshop samping jalan!
     const tCam = Math.min(1, S.parkirT / 1.8);
     camera.position.set(pxDunia + 3.6 + tCam * 1.4, yP + 2.35, -S.m + 4.8 - tCam * 0.8);
     camera.lookAt(pxDunia - 1.4, yP + 1.45, -S.m - 0.6);
   } else if (S.jalan || S.m > 0){
-    const dasarFov = tegak ? 70 : 55;
-    const targetFov = dasarFov + Math.min(5, Math.max(0, (S.v - 8) * .45)) + (S.boosting ? 7.5 : 0);
-    if (Math.abs(camera.fov - targetFov) > .05){ camera.fov += (targetFov - camera.fov) * .08; camera.updateProjectionMatrix(); }
-    camera.position.set(belokJalan(S.m - 5) + S.x*.72, yP*.5 + tinggi(S.m - 5)*.5 + (tegak ? 3.9 : 3.15), -S.m + (tegak ? 6 : 5.2));
-    camera.lookAt(belokJalan(S.m + 14) + S.x*.82, tinggi(S.m + 8) + (tegak ? .9 : 1.15), -S.m - 8);
+    if (povAktif){
+      // Kamera POV Stang (1st-Person): dikalibrasi otomatis dari POSE_MOTOR agar stang 3D & kedua tangan terlihat alami
+      const dasarFov = tegak ? 84 : 72;
+      const targetFov = dasarFov + Math.min(5, Math.max(0, (S.v - 8) * .45)) + (S.boosting ? 8.5 : 0);
+      if (Math.abs(camera.fov - targetFov) > .05){ camera.fov += (targetFov - camera.fov) * .12; camera.updateProjectionMatrix(); }
+      const p = (pemain.userData.rig && pemain.userData.rig.pose) || POSE_MOTOR.kalcer;
+      const handY = (p.handL[1] + p.handR[1]) * 0.5;
+      const handZ = (p.handL[2] + p.handR[2]) * 0.5;
+      const getar = S.v > 1 ? Math.sin(kini * 0.042) * (isGowes ? 0.005 : 0.0035) : 0;
+      const kenaGoyang = S.kebal > 1.0 ? Math.sin(kini * 0.09) * 0.06 * Math.min(1, S.kebal - 1.0) : 0;
+      pemain.updateMatrixWorld(true);
+      _povPos.set(kenaGoyang, handY + (tegak ? 0.38 : 0.33) + getar, handZ + (tegak ? 0.60 : 0.48));
+      pemain.localToWorld(_povPos);
+      camera.position.copy(_povPos);
+      const roll = Math.max(-0.14, Math.min(0.14, pemain.rotation.z * 0.48));
+      camera.up.set(-Math.sin(roll), Math.cos(roll), 0);
+      const lookM = S.m + 18;
+      const whPitch = Math.min(2.6, (S.wheelie || 0) * 2.6);
+      camera.lookAt(belokJalan(lookM) + S.x * 0.92 + kenaGoyang * 1.4, tinggi(lookM) + handY * 0.72 + whPitch, -lookM);
+    } else {
+      camera.up.set(0, 1, 0);
+      const dasarFov = tegak ? 70 : 55;
+      const targetFov = dasarFov + Math.min(5, Math.max(0, (S.v - 8) * .45)) + (S.boosting ? 7.5 : 0);
+      if (Math.abs(camera.fov - targetFov) > .05){ camera.fov += (targetFov - camera.fov) * .08; camera.updateProjectionMatrix(); }
+      camera.position.set(belokJalan(S.m - 5) + S.x*.72, yP*.5 + tinggi(S.m - 5)*.5 + (tegak ? 3.9 : 3.15), -S.m + (tegak ? 6 : 5.2));
+      camera.lookAt(belokJalan(S.m + 14) + S.x*.82, tinggi(S.m + 8) + (tegak ? .9 : 1.15), -S.m - 8);
+    }
   } else {                                                    // pratinjau tokoh di menu
+    camera.up.set(0, 1, 0);
     const a = Math.sin(kini/2600)*.45 + .35;
     camera.position.set(pxDunia + Math.sin(a)*4.4, 2.1, Math.cos(a)*4.4);
     camera.lookAt(pxDunia + (tegak ? 0 : 1.1), tegak ? -.2 : 1, 0);
@@ -748,6 +775,72 @@ if ($("modeEndless")) $("modeEndless").onclick = () => {
   $("modeEndless").textContent = "♾️ Mode Endless: " + (modeEndless ? "NYALA" : "MATI");
   tampilMenu();
 };
+const _povPos = new THREE.Vector3();
+function setVisibilitasRigPOV(rig, pov){
+  if (!rig) return;
+  // Sembunyikan seluruh tubuh pengendara di mode POV Stang agar stang/speedometer 3D & jalan 100% bersih tanpa clipping lengan
+  if (rig.orang) rig.orang.visible = !pov;
+}
+function syncTombolKamera(){
+  const pov = modeKamera === "pov";
+  const bHud = $("camBtn");
+  if (bHud){
+    bHud.textContent = pov ? "🎥 POV" : "🎥 3P";
+    bHud.classList.toggle("pov", pov);
+    bHud.setAttribute("aria-pressed", pov);
+  }
+  const bSet = $("modeKamera");
+  if (bSet){
+    bSet.textContent = pov ? "🎥 Kamera: POV STANG (1P)" : "🎥 Kamera: BELAKANG (3P)";
+    bSet.setAttribute("aria-pressed", pov);
+  }
+}
+function toggleKamera(paksa){
+  modeKamera = paksa || (modeKamera === "pov" ? "3p" : "pov");
+  tulis("gts.kamera", modeKamera);
+  syncTombolKamera();
+  if (S && S.jalan && !S.jeda && typeof pesan === "function"){
+    pesan(modeKamera === "pov" ? "🎥 Kamera POV Stang" : "🎥 Kamera Belakang");
+  }
+}
+if ($("camBtn")) $("camBtn").onclick = () => toggleKamera();
+if ($("modeKamera")) $("modeKamera").onclick = () => toggleKamera();
+syncTombolKamera();
+
+// ---------- PWA Fullscreen (Service Worker + Install Prompt) ----------
+(function initPWA(){
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+  const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  if (standalone) return;
+  const sec = $("pwaSec"), btn = $("btnInstallPwa"), iosInfo = $("infoPwaIos");
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if (isIOS && sec && iosInfo){
+    sec.classList.remove("sembunyi");
+    iosInfo.classList.remove("sembunyi");
+  }
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (sec) sec.classList.remove("sembunyi");
+    if (btn) btn.classList.remove("sembunyi");
+  });
+  if (btn) btn.onclick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch(_){}
+    deferredPrompt = null;
+    btn.classList.add("sembunyi");
+    if (sec && (!iosInfo || iosInfo.classList.contains("sembunyi"))) sec.classList.add("sembunyi");
+  };
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    if (sec) sec.classList.add("sembunyi");
+  });
+})();
+
 function syncTombolGrafis(){
   const b = $("modeGrafis"); if (!b) return;
   const ringan = modeGrafis === "ringan";
