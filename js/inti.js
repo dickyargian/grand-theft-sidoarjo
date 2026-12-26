@@ -495,15 +495,11 @@ function maju(dt){
       k.v = lajuUgal;
       k.m += lajuUgal * dt;
       k.x += Math.max(-8.5 * dt, Math.min(8.5 * dt, k.tx - k.x));
-      // Klakson strobo berulang dari saat mendekat dari belakang sampai selesai menyalip! (makin dekat makin sering!)
+      // Klakson strobo hanya 1x saat baru muncul di belakang; begitu mobil ugal sudah masuk pandangan (dU >= -8), langsung diam!
       const dU = k.m - S.m;
-      if (dU > -34 && dU < 9 && k.v > 4){
-        k.klaksonT = (k.klaksonT ?? 0.55) - dt;
-        if (k.klaksonT <= 0){
-          if (typeof SUARA !== "undefined" && SUARA.totWuk) SUARA.totWuk();
-          const dekatU = Math.max(0, Math.min(1, 1 - Math.abs(dU) / 34));
-          k.klaksonT = 1.65 - dekatU * 0.72; // 1.65 dtk saat jauh -> 0.93 dtk saat tepat di belakang & menyalip!
-        }
+      if (dU >= -8 && !k.klaksonDiam){
+        k.klaksonDiam = true;
+        if (typeof SUARA !== "undefined" && SUARA.stopTotWuk) SUARA.stopTotWuk();
       }
       if (S.ugalPeringatan && S.ugalPeringatan.k === k){
         S.ugalPeringatan.lajur = k.tx < -1 ? "KIRI" : k.tx > 1 ? "KANAN" : "TENGAH";

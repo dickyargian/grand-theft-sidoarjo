@@ -614,7 +614,7 @@ function renderRoutePins(){
   });
 }
 function tampilMenu(){
-  const l = LEVEL[level], terkunci = level > terbuka;
+  const l = LEVEL[level], terkunci = !modeEndless && level > terbuka;
   const bintangLv = (typeof bacaBintang === "function" ? bacaBintang()[level] : 0) || 0;
   $("infoLevel").innerHTML = "";
   const b = document.createElement("b");
@@ -745,7 +745,8 @@ function renderToko(){
 if ($("modeEndless")) $("modeEndless").onclick = () => {
   modeEndless = !modeEndless;
   $("modeEndless").setAttribute("aria-pressed", modeEndless);
-  $("modeEndless").textContent = "Mode Endless: " + (modeEndless ? "NYALA" : "MATI");
+  $("modeEndless").textContent = "♾️ Mode Endless: " + (modeEndless ? "NYALA" : "MATI");
+  tampilMenu();
 };
 function syncTombolGrafis(){
   const b = $("modeGrafis"); if (!b) return;

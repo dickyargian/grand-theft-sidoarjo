@@ -21,16 +21,16 @@ const SPEKTRUM_MESIN = {
 };
 
 const PROFIL_SUARA = {
-  vario:     { nama:"Knalpot Matic Standar",      spek:"matic_std",  transmisi:"cvt",      idleHz:34, maxHz:96,  subMul:0.5, subGain:0.42, lpIdle:240, lpCruise:560,  lpLoad:1150, peakHz:165, peakGain:4.5, noiseHz:420,  noiseVol:0.018, vol:0.068, backfire:0.0  },
-  kalcer:    { nama:"Knalpot Skuter Kalcer",      spek:"matic_std",  transmisi:"cvt",      idleHz:31, maxHz:88,  subMul:0.5, subGain:0.45, lpIdle:220, lpCruise:520,  lpLoad:1020, peakHz:150, peakGain:4.0, noiseHz:380,  noiseVol:0.016, vol:0.064, backfire:0.0  },
-  vespa_std: { nama:"Knalpot Vespa 4-Tak Halus",  spek:"matic_std",  transmisi:"cvt",      idleHz:32, maxHz:92,  subMul:0.5, subGain:0.44, lpIdle:230, lpCruise:540,  lpLoad:1080, peakHz:160, peakGain:4.2, noiseHz:400,  noiseVol:0.016, vol:0.064, backfire:0.0  },
-  aerox:     { nama:"Knalpot Racing Matic Mberr", spek:"matic_race", transmisi:"cvt_vva",  idleHz:36, maxHz:116, subMul:0.5, subGain:0.58, lpIdle:310, lpCruise:780,  lpLoad:1750, peakHz:135, peakGain:7.0, noiseHz:560,  noiseVol:0.026, vol:0.082, backfire:0.42 },
-  drag:      { nama:"Knalpot Racing Drag 250cc",  spek:"drag_brong", transmisi:"cvt_drag", idleHz:44, maxHz:152, subMul:0.5, subGain:0.52, lpIdle:420, lpCruise:1150, lpLoad:2350, peakHz:240, peakGain:7.5, noiseHz:880,  noiseVol:0.034, vol:0.088, backfire:0.82 },
-  supra:     { nama:"Knalpot Bebek 4-Tak (4 Gigi)", spek:"bebek_4t", transmisi:"gigi",     idleHz:33, maxHz:124, subMul:0.5, subGain:0.46, lpIdle:270, lpCruise:720,  lpLoad:1520, peakHz:210, peakGain:5.2, noiseHz:520,  noiseVol:0.022, vol:0.072, backfire:0.12, gigi:[0, 6.2, 11.4, 16.5, 23] },
-  rxking:    { nama:"Knalpot 2-Tak RX-King (5 Gigi)", spek:"duatak_rx", transmisi:"gigi",  idleHz:52, maxHz:215, subMul:0.5, subGain:0.24, lpIdle:520, lpCruise:1450, lpLoad:2950, peakHz:640, peakGain:6.8, noiseHz:1450, noiseVol:0.032, vol:0.076, backfire:0.35, gigi:[0, 5.8, 10.6, 15.4, 20.2, 26] },
-  vespa_2t:  { nama:"Knalpot 2-Tak Vespa Klasik", spek:"duatak_vsp", transmisi:"gigi",     idleHz:40, maxHz:145, subMul:0.5, subGain:0.36, lpIdle:340, lpCruise:920,  lpLoad:1850, peakHz:390, peakGain:5.8, noiseHz:820,  noiseVol:0.024, vol:0.072, backfire:0.18, gigi:[0, 7.5, 13.8, 21] },
-  rb_canyon: { nama:"Freehub Roadbike (Adem)",    spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:500,  noiseVol:0.012, vol:0.020, backfire:0.0  },
-  rb_fixie:  { nama:"Doltrap Fixie (Senyap)",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:450,  noiseVol:0.010, vol:0.018, backfire:0.0  }
+  vario:     { nama:"Knalpot Matic Standar",      spek:"matic_std",  transmisi:"cvt",      idleHz:34, maxHz:96,  subMul:0.5, subGain:0.42, lpIdle:240, lpCruise:580,  lpLoad:1200, peakHz:165, peakGain:4.8, noiseHz:420,  noiseVol:0.036, vol:0.19, backfire:0.0  },
+  kalcer:    { nama:"Knalpot Skuter Kalcer",      spek:"matic_std",  transmisi:"cvt",      idleHz:31, maxHz:88,  subMul:0.5, subGain:0.45, lpIdle:220, lpCruise:540,  lpLoad:1080, peakHz:150, peakGain:4.2, noiseHz:380,  noiseVol:0.032, vol:0.18, backfire:0.0  },
+  vespa_std: { nama:"Knalpot Vespa 4-Tak Halus",  spek:"matic_std",  transmisi:"cvt",      idleHz:32, maxHz:92,  subMul:0.5, subGain:0.44, lpIdle:230, lpCruise:560,  lpLoad:1120, peakHz:160, peakGain:4.5, noiseHz:400,  noiseVol:0.032, vol:0.18, backfire:0.0  },
+  aerox:     { nama:"Knalpot Racing Matic Mberr", spek:"matic_race", transmisi:"cvt_vva",  idleHz:36, maxHz:116, subMul:0.5, subGain:0.58, lpIdle:310, lpCruise:800,  lpLoad:1800, peakHz:135, peakGain:7.0, noiseHz:560,  noiseVol:0.048, vol:0.22, backfire:0.42 },
+  drag:      { nama:"Knalpot Racing Drag 250cc",  spek:"drag_brong", transmisi:"cvt_drag", idleHz:44, maxHz:152, subMul:0.5, subGain:0.52, lpIdle:420, lpCruise:1150, lpLoad:2350, peakHz:240, peakGain:7.5, noiseHz:880,  noiseVol:0.058, vol:0.24, backfire:0.82 },
+  supra:     { nama:"Knalpot Bebek 4-Tak (4 Gigi)", spek:"bebek_4t", transmisi:"gigi",     idleHz:33, maxHz:124, subMul:0.5, subGain:0.46, lpIdle:270, lpCruise:740,  lpLoad:1560, peakHz:210, peakGain:5.4, noiseHz:520,  noiseVol:0.042, vol:0.20, backfire:0.12, gigi:[0, 6.2, 11.4, 16.5, 23] },
+  rxking:    { nama:"Knalpot 2-Tak RX-King (5 Gigi)", spek:"duatak_rx", transmisi:"gigi",  idleHz:52, maxHz:215, subMul:0.5, subGain:0.24, lpIdle:520, lpCruise:1450, lpLoad:2950, peakHz:640, peakGain:6.8, noiseHz:1450, noiseVol:0.056, vol:0.21, backfire:0.35, gigi:[0, 5.8, 10.6, 15.4, 20.2, 26] },
+  vespa_2t:  { nama:"Knalpot 2-Tak Vespa Klasik", spek:"duatak_vsp", transmisi:"gigi",     idleHz:40, maxHz:145, subMul:0.5, subGain:0.36, lpIdle:340, lpCruise:920,  lpLoad:1850, peakHz:390, peakGain:5.8, noiseHz:820,  noiseVol:0.045, vol:0.20, backfire:0.18, gigi:[0, 7.5, 13.8, 21] },
+  rb_canyon: { nama:"Freehub Roadbike (Adem)",    spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:500,  noiseVol:0.022, vol:0.045, backfire:0.0 },
+  rb_fixie:  { nama:"Doltrap Fixie (Senyap)",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:450,  noiseVol:0.018, vol:0.040, backfire:0.0 }
 };
 
 function buatPinkNoise(ctx, dur = 3) {
@@ -223,7 +223,7 @@ const SUARA = {
     }
     // Kedekatan 0..1 (puncak tepat saat sejajar menyalip pemain di d ≈ 0!)
     const dekat = Math.max(0, 1 - Math.abs(d) / 34);
-    const vol = Math.pow(dekat, 1.55) * 0.135;
+    const vol = Math.pow(dekat, 1.55) * 0.21;
     // Efek Doppler nyata: sedikit lebih tinggi saat mendekat dari belakang (d < 0), turun berat saat menjauh ke depan (d > 0)
     const doppler = d < 0 ? 1.12 : 0.90;
     const jitter = 1 + Math.sin(t * 27) * 0.014;
@@ -356,6 +356,7 @@ const SUARA = {
       r.master.gain.setTargetAtTime(0.0001, t, 0.08);
       r.noiseGain.gain.setTargetAtTime(0.0001, t, 0.08);
       if (this.dieselRig) this.dieselRig.master.gain.setTargetAtTime(0.0001, t, 0.08);
+      if (this.klaksonUgalAktif) this.stopTotWuk();
       this.vLalu = v;
       return;
     }
@@ -455,31 +456,47 @@ const SUARA = {
       setTimeout(() => { try { bunyi(f, 0.14, "triangle", 0.07); } catch (e) {} }, ms);
     });
   },
-  // Tombol TIN!: rekaman klakson motor asli (lihat aset/suara/CREDITS.md)
+  // Tombol TIN!: rekaman klakson motor asli (desibel setara knalpot)
   tin() {
     if (!this.aktif() || !ac) return;
-    if (!this.klaksonMotorBuf) { this.muatKlaksonMotor(); bunyi(520, .22); bunyi(1036, .22); return; }
+    if (!this.klaksonMotorBuf) { this.muatKlaksonMotor(); bunyi(520, .22, "square", .11); bunyi(1036, .22, "square", .11); return; }
     const src = ac.createBufferSource(), g = ac.createGain();
     src.buffer = this.klaksonMotorBuf;
-    g.gain.value = 0.5;
+    g.gain.value = 0.22;
     src.connect(g).connect(ac.destination);
     src.start();
   },
+  klaksonUgalAktif: null,
+  stopTotWuk() {
+    const a = this.klaksonUgalAktif;
+    if (!a || !ac) return;
+    this.klaksonUgalAktif = null;
+    try {
+      const t = ac.currentTime;
+      a.g.gain.cancelScheduledValues(t);
+      a.g.gain.setTargetAtTime(0.0001, t, 0.04);
+      a.src.stop(t + 0.18);
+    } catch (e) {}
+  },
   totWuk() {
     if (!this.aktif() || !ac) return;
+    this.stopTotWuk();
     if (!this.klaksonUgalBuf) this.muatKlaksonUgal();
     if (this.klaksonUgalBuf) {
       try {
         const src = ac.createBufferSource(), g = ac.createGain();
         src.buffer = this.klaksonUgalBuf;
-        g.gain.value = 0.52; // Lantang & jernih rekaman sirine patwal tot-tot-wuk-wuk asli!
+        g.gain.value = 0.17; // Desibel setara knalpot & diesel, 1x peringatan singkat tidak menenggelamkan suara mesin!
         src.connect(g).connect(ac.destination);
+        const ref = { src, g };
+        this.klaksonUgalAktif = ref;
+        src.onended = () => { if (this.klaksonUgalAktif === ref) this.klaksonUgalAktif = null; };
         src.start();
         return;
       } catch (e) {}
     }
-    [[680,0,.13],[680,150,.13],[500,320,.16],[780,490,.18]].forEach(([f, ms, d]) => {
-      setTimeout(() => { try { bunyi(f, d, "sawtooth", 0.16); } catch (e) {} }, ms);
+    [[680,0,.12],[680,145,.12],[500,310,.14],[780,470,.16]].forEach(([f, ms, d]) => {
+      setTimeout(() => { try { bunyi(f, d, "sawtooth", 0.08); } catch (e) {} }, ms);
     });
   },
   mogok(jenis) {
