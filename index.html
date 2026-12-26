@@ -90,22 +90,6 @@
   #minimapWrap.strava::after { bottom:5px; width:26px; height:8px; border-radius:4px; background:#fc4c02; box-shadow:-38px 0 0 #3a3e47, 38px 0 0 #3a3e47; }
   #minimap { display:block; width:100%; height:186px; border-radius:10px; }
   #minimapWrap.strava #minimap { height:200px; border-radius:8px; border:1.5px solid #0e1013; }
-  /* Tata ulang HUD HP portrait: Baris 1 (kiri bar + kanan timer/pause), Baris 2 (Route Tracker penuh tanpa tabrakan), Baris 3 (Mini-map tembus pandang mungil) */
-  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-    #kiriAtas { left:10px; top:8px; }
-    .meter span { width:40px; font-size:10.5px; }
-    .meter i { width:64px; height:7px; }
-    #kananAtas { right:60px; top:6px; }
-    #detik { font-size:20px; }
-    #pauseBtn { right:10px; top:8px; width:42px; height:42px; }
-    #tengah { top:74px; width:min(94vw, 380px); }
-    #zona { font-size:10.5px; padding:2px 8px; margin-top:3px; }
-    #spionUgal { top:130px; font-size:11px; padding:5px 11px; }
-    #minimapWrap { position:fixed; left:10px; top:134px; width:116px; padding:8px 5px 10px; border-radius:16px; margin-top:0; opacity:.66; }
-    #minimap { height:112px; border-radius:7px; }
-    #minimapWrap.strava { width:122px; padding:9px 6px 14px; border-radius:16px 16px 20px 20px; opacity:.70; }
-    #minimapWrap.strava #minimap { height:120px; }
-  }
   #hud { position:fixed; inset:0; pointer-events:none; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.8); font-weight:700; font-size:12px; }
   #kiriAtas { position:absolute; left:12px; top:10px; }
   .meter { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
@@ -148,6 +132,26 @@
   #muat span { color:var(--aksen); }
   #muat.pudar { opacity:0; pointer-events:none; }
   #gagalMuat { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; color:#fff; text-align:center; }
+  /* Tata ulang HUD HP portrait (wajib di akhir CSS agar menang cascade atas aturan desktop!) */
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    #kiriAtas { left:10px; top:8px; }
+    .meter { gap:4px; margin-bottom:3px; }
+    .meter span { width:42px; font-size:10px; }
+    .meter i { width:66px; height:7px; }
+    #muteBtn { padding:3px 7px; font-size:10.5px; }
+    #badgeCuaca { font-size:10px !important; padding:2px 7px !important; }
+    #kananAtas { right:58px; top:6px; font-size:11px; }
+    #detik { font-size:19px; line-height:1.1; }
+    #pauseBtn { right:10px; top:8px; width:42px; height:42px; }
+    #tengah { top:82px; width:min(94vw, 380px); }
+    #routeWrap { padding:4px 9px; }
+    #zona { font-size:10px; padding:2px 8px; margin-top:3px; }
+    #spionUgal { top:146px; font-size:11px; padding:5px 11px; }
+    #minimapWrap { position:fixed; left:10px; top:144px; width:112px; padding:8px 5px 10px; border-radius:16px; margin-top:0; opacity:.64; }
+    #minimap { height:108px; border-radius:7px; }
+    #minimapWrap.strava { width:118px; padding:9px 6px 14px; border-radius:16px 16px 20px 20px; opacity:.68; }
+    #minimapWrap.strava #minimap { height:114px; }
+  }
 </style>
 </head>
 <body>
