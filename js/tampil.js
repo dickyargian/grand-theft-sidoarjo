@@ -250,9 +250,10 @@ function gambar(kini){
 
   // Efek asap knalpot (2-tak selalu ngebul, semua motor makin ngebul saat BOOST!) & api knalpot / api ban sepeda!
   const mid = motorAktif().id, isGowes = !!motorAktif().gowes;
+  const tanpaKnalpot = isGowes || isLari || !!motorAktif().listrik || !!motorAktif().celeng;
   const duaTak = (mid === "rxking" || mid === "vespa_2t") && S.jalan && !S.kecebur;
   const sedangGeber = typeof SUARA !== "undefined" && performance.now() < (SUARA.geberSampai || 0);
-  const ngebulBoost = !isGowes && !isLari && (S.boosting || sedangGeber) && S.jalan && !S.kecebur;
+  const ngebulBoost = !tanpaKnalpot && (S.boosting || sedangGeber) && S.jalan && !S.kecebur;
   const aktifAsap = duaTak || ngebulBoost;
   for (const a of ASAP2T){
     if (!aktifAsap){ a.m.visible = false; continue; }
@@ -263,7 +264,7 @@ function gambar(kini){
     const skAsap = (0.06 + u * (S.boosting ? 0.34 : 0.22)) * (1 - u * 0.25);
     a.m.scale.setScalar(skAsap);
   }
-  const nyalaApi = S.jalan && !S.kecebur && !isGowes && !isLari && (S.boosting || (typeof SUARA !== "undefined" && performance.now() < (SUARA.apiNyala || 0)));
+  const nyalaApi = S.jalan && !S.kecebur && !tanpaKnalpot && (S.boosting || (typeof SUARA !== "undefined" && performance.now() < (SUARA.apiNyala || 0)));
   API_KNALPOT.visible = nyalaApi;
   API_KNALPOT_INTI.visible = nyalaApi && S.boosting;
   if (nyalaApi){
@@ -277,8 +278,8 @@ function gambar(kini){
     }
   }
   apiKaki(kini, isLari && S.jalan && !S.jeda && !S.kecebur && S.boosting, pemain.userData.rig);
-  // Efek api-api berkobar di ban belakang sepeda saat BOOST (Gowes)!
-  const apiSepeda = S.jalan && !S.kecebur && isGowes && S.boosting;
+  // Efek api-api berkobar di ban belakang sepeda saat BOOST (gowes, Selis, dan CB Celeng: tidak punya knalpot)!
+  const apiSepeda = S.jalan && !S.kecebur && tanpaKnalpot && !isLari && S.boosting;
   for (const f of API_BAN){
     if (!apiSepeda){ f.m.visible = false; continue; }
     f.m.visible = true;

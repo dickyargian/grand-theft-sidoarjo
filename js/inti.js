@@ -27,6 +27,7 @@ const TERIAKAN_PJR = [
 ];
 let modeEndless = false, totalJarakEndless = 0, poinEndless = 0;
 let modeKamera = baca("gts.kamera", "3p") === "pov" ? "pov" : "3p";
+// waktu = pengali batas waktu untuk kendaraan pelan (gowes 1.35, lari 1.42 sudah otomatis); lebar = lebar badan untuk tabrakan, bawaan .8 m
 const MOTOR_PEMAIN = [
   { id:"vario",     nama:"Honda Vario Standar",      ket:"Lincah selap-selip macet, rem pakem",          topSpeed:15.2, aksel:7.6,  rem:29, handling:5.6, tanjak:20, bar:[74, 78, 88, 94] },
   { id:"supra",     nama:"Honda Supra X 125",        ket:"Bebek legendaris, rem & stabilitas mantap",    topSpeed:16.0, aksel:7.2,  rem:30, handling:5.3, tanjak:18, bar:[80, 74, 92, 86] },
@@ -47,12 +48,14 @@ const MOTOR_PEMAIN = [
   { id:"nmax_mod",  nama:"NMAX 155 Hedon",           ket:"Nardo Grey + velg & Ohlins emas, mberr padat", topSpeed:17.5, aksel:9.0,  rem:28, handling:5.0, tanjak:16, bar:[90, 88, 84, 82] },
   { id:"pcx_mod",   nama:"PCX 160 Proper",           ket:"Pearl White + velg emas sultan, racing adem",  topSpeed:17.1, aksel:8.6,  rem:30, handling:5.2, tanjak:17, bar:[87, 84, 90, 86] },
   { id:"supra_mod", nama:"Supra X 125 Proper",       ket:"Bebek bapak naik kelas! Ohlins & knalpot racing", topSpeed:17.2, aksel:8.6, rem:29, handling:5.4, tanjak:16, bar:[88, 84, 88, 88] },
-  { id:"selis",     nama:"Sepeda Listrik Selis",     ket:"Keranjang isi es kopi & sayur! Hening, tiit-tiit", topSpeed:12.2, aksel:8.4, rem:31, handling:6.3, tanjak:24, bar:[56, 82, 94, 98], listrik:true },
-  { id:"viar",      nama:"Viar Karya 150 (3 Roda)",  ket:"Angkut galon & gas melon 3kg! Lebar tapi anteng", topSpeed:13.4, aksel:6.4, rem:24, handling:4.2, tanjak:18, bar:[62, 64, 72, 62], viar:true },
+  { id:"selis",     nama:"Sepeda Listrik Selis",     ket:"Keranjang isi es kopi & sayur! Hening, tiit-tiit", topSpeed:12.2, aksel:8.4, rem:31, handling:6.3, tanjak:24, bar:[56, 82, 94, 98], listrik:true, waktu:1.18 },
+  { id:"viar",      nama:"Viar Karya 150 (3 Roda)",  ket:"Angkut galon & gas melon 3kg! Lebar tapi anteng", topSpeed:13.4, aksel:6.4, rem:24, handling:4.2, tanjak:18, bar:[62, 64, 72, 62], viar:true, waktu:1.08, lebar:1.3 },
   { id:"cb_celeng", nama:"CB Celeng (Babi Hutan)",   ket:"Babi hutan pasang tangki CB! Liar & ngebut brutal!", topSpeed:18.6, aksel:10.2, rem:22, handling:4.5, tanjak:13, bar:[96, 98, 60, 68], celeng:true }
 ];
 let motorPilihan = Math.max(0, MOTOR_PEMAIN.findIndex(m => m.id === baca("gts.motor", "vario")));
 const motorAktif = () => MOTOR_PEMAIN[motorPilihan] || MOTOR_PEMAIN[0];
+const lebarPemain = () => motorAktif().lebar || .8;
+const batasX = () => 3.95 - lebarPemain()/2;                    // sisi badan berhenti di tepi aspal
 let waktuPilihan = baca("gts.waktu", "auto");
 let cuacaAktif = "terang";
 let diffPilihan = baca("gts.diff", "umume");
@@ -174,11 +177,11 @@ function baru(){
   L = LEVEL[level];
   susun(L);
   const df = diffAktif();
-  const faktorGowes = motorAktif().lari ? 1.42 : motorAktif().gowes ? 1.35 : 1; // Bonus waktu +35% untuk mode sepeda gowes agar semua 12 Stage adil & bisa tamat!
+  const faktorWaktu = motorAktif().waktu || (motorAktif().lari ? 1.42 : motorAktif().gowes ? 1.35 : 1); // Bonus waktu untuk kendaraan pelan agar semua 12 Stage adil & bisa tamat!
   S = { jalan:false, jeda:false, parkir:false, parkirT:0, fotoFinish:false, kecebur:null, keceburT:0, ciprat:0, saljuSapa:false, blokCuaca:0,
         kejarPolisi:false, jarakPolisi:100, teriakT:0, teriakIdx:0, teriakPolisi:"", teriakSisa:0, ditangkap:false, ditangkapT:0,
         wheelie:0, wheelieT:0, wheeliePoin:0, ...keadaanKombo(), ...keadaanPolisi(), boost: L.special ? 100 : 50, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{}, warga:null, wargaLalu:{},
-        m:0, x:-1, v:0, waktu:Math.round(L.waktu * df.waktu * faktorGowes), mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
+        m:0, x:-1, v:0, waktu:Math.round(L.waktu * df.waktu * faktorWaktu), mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
         kendaraan:[], rintangan:[], barisBerikut:35, rintBerikut:70, antre:[...(L.awalKendaraan || [])], ontelBerikut:L.ontel ? 30 : Infinity, baksoBerikut:L.bakso ? 165 : Infinity, pesanSisa:0, t:0, pantul:0 };
   gantiPemain();
   isiJalan();
@@ -390,6 +393,8 @@ function geberKnalpot(){
   if (typeof SUARA !== "undefined") SUARA.geber(mp.id);
   if (mp.lari) pesan("Pemanasan dulu, Rek! Hap hap hap!");
   else if (mp.gowes) pesan("Kring-kring!! Gowes terus!");
+  else if (mp.celeng) pesan("NGROOOK!! Celenge ngamuk, Rek!");
+  else if (mp.listrik) pesan("TIIT-TIIT! Gak onok knalpote, Rek!");
   else pesan("BREEEM!! Blayer tipis, Rek!");
 }
 
@@ -432,7 +437,7 @@ function klakson(){
   S.kendaraan.forEach(k => {
     const d = k.m - S.m;
     if (k.jenis === "bus" && d > 0 && d < 36) kenaBus = true;
-    if (d > 0 && d < 28 && !BESAR[k.jenis] && k.jenis !== "ontel" && !k.lawanArah && Math.abs(k.x - S.x) < (k.w+.8)/2 + .4){
+    if (d > 0 && d < 28 && !BESAR[k.jenis] && k.jenis !== "ontel" && !k.lawanArah && Math.abs(k.x - S.x) < (k.w + lebarPemain())/2 + .4){
       const arah = k.x >= S.x ? 1 : -1;
       let tujuan = k.x + arah*1.6;
       if (Math.abs(tujuan) > 4 - k.w/2) tujuan = k.x - arah*1.6;
@@ -453,8 +458,8 @@ function pisahkan(k, mPemainLama, mKendLama, baru){
   const disundul = mKendLama + k.p <= mPemainLama - .7;           // kendaraan menyundul dari belakang
   if (disundul){ k.m = S.m - .95 - k.p; k.v = Math.max(0, S.v); return; }
   if (!dariBelakang){                                              // senggolan samping
-    const arah = S.x >= k.x ? 1 : -1, x = k.x + arah*((k.w + .8)/2 + .01);
-    if (Math.abs(x) <= 3.55){ S.x = x; if (baru){ S.pantul = arah*3; S.v = Math.min(S.v, 8); } return; }
+    const arah = S.x >= k.x ? 1 : -1, x = k.x + arah*((k.w + lebarPemain())/2 + .01);
+    if (Math.abs(x) <= batasX()){ S.x = x; if (baru){ S.pantul = arah*3; S.v = Math.min(S.v, 8); } return; }
   }
   S.m = k.m - 1.05;                                                // tertahan di belakang bumper
   S.v = baru ? -2.5 : Math.min(S.v, k.v);
@@ -716,7 +721,7 @@ function maju(dt){
   const belok = (tahan.kanan?1:0) - (tahan.kiri?1:0);
   // Dorongan sentrifugal halus saat melewati tikungan peta Sidoarjo agar serasa nyata
   const kurva = typeof sudutJalan === "function" ? (sudutJalan(S.m + 4) - sudutJalan(S.m - 4)) : 0;
-  S.x = Math.max(-3.55, Math.min(3.55, S.x + (belok * mp.handling * Math.min(1, .25 + S.v/10) - kurva * S.v * .18 + S.pantul) * dt));
+  S.x = Math.max(-batasX(), Math.min(batasX(), S.x + (belok * mp.handling * Math.min(1, .25 + S.v/10) - kurva * S.v * .18 + S.pantul) * dt));
   S.pantul *= Math.exp(-7*dt);                                   // sisa pentalan dari senggolan
 
   for (const k of S.kendaraan){
@@ -732,11 +737,12 @@ function maju(dt){
       // Adil ke pemain: begitu tinggal ±1,8 detik dari pemain, mobil ugal tidak boleh lagi pindah ke (atau memotong) lajur pemain
       const jarakP = S.m - k.m;
       const dekatP = jarakP > -12 && jarakP < k.p + 6 + Math.max(0, k.laju - S.v) * 1.8;
-      const potongP = lx => dekatP && S.x > Math.min(k.x, lx) - 1.8 && S.x < Math.max(k.x, lx) + 1.8;
+      const lebih = (lebarPemain() - .8)/2;                      // Viar lebih lebar: jarak amannya ikut melebar
+      const potongP = lx => dekatP && S.x > Math.min(k.x, lx) - 1.8 - lebih && S.x < Math.max(k.x, lx) + 1.8 + lebih;
       // Pemain yang berhenti (lampu merah / palang KA) atau yang sudah pernah kena tidak ditarget lagi: cari lajur lain
       const segan = (k.kenaPemain || S.v < 3) && jarakP > 0;
-      if (terhalangDi(k.tx) || (segan && Math.abs(k.tx - S.x) < 1.6)){
-        const kandidat = LAJUR.filter(lx => !terhalangDi(lx) && (segan ? Math.abs(lx - S.x) > 1.6 : !potongP(lx)));
+      if (terhalangDi(k.tx) || (segan && Math.abs(k.tx - S.x) < 1.6 + lebih)){
+        const kandidat = LAJUR.filter(lx => !terhalangDi(lx) && (segan ? Math.abs(lx - S.x) > 1.6 + lebih : !potongP(lx)));
         if (kandidat.length){
           k.tx = kandidat.sort((a, b) => Math.abs(a - k.x) - Math.abs(b - k.x))[0];
         }
@@ -755,7 +761,7 @@ function maju(dt){
       }
       // Tepat di belakang pemain yang tidak boleh ditarget: ikut mengerem, bukan menyeruduk
       const ekorP = (S.m - .95) - (k.m + k.p);
-      if (segan && ekorP > -.3 && ekorP < 12 && Math.abs(k.x - S.x) < (k.w + .8)/2 + .1) lajuUgal = Math.min(lajuUgal, Math.max(0, S.v) + Math.max(0, ekorP - 1.2) * 2);
+      if (segan && ekorP > -.3 && ekorP < 12 && Math.abs(k.x - S.x) < (k.w + lebarPemain())/2 + .1) lajuUgal = Math.min(lajuUgal, Math.max(0, S.v) + Math.max(0, ekorP - 1.2) * 2);
       k.v = lajuUgal;
       k.m += lajuUgal * dt;
       k.x += Math.max(-8.5 * dt, Math.min(8.5 * dt, k.tx - k.x));
@@ -768,7 +774,7 @@ function maju(dt){
       if (S.ugalPeringatan && S.ugalPeringatan.k === k){
         S.ugalPeringatan.lajur = k.tx < -1 ? "KIRI" : k.tx > 1 ? "KANAN" : "TENGAH";
       }
-      const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
+      const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + lebarPemain())/2;
       if (sela < 0 && d < 1.05 && d + k.p > -.95){
         const baru = S.kebal <= 0 && !k.kenaPemain;                // satu mobil ugal hanya bisa melukai sekali
         if (baru){ hangusKombo(S); k.kenaPemain = true; S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; S.wheelie = 0; pesan("Aduh! Kesenggol mobil ugal!"); bunyi(85,.38,"sawtooth",.16); }
@@ -788,7 +794,7 @@ function maju(dt){
       }
       k.m += k.laju * dt;
       k.x += Math.max(-6.5 * dt, Math.min(6.5 * dt, k.tx - k.x));
-      const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
+      const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + lebarPemain())/2;
       if (sela < 0 && d < 1.05 && d + k.p > -.95){
         const baru = S.kebal <= 0;
         if (baru){ hangusKombo(S); S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; if (S.kejarPolisi && !L.tol) S.jarakPolisi -= POLISI.NABRAK; pesan("Aduh! Ketabrak lawan arah!"); bunyi(85,.38,"sawtooth",.16); }
@@ -834,12 +840,12 @@ function maju(dt){
     }
     // yang di belakang ikut mengerem, tidak menyeruduk menembus pemain
     const selaEkor = (S.m - .95) - (k.m + k.p);
-    if (selaEkor > -.3 && selaEkor < 2.5 && Math.abs(k.x - S.x) < (k.w + .8)/2) laju = Math.min(laju, Math.max(0, S.v));
+    if (selaEkor > -.3 && selaEkor < 2.5 && Math.abs(k.x - S.x) < (k.w + lebarPemain())/2) laju = Math.min(laju, Math.max(0, S.v));
     const mLama = k.m;
     k.v = laju; k.m += laju*dt;
     k.x += Math.max(-3*dt, Math.min(3*dt, k.tx - k.x));
 
-    const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
+    const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + lebarPemain())/2;
     // Truk "Cumi Darat": terlalu dekat di belakang truk -> asap solar hitam!
     if (k.jenis === "truk" && !k.cumi && d > 0 && d < 8.5 && Math.abs(k.x - S.x) < 1.35){
       k.cumi = true; pesan("Uhuk! Cumi darat, Rek!"); warga("U12", 1.2, k);
@@ -926,7 +932,7 @@ function maju(dt){
         pesan("Awas terop manten! Minggir ke lajur " + (tp.sisi < 0 ? "KANAN!" : "KIRI!"));
       }
       const xBlok = tp.sisi < 0 ? -1.4 : 1.4;
-      if (!tp.kena && Math.abs(d) < 5.2 && Math.abs(S.x - xBlok) < 2.65){
+      if (!tp.kena && Math.abs(d) < 5.2 && Math.abs(S.x - xBlok) < 2.25 + lebarPemain()/2){
         tp.kena = true; hangusKombo(S); S.v = Math.max(2, S.v * .32); S.wheelie = 0;
         S.outfit = Math.max(0, S.outfit - 14); S.mood -= Math.round(18 * df.dmg); S.kebal = 1.4;
         S.pantul = tp.sisi < 0 ? 7.5 : -7.5;
@@ -938,7 +944,7 @@ function maju(dt){
   // Cek Lubang Ditanami Pohon Pisang (protes warga Sidoarjo!)
   if (typeof PISANG !== "undefined"){
     for (const ps of PISANG){
-      if (!ps.kena && Math.abs(ps.m - S.m) < 1.3 && Math.abs(ps.x - S.x) < 1.15){
+      if (!ps.kena && Math.abs(ps.m - S.m) < 1.3 && Math.abs(ps.x - S.x) < .75 + lebarPemain()/2){
         ps.kena = true; hangusKombo(S); S.v *= .48; S.wheelie = 0;
         S.outfit = Math.max(0, S.outfit - 12); S.mood -= Math.round(12 * df.dmg);
         pesan("Waduh! Nabrak wit gedang tengah dalan!");
