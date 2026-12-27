@@ -21,7 +21,7 @@
     { "file": "pickup_granmax.glb", "panjang": 4.2, "putarY": 0, "pelat": true, "pelatY": 0.60, "pelatZ": 0.04, "pelatW": 0.42, "namaMatWarna": "PickupWhite", "warnaAcak": [15723748, 12567754, 2501166, 2311790] }
   ],
   "truk": [
-    { "file": "sketchfab/hino_dutro_box.glb", "panjang": 5.6, "putarY": 90, "tahap": 3, "pelat": true, "pelatKuning": true, "pelatY": 0.54, "pelatZ": 0.04, "pelatW": 0.46 },
+    { "file": "sketchfab/hino_dutro_box.glb?v=2", "panjang": 5.6, "putarY": 90, "tahap": 3, "pelat": true, "pelatKuning": true, "pelatY": 0.54, "pelatZ": 0.04, "pelatW": 0.46 },
     { "file": "sketchfab/isuzu_elf_truck_free.glb", "panjang": 6.1, "putarY": 180, "tahap": 4, "pelat": true, "pelatKuning": true, "pelatY": 0.52, "pelatZ": 0.04, "pelatW": 0.46 },
     { "file": "sketchfab/truk_brimob_wc.glb", "panjang": 7.2, "putarY": 0, "tahap": 5, "pelat": false },
     { "file": "truk_canter.glb", "panjang": 5.9, "putarY": 0, "tahap": 3, "pelat": true, "pelatKuning": true, "pelatY": 0.50, "pelatZ": 0.04, "pelatW": 0.46, "namaMatWarna": "TarpBlue", "warnaAcak": [2056102, 14248743, 3553599] }

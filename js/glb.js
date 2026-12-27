@@ -13,6 +13,17 @@
   function normalisasi(gltfScene, cfg){
     const akar = new THREE.Group();
     const isi = gltfScene;
+    // Ubah SkinnedMesh menjadi Mesh statis agar master.clone(true) di Three.js r128 tidak merusak skeleton & bikin kendaraan tak terlihat!
+    const gantiSkinned = [];
+    isi.traverse(o => { if (o.isSkinnedMesh) gantiSkinned.push(o); });
+    for (const sk of gantiSkinned){
+      const geo = sk.geometry.clone();
+      geo.deleteAttribute("skinIndex"); geo.deleteAttribute("skinWeight");
+      const mStatis = new THREE.Mesh(geo, sk.material);
+      mStatis.name = sk.name;
+      mStatis.position.copy(sk.position); mStatis.quaternion.copy(sk.quaternion); mStatis.scale.copy(sk.scale);
+      if (sk.parent){ sk.parent.add(mStatis); sk.parent.remove(sk); }
+    }
     isi.rotation.y = (cfg.putarY || 0) * Math.PI / 180;
     isi.traverse(o => {
       if (!o.isMesh) return;

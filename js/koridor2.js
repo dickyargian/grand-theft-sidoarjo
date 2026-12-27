@@ -77,13 +77,15 @@ function patungGedangan(){                                // Monumen Perjuangan 
   return g;
 }
 
-function pilarMuralAloha(muralBiru){
+function pilarMuralAloha(muralBiru, tinggiPilar=5.2){
+  const h = Math.max(1.8, tinggiPilar);
   const g = new THREE.Group(), beton = W(0xbcc0c4,.82);
-  kotak(g, beton, 0,2.8,0, 1.55,5.6,1.55);
+  kotak(g, beton, 0, h/2, 0, 1.55, h, 1.55);
   const warna = muralBiru ? "#1f6aa5" : "#e06a28";
   const label = muralBiru ? ["UDANG & BANDENG","SIDOARJO"] : ["PENARI","BANJAR KEMUNING"];
-  papan(g, label, 0, 2.8, .8, 1.48, 3.4, warna, "#fff5e4", 0);
-  papan(g, label, 0, 2.8, -.8, 1.48, 3.4, warna, "#fff5e4", Math.PI);
+  const hPapan = Math.min(3.2, Math.max(1.4, h - 0.9));
+  papan(g, label, 0, h/2, .8, 1.48, hPapan, warna, "#fff5e4", 0);
+  papan(g, label, 0, h/2, -.8, 1.48, hPapan, warna, "#fff5e4", Math.PI);
   return g;
 }
 
@@ -152,7 +154,7 @@ function bangunKoridorTambahan(L){
     taruh(rppj(["↑ Kalanganyar","Wisata Tlocor"], ["← Bandara Juanda","✈ Terminal 1"]), 0, 140);
     BARAT(rambuKuning(["RAWAN","BANJIR ROB"]), -5.4, 720);
   } else if (L.khusus === "stage4"){
-    // Trosobo → Krian (Flyover Trosobo, gudang industri, rel KA, Flyover JPL 64)
+    // Trosobo → Krian / Arteri Porong (Flyover, gudang industri, rel KA)
     const flies = L.elevasi || [];
     baris(-18, L.jarak + 120, 12, (m, i) => {
       const atas = flies.some(e => m > e.dari && m < e.sampai);
@@ -161,13 +163,20 @@ function bangunKoridorTambahan(L){
         else BARAT(rukoAcak(i, true), -12.5, m);
         if (i % 2 === 1) TIMUR(gudang(), 16, m);
         else TIMUR(pohon(), 12.2, m + 3);
-      } else {
-        const obj = gabung(ruasFlyover(11.1, i % 4 === 0));
-        obj.position.set(0, tinggi(m), -m); obj.rotation.x = Math.atan(miring(m));
-        dunia.add(obj); pemandangan.push({obj, m});
       }
     });
-    flies.forEach(e => baris(e.dari+36, e.sampai-30, 32, m => taruh(pilarFlyover(tinggi(m)-.75, 16), 0, m)));
+    flies.forEach(e => {
+      baris(e.dari + 3, e.sampai - 3, 6, (m, i) => {
+        const obj = gabung(ruasFlyover(11.1, i % 5 === 2));
+        obj.position.set(belokJalan(m), tinggi(m), -m);
+        obj.rotation.set(Math.atan(miring(m)), -sudutJalan(m), 0, "YXZ");
+        dunia.add(obj); pemandangan.push({obj, m});
+      });
+      baris(e.dari + 48, e.sampai - 48, 32, m => {
+        const h = tinggi(m) - .8;
+        if (h >= 1.8) taruh(pilarFlyover(h, 16), 0, m);
+      });
+    });
     // Perlintasan sebidang rel kereta aktif
     [760].forEach(m => {
       const rl = relKereta(28); rl.rotation.y = Math.PI/2; taruh(rl, 0, m);
@@ -177,7 +186,7 @@ function bangunKoridorTambahan(L){
     });
     taruh(rppj(["↑ Krian · Mojokerto","Flyover JPL 64"], ["← Trosobo","← Balongbendo"]), 0, 130);
   } else if (L.khusus === "stage5"){
-    // Larangan → Gedangan → Flyover Aloha (hujan, pasar, patung, mural udang/bandeng)
+    // Waru → Bungurasih → Flyover Aloha → Gedangan (pasar, patung, flyover bermural udang/bandeng)
     const fly = (L.elevasi || [])[0];
     baris(-18, L.jarak + 120, 10, (m, i) => {
       const atas = fly && m > fly.dari && m < fly.sampai;
@@ -186,20 +195,26 @@ function bangunKoridorTambahan(L){
         else BARAT(warung(["WARUNG KOPI","SOTO","ES DEGAN","PENYETAN"][i%4], 0xc84b31), -10.8, m);
         if (i % 2 === 0) TIMUR(rukoAcak(i+2, false), 15.5, m);
         if (i % 3 === 0) BARAT(tiang(true), -5.6, m + 2);
-      } else {
-        const obj = gabung(ruasFlyover(11.1, i % 4 === 0));
-        obj.position.set(0, tinggi(m), -m); obj.rotation.x = Math.atan(miring(m));
-        dunia.add(obj); pemandangan.push({obj, m});
       }
     });
-    BARAT(pasarLarangan(), -12.2, 260);
-    TENGAH(patungGedangan(), 860, 0);
     if (fly){
-      baris(fly.dari+36, fly.sampai-30, 26, (m, i) => {
-        taruh(pilarMuralAloha(i % 2 === 0), -5.2, m);
-        taruh(pilarMuralAloha(i % 2 === 1), 9.6, m);
+      // Ruas dek & pagar flyover tiap 6 m mengikuti belokJalan(m) dan -sudutJalan(m) agar tidak memotong jalan!
+      baris(fly.dari + 3, fly.sampai - 3, 6, (m, i) => {
+        const obj = gabung(ruasFlyover(11.1, i % 5 === 2));
+        obj.position.set(belokJalan(m), tinggi(m), -m);
+        obj.rotation.set(Math.atan(miring(m)), -sudutJalan(m), 0, "YXZ");
+        dunia.add(obj); pemandangan.push({obj, m});
+      });
+      // Pilar mural hanya di bawah bentang yang cukup tinggi & tingginya dipotong rapi di bawah dek flyover!
+      baris(fly.dari + 72, fly.sampai - 72, 28, (m, i) => {
+        const h = tinggi(m) - .85;
+        if (h < 2.2) return;
+        taruh(pilarMuralAloha(i % 2 === 0, h), -5.2, m);
+        taruh(pilarMuralAloha(i % 2 === 1, h), 9.6, m);
       });
     }
+    BARAT(pasarLarangan(), -12.2, 260);
+    TENGAH(patungGedangan(), fly ? fly.sampai + 50 : 980, 0);
     taruh(rppj(["↑ Surabaya · Waru","Terminal Purabaya"], ["→ Bandara Juanda ✈","→ Sedati"]), 0, fly ? fly.dari - 30 : 1200);
     BARAT(rambuKuning(["HATI-HATI","PASAR TUMPAH"]), -5.4, 210);
   } else if (L.khusus === "stage6"){
