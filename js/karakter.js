@@ -471,13 +471,13 @@ const POSE_MOTOR = {
   pcx:       { seatY:0.830, seatZ:0.20, grip:{a:[0.218, 1.021, -0.206], b:[0.303, 1.003, -0.178], r:0.017}, foot:[0.17,  0.35, -0.20], footIdle:[-0.36, 0.12,  0.04], leanIdle:0.08, leanRide:0.18 },
   nmax:      { seatY:0.770, seatZ:0.24, grip:{a:[0.285, 1.010, -0.095], b:[0.370, 1.002, -0.037], r:0.012}, foot:[0.17,  0.35, -0.18], footIdle:[-0.36, 0.12,  0.06], leanIdle:0.06, leanRide:0.15 },
   mtb:       { seatY:1.055, seatZ:0.29, grip:{a:[0.225, 1.062, -0.331], b:[0.312, 1.062, -0.318], r:0.015}, foot:[0.15,  0.40,  0.12], footIdle:[-0.32, 0.12,  0.10], leanIdle:0.40, leanRide:0.54, gowes:true, stangRata:true, crank:[0.15, 0.40, 0.12, 0.165] },
-  herex:     { seatY:0.865, seatZ:0.28, grip:{a:[0.220, 1.020, -0.310], b:[0.350, 1.020, -0.275], r:0.017}, foot:[0.24,  0.37,  0.06], footIdle:[-0.35, 0.12,  0.06], leanIdle:0.16, leanRide:0.32 },
+  herex:     { seatY:0.865, seatZ:0.28, grip:{a:[0.225, 1.031, -0.272], b:[0.325, 1.027, -0.235], r:0.015}, foot:[0.24,  0.37,  0.06], footIdle:[-0.35, 0.12,  0.06], leanIdle:0.16, leanRide:0.32 },
   aerox_mod: { seatY:0.755, seatZ:0.20, grip:{a:[0.226, 0.908, -0.390], b:[0.331, 0.905, -0.360], r:0.017}, foot:[0.20,  0.33, -0.18], footIdle:[-0.35, 0.12,  0.04], leanIdle:0.22, leanRide:0.38 },
-  nmax_mod:  { seatY:0.770, seatZ:0.24, grip:{a:[0.240, 1.050, -0.180], b:[0.345, 1.045, -0.130], r:0.014}, foot:[0.17,  0.35, -0.18], footIdle:[-0.36, 0.12,  0.06], leanIdle:0.06, leanRide:0.15 },
-  pcx_mod:   { seatY:0.820, seatZ:0.22, grip:{a:[0.235, 1.060, -0.225], b:[0.345, 1.050, -0.195], r:0.017}, foot:[0.17,  0.35, -0.20], footIdle:[-0.36, 0.12,  0.04], leanIdle:0.08, leanRide:0.18 },
+  nmax_mod:  { seatY:0.770, seatZ:0.24, grip:{a:[0.285, 1.023, -0.112], b:[0.370, 1.003, -0.062], r:0.012}, foot:[0.17,  0.35, -0.18], footIdle:[-0.36, 0.12,  0.06], leanIdle:0.06, leanRide:0.15 },
+  pcx_mod:   { seatY:0.820, seatZ:0.22, grip:{a:[0.225, 1.020, -0.208], b:[0.315, 1.001, -0.171], r:0.018}, foot:[0.17,  0.35, -0.20], footIdle:[-0.36, 0.12,  0.04], leanIdle:0.08, leanRide:0.18 },
   supra_mod: { seatY:0.800, seatZ:0.24, grip:{a:[0.215, 1.027, -0.285], b:[0.335, 1.025, -0.258], r:0.019}, foot:[0.22,  0.35, -0.10], footIdle:[-0.35, 0.12,  0.05], leanIdle:0.12, leanRide:0.26 },
-  selis:     { seatY:0.735, seatZ:0.24, grip:{a:[0.265, 0.935, -0.175], b:[0.385, 0.935, -0.135], r:0.018}, foot:[0.17,  0.32, -0.14], footIdle:[-0.32, 0.12,  0.04], leanIdle:0.04, leanRide:0.12 },
-  viar:      { seatY:0.825, seatZ:-0.28, grip:{a:[0.225, 0.975, -0.745], b:[0.355, 0.975, -0.705], r:0.018}, foot:[0.24,  0.37, -0.48], footIdle:[-0.36, 0.12, -0.45], leanIdle:0.12, leanRide:0.24, fotoX:1.12 },
+  selis:     { seatY:0.735, seatZ:0.24, grip:{a:[0.374, 0.881, -0.173], b:[0.458, 0.887, -0.096], r:0.020}, foot:[0.17,  0.32, -0.14], footIdle:[-0.32, 0.12,  0.04], leanIdle:0.04, leanRide:0.12 },
+  viar:      { seatY:0.825, seatZ:-0.28, grip:{a:[0.215, 0.979, -0.689], b:[0.305, 0.977, -0.657], r:0.014}, foot:[0.24,  0.37, -0.48], footIdle:[-0.36, 0.12, -0.45], leanIdle:0.12, leanRide:0.24, fotoX:1.12 },
   cb_celeng: { seatY:1.105, seatZ:0.34, grip:{a:[0.225, 1.245, -0.355], b:[0.345, 1.255, -0.320], r:0.019}, foot:[0.28,  0.62,  0.06], footIdle:[-0.38, 0.14,  0.10], leanIdle:0.14, leanRide:0.32, celeng:true, fotoX:0.96 },
   lari:      { seatY:0.890, seatZ:0.00, grip:{a:[0.160, 1.120, -0.420], b:[0.240, 1.120, -0.420], r:0.012}, foot:[0.11,  0.09,  0.00], footIdle:[-0.11, 0.09,  0.00], leanIdle:0.00, leanRide:0.16, lari:true }
 };
