@@ -654,6 +654,7 @@ const SUARA = {
   toggle() {
     this.bisu = !this.bisu;
     tulis("gts.bisu", this.bisu ? "1" : "0");
+    if (this.bisu && ac) UCAPAN.hentiSemua();
     if (this.rig && ac) this.rig.master.gain.setTargetAtTime(this.bisu ? 0.0001 : 0.025, ac.currentTime, 0.05);
     if (this.dieselRig && ac) this.dieselRig.master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
     if (this.sirineRig && ac) this.sirineRig.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);

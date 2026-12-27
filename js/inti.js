@@ -84,7 +84,7 @@ function baru(){
   const faktorGowes = motorAktif().lari ? 1.42 : motorAktif().gowes ? 1.35 : 1; // Bonus waktu +35% untuk mode sepeda gowes agar semua 12 Stage adil & bisa tamat!
   S = { jalan:false, jeda:false, parkir:false, parkirT:0, fotoFinish:false, kecebur:null, keceburT:0, ciprat:0, saljuSapa:false, blokCuaca:0,
         kejarPolisi:false, jarakPolisi:100, teriakT:0, teriakIdx:0, teriakPolisi:"", teriakSisa:0, ditangkap:false, ditangkapT:0,
-        wheelie:0, wheelieT:0, wheeliePoin:0, boost:100, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{},
+        wheelie:0, wheelieT:0, wheeliePoin:0, boost:100, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{}, warga:null, wargaLalu:{},
         m:0, x:-1, v:0, waktu:Math.round(L.waktu * df.waktu * faktorGowes), mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
         kendaraan:[], rintangan:[], barisBerikut:35, rintBerikut:70, antre:[...(L.awalKendaraan || [])], ontelBerikut:L.ontel ? 30 : Infinity, baksoBerikut:L.bakso ? 165 : Infinity, pesanSisa:0, t:0, pantul:0 };
   gantiPemain();
@@ -130,7 +130,21 @@ function gantiPemain(){
   tulisIkon($("whl"), mp.lari ? "lompat" : "stand", mp.lari ? "LOMPAT" : "STAND");
   tulisIkon($("tin"), "tin", mp.lari ? "PRIT!" : "TIN!");
 }
-function pesan(t, gbr=""){ S.pesanSisa = 1.6; tulisIkon($("pesan"), gbr, t); }
+function pesan(t, gbr=""){ S.pesanSisa = 1.6; tulisIkon($("pesan"), gbr, t); S.pesanId = UCAPAN.teks(t); }
+// Warga menyahut: teks "Tokoh: omongan" plus suaranya, setelah `tunda` detik supaya tidak menimpa omongan pengendara
+function warga(id, tunda = 0, k = null){
+  if (S.wargaLalu[id] !== undefined && S.t - S.wargaLalu[id] < 9) return;
+  S.wargaLalu[id] = S.t; S.warga = { id, t:tunda, k, santai:!tunda };
+}
+function sahutWarga(dt){
+  const w = S.warga;
+  if (!w || (w.t -= dt) > 0) return;
+  if (w.t > -4 && UCAPAN.bicara("dekat")) return;                // tunggu pengendara selesai bicara
+  S.warga = null;
+  const [, tokoh, teks] = UCAPAN.isi(w.id);
+  if (!w.santai || S.pesanSisa <= .3){ S.pesanSisa = 2.2; S.pesanId = w.id; tulisIkon($("pesan"), "", tokoh + ": " + teks); }   // sapaan santai tidak menutupi pesan penting
+  UCAPAN.putar(w.id, w.k ? (w.k.x - S.x) / 6 : .3);
+}
 
 const ZONA_ISI = [
   {f:0,   jeda:24, isi:1, jenis:["motor","motor","mobil"]},
@@ -276,7 +290,7 @@ function klakson(){
     for (const tp of TEROP){
       if (!tp.sapa && Math.abs(tp.m - S.m) < 22){
         tp.sapa = true; S.bonusKhas += 30; S.mood = Math.min(100, S.mood + 5);
-        pesan("Selamat mantenan, Rek! Numpang lewat! +30");
+        pesan("Selamat mantenan, Rek! Numpang lewat! +30"); warga("U07", 1.5, { x:tp.sisi*3 });
       }
     }
   }
@@ -302,7 +316,7 @@ function klakson(){
   if (kenaBus){
     if (typeof SUARA !== "undefined" && SUARA.telolet) SUARA.telolet();
     S.mood = Math.min(100, S.mood + 3);
-    pesan("Om Telolet Om!! +3 Mood");
+    pesan("Bocah-bocah: Om, telolet Om! +3 Mood");
   }
 }
 
@@ -363,7 +377,7 @@ function imporSave(kode){
 }
 
 function maju(dt){
-  S.t += dt; S.pesanSisa -= dt; if (S.teriakSisa > 0) S.teriakSisa -= dt;
+  S.t += dt; S.pesanSisa -= dt; if (S.teriakSisa > 0) S.teriakSisa -= dt; sahutWarga(dt);
   _simpanSesiT += dt;
   if (_simpanSesiT >= 2.5){ _simpanSesiT = 0; simpanSesi(); }
   // Sekuens sinematik DITANGKAP POLISI PJR saat kehabisan jarak/mood di dalam Tol Juanda!
@@ -480,8 +494,9 @@ function maju(dt){
         if (typeof pemicuSparkle === "function") pemicuSparkle(S.x + belokJalan(g.m), tinggi(g.m) + 1.1, -g.m, 0xffd23f);
         if (typeof SUARA !== "undefined" && SUARA.tabrakPalang) SUARA.tabrakPalang();
         if (g.jenis === "masuk"){
-          S.kejarPolisi = true; S.jarakPolisi = 76; S.teriakT = 3.2;
+          S.kejarPolisi = true; S.jarakPolisi = 76; S.teriakT = 4.8;
           S.teriakPolisi = "WOY PALANG TOL DITABRAK! MAS BERHENTI MAS!!"; S.teriakSisa = 3.0;
+          setTimeout(() => { if (S.kejarPolisi) UCAPAN.teks("WOY PALANG TOL DITABRAK! MAS BERHENTI MAS!!"); }, 1100);
           pesan("BRAK!! BABLAS GARDU TOL JUANDA!!", "waspada");
           if (typeof SUARA !== "undefined" && SUARA.megafon) SUARA.megafon();
         } else {
@@ -502,14 +517,14 @@ function maju(dt){
     S.teriakT -= dt;
     if (S.teriakT <= 0){
       S.teriakPolisi = TERIAKAN_PJR[S.teriakIdx % TERIAKAN_PJR.length];
-      S.teriakIdx++;
+      S.teriakIdx++; UCAPAN.teks(S.teriakPolisi);
       S.teriakSisa = 2.7;
       S.teriakT = (S.jarakPolisi < 38 ? 3.1 : 4.4) + Math.random() * 1.1;
       if (typeof SUARA !== "undefined" && SUARA.megafon) SUARA.megafon();
     }
     if (S.jarakPolisi <= 0 || S.mood <= 0){
       S.ditangkap = true; S.ditangkapT = 0; S.kejarPolisi = false; lepasSemua();
-      S.teriakPolisi = "BERHENTI!! TURUN MAS, KENA TILANG PJR!!"; S.teriakSisa = 3.0;
+      S.teriakPolisi = "BERHENTI!! TURUN MAS, KENA TILANG PJR!!"; S.teriakSisa = 3.0; UCAPAN.teks(S.teriakPolisi);
       pesan("KETANGKAP PJR TOL JUANDA!!", "waspada");
       if (typeof SUARA !== "undefined"){
         if (SUARA.stopSirine) SUARA.stopSirine();
@@ -643,7 +658,7 @@ function maju(dt){
     }
     let laju = k.laju;                                   // beda-beda, supaya antrean lampu merah tidak jadi tembok
     if (k.henti > 0){ k.henti -= dt; laju = 0; }
-    else if (k.jenis === "angkot" && Math.random() < dt * df.angkot && k.m - S.m > 25) k.henti = 2;
+    else if (k.jenis === "angkot" && Math.random() < dt * df.angkot && k.m - S.m > 25){ k.henti = 2; if (k.m - S.m < 60) warga("U05", 0, k); }
     // NPC otomatis pindah ke lajur terbuka saat mendekati Terop Hajatan (tidak menembus tenda!)
     if (typeof TEROP !== "undefined" && k.jenis !== "ontel" && k.jenis !== "bakso"){
       const tpDekat = TEROP.find(tp => tp.m - k.m > -6 && tp.m - k.m < 28);
@@ -680,11 +695,12 @@ function maju(dt){
     const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
     // Truk "Cumi Darat": terlalu dekat di belakang truk -> asap solar hitam!
     if (k.jenis === "truk" && !k.cumi && d > 0 && d < 8.5 && Math.abs(k.x - S.x) < 1.35){
-      k.cumi = true; pesan("Uhuk! Cumi darat, Rek!");
+      k.cumi = true; pesan("Uhuk! Cumi darat, Rek!"); warga("U12", 1.2, k);
     }
     if (k.jenis === "bakso" && !k.sapaBakso && d > 0 && d < 26){
       k.sapaBakso = true;
       if (typeof SUARA !== "undefined" && SUARA.suaraBakso) SUARA.suaraBakso();
+      warga("U03", 0, k);
     }
     if (sela < 0 && d < 1.05 && d + k.p > -.95){          // badan bersentuhan: dorong keluar, jangan tembus
       const baru = S.kebal <= 0;
@@ -693,6 +709,7 @@ function maju(dt){
         S.mood -= Math.round((BESAR[k.jenis] ? 34 : 22) * df.dmg); S.kebal = 1.6; k.lewat = true;
         if (S.kejarPolisi) S.jarakPolisi = Math.max(0, S.jarakPolisi - 18);
         pesan(jatuhW ? (mp.lari ? "Waduh kesandung pas lompat!" : "Waduh kepeleset standing!") : acak(["Aduh!","Matamu!","Loh loh loh!","Sabar, Rek!"])); bunyi(90,.35,"sawtooth",.15);
+        if (k.emak) warga(acak(["U01","U02"]), 1, k); else if (k.jenis === "bakso") warga("U04", 1, k);
       }
       pisahkan(k, sebelum, mLama, baru);
     } else if (!k.lewat && d + k.p < -.9){
@@ -703,6 +720,7 @@ function maju(dt){
         S.boost = Math.min(100, S.boost + 25);
         if (pamer) S.wheeliePoin += 40;
         pesan(pamer ? (mp.lari ? "LOMPAT PAMER!! +40" : "PAMER STANDING!! +40") : "Nyelip mulus! +Boost"); bunyi(pamer ? 1020 : 880, .14);
+        if (k.jenis === "angkot") warga("U06", 1, k); else if (k.jenis === "ontel") warga("U10", 1, k);
       }
     }
   }
@@ -761,7 +779,7 @@ function maju(dt){
         tp.kena = true; S.v = Math.max(2, S.v * .32); S.wheelie = 0;
         S.outfit = Math.max(0, S.outfit - 14); S.mood -= Math.round(18 * df.dmg); S.kebal = 1.4;
         S.pantul = tp.sisi < 0 ? 7.5 : -7.5;
-        pesan("Waduh cok, nabrak terop manten! Melu mangan rawon!");
+        pesan("Waduh cok, nabrak terop manten! Melu mangan rawon!"); warga("U08", 1.6, { x:tp.sisi*3 });
         bunyi(92, .32, "sawtooth", .14);
       }
     }
@@ -797,7 +815,7 @@ function maju(dt){
         if (Math.abs(d) < 2.1 && ka.fase > 0.7 && ka.fase < 4.2 && S.kebal <= 0){
           S.m = ka.m - 3.6; S.v = 0; S.kebal = 1.5; S.wheelie = 0;
           S.mood -= Math.round(24 * df.dmg); S.outfit = Math.max(0, S.outfit - 12);
-          pesan("Awas sepur, Rek! Ojo nerobos palang!");
+          pesan("Awas sepur, Rek! Ojo nerobos palang!"); warga("U09", 1.6);
           bunyi(80, .38, "sawtooth", .16);
         }
       }
@@ -860,6 +878,7 @@ function gambarJalurStrava(ctx, pts, x0, y0, w, h, tebal = 6.5){
 
 function selesai(sampai, alasan){
   S.jalan = false; S.parkir = false; S.kejarPolisi = false; S.ditangkap = false; S.fotoFinish = !!sampai; hapusSesi(); lepasSemua();
+  if (!sampai) UCAPAN.kalah(alasan);
   if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
   ["aksiHP","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
   const nama = baca("gts.nama", "") || "Rek", akhir = level === LEVEL.length-1 || !!L.special;

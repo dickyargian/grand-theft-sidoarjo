@@ -795,6 +795,7 @@ function mulai(dariSesi = null){
   if (_sedangMulai) return;
   if (!dariSesi && stageTerkunci(level)) return;      // stage terkunci tidak bisa dimulai lewat jalan mana pun
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){}
+  UCAPAN.muatDaftar();
   clearTimeout(_timerMuatMotor); _timerMuatMotor = 0;
   const targetId = (dariSesi && dariSesi.motor) ? dariSesi.motor : motorAktif().id;
   const mpTarget = MOTOR_PEMAIN.find(x => x.id === targetId) || motorAktif();
@@ -847,6 +848,7 @@ function mulaiSekarang(dariSesi = null){
   if (!dariSesi && qM > 0 && qM < L.jarak) S.m = qM;
   panaskan(); lalu = performance.now();
   if (typeof SUARA !== "undefined") SUARA.mulaiMesin(motorAktif().id);
+  UCAPAN.siapkan();
   $("menu").classList.add("sembunyi"); $("hasil").classList.add("sembunyi"); $("hud").classList.remove("sembunyi");
   document.activeElement.blur();
   if (matchMedia("(pointer: coarse)").matches || innerWidth < 760){ if ($("aksiHP")) $("aksiHP").classList.remove("sembunyi"); }
