@@ -318,7 +318,15 @@
     { id:"rb_fixie",  file:"sketchfab/roadbike_fixie_peacemaker.glb",       panjang:1.72, putarY:180 },
     { id:"pcx",       file:"sketchfab/honda_pcx_160.glb",                   panjang:1.94, putarY:90 },
     { id:"nmax",      file:"sketchfab/yamaha_nmax_155.glb",                 panjang:1.96, putarY:0 },
-    { id:"mtb",       file:"sketchfab/mtb_mongoose_tyax.glb",               panjang:1.84, putarY:-90 }
+    { id:"mtb",       file:"sketchfab/mtb_mongoose_tyax.glb",               panjang:1.84, putarY:-90 },
+    { id:"herex",     file:"sketchfab/cb_herex.glb",                        panjang:1.98, putarY:0 },
+    { id:"aerox_mod", file:"sketchfab/aerox_155_hedon.glb",                 panjang:1.98, putarY:0 },
+    { id:"nmax_mod",  file:"sketchfab/nmax_155_hedon.glb",                  panjang:1.96, putarY:0 },
+    { id:"pcx_mod",   file:"sketchfab/pcx_160_proper.glb",                  panjang:1.94, putarY:0 },
+    { id:"supra_mod", file:"sketchfab/supra_125_proper.glb",                panjang:1.94, putarY:0 },
+    { id:"selis",     file:"sketchfab/selis_listrik.glb",                   panjang:1.56, putarY:0 },
+    { id:"viar",      file:"sketchfab/viar_karya_150.glb",                  panjang:2.76, putarY:0 },
+    { id:"cb_celeng", file:"sketchfab/cb_celeng.glb",                       panjang:1.92, putarY:0, animasiKaki:true }
   ];
 
   // Model yang diparkir dengan stang berbelok: putar balik bagian di atas leher kemudi pada sumbu kemudinya (miring 27 derajat)
@@ -381,8 +389,11 @@
         isi.position.z -= center.z;
         akar.add(isi);
         if (cfg.luruskan) luruskanStang(akar, cfg.luruskan);
-        // Cat motor pemain diganti berdasarkan nama bahan (js/karakter.js), jadi hanya bahan kembar bergolongan sama yang disatukan
-        satukan(akar, nm => "p:" + (/^cat_/.test(nm) ? "cat_" : "") + ["taillight","tire","ban","wheel","glass","light","chrome","seat","jok"].filter(k => nm.includes(k)).join());
+        // Cat motor pemain diganti berdasarkan nama bahan (js/karakter.js), jadi hanya bahan kembar bergolongan sama yang disatukan.
+        // Khusus kendaraan berkaki animasi (CB Celeng), pertahankan sub-mesh kaki terpisah agar pivot sendi tetap hidup!
+        if (!cfg.animasiKaki){
+          satukan(akar, nm => "p:" + (/^cat_/.test(nm) ? "cat_" : "") + ["taillight","tire","ban","wheel","glass","light","chrome","seat","jok"].filter(k => nm.includes(k)).join());
+        }
         window.MOTOR_PEMAIN_GLB[cfg.id] = akar;
         window.statusMotorGLB[cfg.id] = "siap";
         delete sedangMuatMotor[cfg.id];

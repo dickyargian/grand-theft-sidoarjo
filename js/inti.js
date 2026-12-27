@@ -41,7 +41,15 @@ const MOTOR_PEMAIN = [
   { id:"rb_fixie",  nama:"Fixie Inc Peacemaker",     ket:"Gowes kalcer doltrap, gesit selap-selip",      topSpeed:10.8, aksel:5.8,  rem:24, handling:6.0, tanjak:28, bar:[48, 60, 68, 96], gowes:true },
   { id:"mtb",       nama:"MTB Mongoose Tyax",        ket:"Gowes gunung, ban gambot, jagonya tanjakan",   topSpeed:10.6, aksel:6.0,  rem:33, handling:6.1, tanjak:30, bar:[46, 62, 98, 97], gowes:true },
   { id:"lari",      nama:"Lari Kaki",                ket:"Modal sepatu! BOOST = lari ninja, kaki berapi", topSpeed:10.2, aksel:6.6,  rem:34, handling:6.6, tanjak:22, bar:[44, 66, 97, 100], lari:true },
-  { id:"kalcer",    nama:"Skuter Kalcer Klasik",     ket:"Santai & stabil buat keliling kota",           topSpeed:14.4, aksel:6.8,  rem:25, handling:5.0, tanjak:22, bar:[65, 68, 72, 78] }
+  { id:"kalcer",    nama:"Skuter Kalcer Klasik",     ket:"Santai & stabil buat keliling kota",           topSpeed:14.4, aksel:6.8,  rem:25, handling:5.0, tanjak:22, bar:[65, 68, 72, 78] },
+  { id:"herex",     nama:"Honda CB/GL Herex",        ket:"Herex Sidoarjo! Daymaker + Ohlins, blayer brutal!", topSpeed:18.8, aksel:10.2, rem:22, handling:4.6, tanjak:14, bar:[96, 97, 62, 70] },
+  { id:"aerox_mod", nama:"Aerox 155 Hedon",          ket:"Modif jari-jari cacing, knalpot VVA brong!",   topSpeed:18.0, aksel:9.4,  rem:26, handling:5.0, tanjak:15, bar:[93, 91, 78, 80] },
+  { id:"nmax_mod",  nama:"NMAX 155 Hedon",           ket:"Nardo Grey + velg & Ohlins emas, mberr padat", topSpeed:17.5, aksel:9.0,  rem:28, handling:5.0, tanjak:16, bar:[90, 88, 84, 82] },
+  { id:"pcx_mod",   nama:"PCX 160 Proper",           ket:"Pearl White + velg emas sultan, racing adem",  topSpeed:17.1, aksel:8.6,  rem:30, handling:5.2, tanjak:17, bar:[87, 84, 90, 86] },
+  { id:"supra_mod", nama:"Supra X 125 Proper",       ket:"Bebek bapak naik kelas! Ohlins & knalpot racing", topSpeed:17.2, aksel:8.6, rem:29, handling:5.4, tanjak:16, bar:[88, 84, 88, 88] },
+  { id:"selis",     nama:"Sepeda Listrik Selis",     ket:"Keranjang isi es kopi & sayur! Hening, tiit-tiit", topSpeed:12.2, aksel:8.4, rem:31, handling:6.3, tanjak:24, bar:[56, 82, 94, 98], listrik:true },
+  { id:"viar",      nama:"Viar Karya 150 (3 Roda)",  ket:"Angkut galon & gas melon 3kg! Lebar tapi anteng", topSpeed:13.4, aksel:6.4, rem:24, handling:4.2, tanjak:18, bar:[62, 64, 72, 62], viar:true },
+  { id:"cb_celeng", nama:"CB Celeng (Babi Hutan)",   ket:"Babi hutan pasang tangki CB! Liar & ngebut brutal!", topSpeed:18.6, aksel:10.2, rem:22, handling:4.5, tanjak:13, bar:[96, 98, 60, 68], celeng:true }
 ];
 let motorPilihan = Math.max(0, MOTOR_PEMAIN.findIndex(m => m.id === baca("gts.motor", "vario")));
 const motorAktif = () => MOTOR_PEMAIN[motorPilihan] || MOTOR_PEMAIN[0];
@@ -220,9 +228,9 @@ function gantiPemain(){
     });
     // Jika pratinjau menu sudah tampil, jangan tukar ke skuter cadangan (kalcer) — tahan model lama sampai GLB aslinya siap!
     if (pemain && (!S || !S.jalan)){
-      tulisIkon($("gbr"), mp.lari ? "lari" : "geber", mp.lari ? "SIAP!" : "GEBER");
-      tulisIkon($("whl"), mp.lari ? "lompat" : "stand", mp.lari ? "LOMPAT" : "STAND");
-      tulisIkon($("tin"), "tin", mp.lari ? "PRIT!" : "TIN!");
+      tulisIkon($("gbr"), mp.lari ? "lari" : "geber", mp.lari ? "SIAP!" : mp.celeng ? "NGAMUK!" : "GEBER");
+      tulisIkon($("whl"), mp.lari ? "lompat" : "stand", mp.lari ? "LOMPAT" : mp.celeng ? "JENGAT" : "STAND");
+      tulisIkon($("tin"), "tin", mp.lari ? "PRIT!" : mp.celeng ? "NGROK!" : mp.listrik ? "TIIT!" : "TIN!");
       if (typeof renderMotor === "function") renderMotor();
       return;
     }
@@ -238,9 +246,9 @@ function gantiPemain(){
   const m = modelPemain[k] || (modelPemain[k] = PEMAIN_GAYA[pilihan](mp.id, kustom));
   base.jaket = origJ; base.rangka = origR;
   pemain = new THREE.Group(); pemain.add(m); pemain.userData.lampu = m.userData.lampu; pemain.userData.rig = m.userData.rig; scene.add(pemain);
-  tulisIkon($("gbr"), mp.lari ? "lari" : "geber", mp.lari ? "SIAP!" : "GEBER");
-  tulisIkon($("whl"), mp.lari ? "lompat" : "stand", mp.lari ? "LOMPAT" : "STAND");
-  tulisIkon($("tin"), "tin", mp.lari ? "PRIT!" : "TIN!");
+  tulisIkon($("gbr"), mp.lari ? "lari" : "geber", mp.lari ? "SIAP!" : mp.celeng ? "NGAMUK!" : "GEBER");
+  tulisIkon($("whl"), mp.lari ? "lompat" : "stand", mp.lari ? "LOMPAT" : mp.celeng ? "JENGAT" : "STAND");
+  tulisIkon($("tin"), "tin", mp.lari ? "PRIT!" : mp.celeng ? "NGROK!" : mp.listrik ? "TIIT!" : "TIN!");
 }
 function pesan(t, gbr=""){ S.pesanSisa = 1.6; tulisIkon($("pesan"), gbr, t); S.pesanId = UCAPAN.teks(t); }
 // Warga menyahut: teks "Tokoh: omongan" plus suaranya, setelah `tunda` detik supaya tidak menimpa omongan pengendara
@@ -391,6 +399,12 @@ function klakson(){
   if (motorAktif().lari){
     if (typeof SUARA !== "undefined" && SUARA.peluit) SUARA.peluit();
     pesan("PRIIIT! Misi, Rek, orang lari!");
+  } else if (motorAktif().celeng){
+    if (typeof SUARA !== "undefined" && SUARA.suaraBabi) SUARA.suaraBabi(0.48, 1.0);
+    pesan("NGROK!! OINK!! Awas CB Celeng ngamuk, Rek!");
+  } else if (motorAktif().listrik){
+    if (typeof SUARA !== "undefined" && SUARA.klaksonSelis) SUARA.klaksonSelis();
+    pesan("TIIT-TIIT! Misi, Bu, sepeda listrik lewat!");
   } else if (motorAktif().gowes){
     if (typeof SUARA !== "undefined" && SUARA.belSepeda) SUARA.belSepeda();
     else bunyi(1900,.14,"sine",.08);

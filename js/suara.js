@@ -17,8 +17,11 @@ const SPEKTRUM_MESIN = {
   drag_brong: [0, 0.9, 1.0,  0.78, 0.56, 0.42, 0.30, 0.20, 0.14, 0.09, 0.05],    // Garang terbuka bore-up
   bebek_4t:   [0, 1.0, 0.65, 0.45, 0.28, 0.16, 0.09, 0.05, 0.02],                // Ketukan 4-tak 1 silinder tegas
   duatak_rx:  [0, 0.55, 1.0, 0.82, 0.64, 0.50, 0.36, 0.24, 0.15, 0.09, 0.05],    // Garing nyaring khas pipa kolong 2-tak
-  duatak_vsp: [0, 0.85, 0.78, 0.52, 0.32, 0.18, 0.10, 0.05, 0.02],               // Hangat berkarakter khas Vespa 2T
-  diesel_suv: [0, 1.0, 0.92, 0.64, 0.46, 0.30, 0.18, 0.12, 0.07, 0.04]           // Geraman berat turbo-diesel 4 silinder
+  duatak_vsp:   [0, 0.85, 0.78, 0.52, 0.32, 0.18, 0.10, 0.05, 0.02],               // Hangat berkarakter khas Vespa 2T
+  herex_blayer: [0, 0.85, 1.0,  0.86, 0.68, 0.52, 0.36, 0.24, 0.16, 0.10, 0.06],   // Padat mbrebet 4-tak long-stroke Herex!
+  niaga_ohv:    [0, 1.0,  0.84, 0.58, 0.38, 0.24, 0.14, 0.08, 0.04],               // Berat bertenaga 150cc OHV Viar Karya
+  listrik_ev:   [0, 1.0,  0.22, 0.08, 0.03],                                       // Dengung motor listrik halus hening
+  diesel_suv:   [0, 1.0,  0.92, 0.64, 0.46, 0.30, 0.18, 0.12, 0.07, 0.04]          // Geraman berat turbo-diesel 4 silinder
 };
 
 const PROFIL_SUARA = {
@@ -35,6 +38,14 @@ const PROFIL_SUARA = {
   rb_canyon: { nama:"Freehub Roadbike (Adem)",    spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:500,  noiseVol:0.022, vol:0.045, backfire:0.0, freehub:1 },
   rb_fixie:  { nama:"Doltrap Fixie (Senyap)",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:450,  noiseVol:0.018, vol:0.040, backfire:0.0 },
   mtb:       { nama:"Ban Tahu & Freehub MTB",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:300,  noiseVol:0.030, vol:0.060, backfire:0.0, freehub:.72, banTahu:true },
+  herex:     { nama:"Knalpot Herex Blayer (5 Gigi)", spek:"herex_blayer", transmisi:"gigi", idleHz:38, maxHz:156, subMul:0.5, subGain:0.54, lpIdle:380, lpCruise:1060, lpLoad:2300, peakHz:265, peakGain:7.4, noiseHz:780,  noiseVol:0.056, vol:0.28, backfire:0.80, gigi:[0, 5.6, 10.4, 15.2, 20.0, 26] },
+  aerox_mod: { nama:"Knalpot Racing VVA Brong",   spek:"drag_brong", transmisi:"cvt_vva",  idleHz:40, maxHz:134, subMul:0.5, subGain:0.58, lpIdle:360, lpCruise:960,  lpLoad:2100, peakHz:185, peakGain:7.4, noiseHz:700,  noiseVol:0.054, vol:0.28, backfire:0.65 },
+  nmax_mod:  { nama:"Knalpot Bobokan Mberr",      spek:"matic_race", transmisi:"cvt_vva",  idleHz:35, maxHz:114, subMul:0.5, subGain:0.60, lpIdle:300, lpCruise:780,  lpLoad:1760, peakHz:132, peakGain:6.8, noiseHz:540,  noiseVol:0.046, vol:0.26, backfire:0.46 },
+  pcx_mod:   { nama:"Knalpot Racing Proper",      spek:"matic_race", transmisi:"cvt",      idleHz:32, maxHz:104, subMul:0.5, subGain:0.56, lpIdle:265, lpCruise:700,  lpLoad:1560, peakHz:128, peakGain:6.2, noiseHz:480,  noiseVol:0.040, vol:0.24, backfire:0.32 },
+  supra_mod: { nama:"Knalpot Racing Bebek (4 Gigi)", spek:"herex_blayer", transmisi:"gigi", idleHz:36, maxHz:138, subMul:0.5, subGain:0.48, lpIdle:320, lpCruise:880,  lpLoad:1900, peakHz:235, peakGain:6.6, noiseHz:640,  noiseVol:0.048, vol:0.25, backfire:0.42, gigi:[0, 6.2, 11.4, 16.5, 23] },
+  selis:     { nama:"Motor Listrik Hening",       spek:"listrik_ev", transmisi:"listrik",  idleHz:90, maxHz:420, subMul:0.5, subGain:0.0,  lpIdle:350, lpCruise:900,  lpLoad:1400, peakHz:320, peakGain:2.0, noiseHz:500,  noiseVol:0.012, vol:0.065, backfire:0.0 },
+  viar:      { nama:"Mesin Viar 150cc OHV (5 Gigi)", spek:"niaga_ohv", transmisi:"gigi",   idleHz:28, maxHz:98,  subMul:0.5, subGain:0.62, lpIdle:240, lpCruise:640,  lpLoad:1360, peakHz:145, peakGain:5.8, noiseHz:440,  noiseVol:0.045, vol:0.23, backfire:0.06, gigi:[0, 4.8, 8.8, 12.6, 16.5, 21] },
+  cb_celeng: { nama:"Derap Kaki Babi Hutan",      spek:"matic_std",  transmisi:"celeng",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:300,  noiseVol:0.0,   vol:0.0,   backfire:0.0 },
   lari:      { nama:"Derap Sepatu",               spek:"matic_std",  transmisi:"lari",     idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:300,  noiseVol:0.0,   vol:0.0,   backfire:0.0 }
 };
 
@@ -42,7 +53,8 @@ const PROFIL_SUARA = {
 // lewat saturasi. [keras, batas atas Hz]: disetel dari ukuran lewat tiruan speaker HP; racing paling keras.
 const SERAK = {
   vario:[1.5,1500], kalcer:[1.75,1400], vespa_std:[1.5,1450], pcx:[1.45,1400], nmax:[1.5,1700], supra:[1.35,1900],
-  vespa_2t:[.85,2300], aerox:[1.9,2300], rxking:[1,3200], drag:[1.45,2800]
+  vespa_2t:[.85,2300], aerox:[1.9,2300], rxking:[1,3200], drag:[1.45,2800],
+  herex:[1.75,3000], aerox_mod:[2.0,2700], nmax_mod:[1.85,2200], pcx_mod:[1.7,1950], supra_mod:[1.65,2400], viar:[1.45,1550]
 };
 let KURVA_SERAK = null;
 function buatSerak(ctx, id){
@@ -100,6 +112,11 @@ const SUARA = {
   klaksonUgalMuat: false,
   klaksonMotorBuf: null,
   klaksonMotorMuat: false,
+  celengOinkBuf: null,
+  celengDerapBuf: null,
+  klaksonSelisBuf: null,
+  khususMuat: false,
+  celengDerapRig: null,
   pinkBuf: null,
   waveCache: {},
   gigiAktif: 1,
@@ -188,7 +205,89 @@ const SUARA = {
       this.siapkanDiesel();
       this.muatKlaksonUgal();
       this.muatKlaksonMotor();
+      this.muatSuaraKhusus();
     } catch (e) {}
+  },
+
+  muatSuaraKhusus() {
+    if (this.khususMuat || !ac) return;
+    this.khususMuat = true;
+    const muat = (path, key) => fetch(path)
+      .then(r => r.ok ? r.arrayBuffer() : null)
+      .then(ab => ab ? ac.decodeAudioData(ab) : null)
+      .then(buf => { if (buf) this[key] = buf; })
+      .catch(() => {});
+    muat("aset/suara/celeng_oink.mp3", "celengOinkBuf");
+    muat("aset/suara/celeng_derap.mp3", "celengDerapBuf");
+    muat("aset/suara/klakson_selis.mp3", "klaksonSelisBuf");
+  },
+
+  suaraBabi(vol = 0.42, rate = 1.0) {
+    if (!this.aktif() || !ac) return;
+    if (!this.celengOinkBuf) this.muatSuaraKhusus();
+    if (this.celengOinkBuf) {
+      try {
+        const src = ac.createBufferSource(), g = ac.createGain();
+        src.buffer = this.celengOinkBuf;
+        src.playbackRate.value = rate * (0.94 + Math.random() * 0.14);
+        g.gain.value = vol;
+        src.connect(g).connect(keluaran());
+        src.start();
+        return;
+      } catch (e) {}
+    }
+    // Fallback sintetis suara babi hutan
+    try {
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(280, t + 0.16); o.frequency.exponentialRampToValueAtTime(110, t + 0.34);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      o.connect(g).connect(keluaran()); o.start(t); o.stop(t + 0.38);
+    } catch (e) {}
+  },
+
+  klaksonSelis() {
+    if (!this.aktif() || !ac) return;
+    if (!this.klaksonSelisBuf) this.muatSuaraKhusus();
+    if (this.klaksonSelisBuf) {
+      try {
+        const src = ac.createBufferSource(), g = ac.createGain();
+        src.buffer = this.klaksonSelisBuf;
+        g.gain.value = 0.28;
+        src.connect(g).connect(keluaran());
+        src.start();
+        return;
+      } catch (e) {}
+    }
+    [0, 150].forEach(ms => setTimeout(() => { try { bunyi(1420, 0.11, "square", 0.07); } catch (e) {} }, ms));
+  },
+
+  updateDerapCeleng(v, aktif, boost = false) {
+    if (!ac) return;
+    const t = ac.currentTime;
+    if (!aktif || this.bisu || v < 0.7) {
+      if (this.celengDerapRig) this.celengDerapRig.g.gain.setTargetAtTime(0.0001, t, 0.06);
+      return;
+    }
+    if (!this.celengDerapBuf) {
+      this.muatSuaraKhusus();
+      // Fallback ritmis kuku celeng saat buffer masih diunduh
+      const langkah = typeof S !== "undefined" && S ? Math.floor(S.m / 0.85) : 0;
+      if (langkah !== this.langkahLalu) { this.tapak(0.65); this.langkahLalu = langkah; }
+      return;
+    }
+    if (!this.celengDerapRig) {
+      try {
+        const src = ac.createBufferSource(), g = ac.createGain();
+        src.buffer = this.celengDerapBuf; src.loop = true;
+        g.gain.value = 0.0001;
+        src.connect(g).connect(keluaran());
+        src.start();
+        this.celengDerapRig = { src, g };
+      } catch (e) { return; }
+    }
+    const sp = Math.min(1.25, v / 15.5);
+    this.celengDerapRig.src.playbackRate.setTargetAtTime(0.75 + sp * 0.88 + (boost ? 0.24 : 0), t, 0.08);
+    this.celengDerapRig.g.gain.setTargetAtTime(Math.min(0.46, 0.16 + sp * 0.24 + (boost ? 0.06 : 0)), t, 0.06);
   },
 
   muatKlaksonUgal() {
@@ -384,6 +483,8 @@ const SUARA = {
     const p = PROFIL_SUARA[this.motorId] || PROFIL_SUARA.vario;
     if (p.transmisi === "sepeda") { this.belSepeda(); return; }
     if (p.transmisi === "lari") { for (let i = 0; i < 6; i++) this.tapak(0.8 + i * 0.05, i * (0.17 - i * 0.012)); return; }
+    if (p.transmisi === "celeng") { this.suaraBabi(0.48, 1.05); return; }
+    if (p.transmisi === "listrik") { this.klaksonSelis(); return; }
     const nowMs = performance.now();
     this.geberSampai = nowMs + 720;
     this.geberPuncak = nowMs + 240;
@@ -433,7 +534,36 @@ const SUARA = {
       r.master.gain.setTargetAtTime(0.0001, t, 0.08);
       r.noiseGain.gain.setTargetAtTime(0.0001, t, 0.08);
       if (this.dieselRig) this.dieselRig.master.gain.setTargetAtTime(0.0001, t, 0.08);
+      if (this.celengDerapRig) this.celengDerapRig.g.gain.setTargetAtTime(0.0001, t, 0.06);
       if (this.klaksonUgalAktif) this.stopTotWuk();
+      this.vLalu = v;
+      return;
+    }
+
+    // Mode CB Celeng: mesin mati, diganti audio asli derap kaki babi hutan lari mengikuti kecepatan!
+    if (p.transmisi === "celeng") {
+      r.master.gain.setTargetAtTime(0.0001, t, 0.05);
+      r.noiseGain.gain.setTargetAtTime(0.0001, t, 0.05);
+      const boostAktif = typeof S !== "undefined" && S && S.boosting;
+      this.updateDerapCeleng(v, true, boostAktif);
+      this.vLalu = v;
+      return;
+    } else if (this.celengDerapRig) {
+      this.celengDerapRig.g.gain.setTargetAtTime(0.0001, t, 0.06);
+    }
+
+    // Mode Motor / Sepeda Listrik (Selis): hening saat diam, dengung motor listrik lembut saat melaju!
+    if (p.transmisi === "listrik") {
+      const sp = Math.min(1, Math.max(0, v / 14));
+      const fEv = 110 + sp * 360 + (typeof S !== "undefined" && S && S.boosting ? 75 : 0);
+      r.osc1.frequency.setTargetAtTime(fEv, t, 0.06);
+      r.osc2.frequency.setTargetAtTime(fEv * 2.01, t, 0.06);
+      r.g2.gain.setTargetAtTime(0.14 * sp, t, 0.06);
+      r.subGain.gain.setTargetAtTime(0.0001, t, 0.05);
+      r.filtLP.frequency.setTargetAtTime(420 + sp * 980, t, 0.06);
+      r.noiseFilt.frequency.setTargetAtTime(360 + sp * 420, t, 0.08);
+      r.noiseGain.gain.setTargetAtTime(v > 0.8 ? 0.008 + sp * 0.012 : 0.0001, t, 0.08);
+      r.master.gain.setTargetAtTime(v > 0.6 ? (0.018 + sp * 0.048) : 0.0001, t, 0.06);
       this.vLalu = v;
       return;
     }
@@ -692,6 +822,7 @@ const SUARA = {
     if (this.bisu && ac) UCAPAN.hentiSemua();
     if (this.rig && ac) this.rig.master.gain.setTargetAtTime(this.bisu ? 0.0001 : 0.025, ac.currentTime, 0.05);
     if (this.dieselRig && ac) this.dieselRig.master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
+    if (this.celengDerapRig && ac) this.celengDerapRig.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
     if (this.sirineRig && ac) this.sirineRig.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
     return this.bisu;
   }

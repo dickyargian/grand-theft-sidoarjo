@@ -35,3 +35,11 @@ Semua model 3D di folder ini diunduh gratis & legal dari **Sketchfab** (Creative
 Catatan modifikasi: `toyota_alphard_2025`, `fortuner_ugal`, `pajero_ugal`, `honda_vario_led_old_250cc_dragspec`, `yamaha_aerox_155`, dan `vespa_primavera_sprint` disederhanakan (jumlah segitiga dan data yang tidak terpakai dikurangi) supaya ringan di HP.
 
 `honda_pcx_160`, `yamaha_nmax_155`, dan `mtb_mongoose_tyax` juga disederhanakan dan materialnya digabung (`alat/siapkan.py`, `alat/ringan.mjs`, `alat/gambar.py`). PCX: plat nomor diganti. NMAX: dibalik kiri-kanan, standar dilepas, kemiringan diluruskan. MTB: dilebarkan ke samping, tekstur dikecilkan.
+
+- `cb_celeng.glb` (base Wild Boar): dari **"Boar"** oleh **Teh_Bucket** (OpenGameArt), lisensi **CC0 Public Domain**, https://opengameart.org/content/boar — dikitbash di Blender dengan part atas Honda CB + 4 kaki terpisah untuk animasi lari.
+- `selis_listrik.glb` (base Compact Scooter): dari **"VR-Mobil"** oleh **Vladimir Ilic** (Poly.pizza), lisensi **CC-BY 3.0**, https://poly.pizza/m/6XXj6DSBb08 — dimodif di Blender menjadi sepeda listrik pastel dengan keranjang besi depan, belanjaan & es kopi, sandaran jok, dan pedal.
+- `aerox_155_hedon.glb`: dimodif & dioptimasi dari **"EROXXX/AEROX"** oleh **Manusia_pluto** (Sketchfab, CC Attribution).
+- `cb_herex.glb` & `viar_karya_150.glb`: dikitbash & dimodif dari base rangka/depan **"Yamaha RX-KING"** oleh **drcrazzie** (Sketchfab, CC Attribution) dengan part kustom Blender (lampu Daymaker, Ohlins, knalpot racing / sasis gardan 3 roda, bak terbuka, galon air & gas LPG 3 kg).
+- `nmax_155_hedon.glb`: dimodif dari **"Nmax Motorbike"** oleh **muhecsad** (CC BY-NC-SA 4.0) dengan cat Nardo Grey `cat_`, velg emas, shock Ohlins, dan ujung knalpot titanium.
+- `pcx_160_proper.glb`: dimodif dari **"Honda PCX"** oleh **DevanirGrau** (CC BY 4.0) dengan cat Pearl White `cat_`, jok cokelat tan, velg/spion emas, shock Ohlins, dan ujung knalpot titanium.
+- `supra_125_proper.glb`: dimodif dari **"Honda Supra x 125"** oleh **untitled.vvti / iwak.rebus** (CC Attribution) dengan shock Ohlins tabung emas & knalpot stainless blue-burn.

@@ -346,12 +346,20 @@ function buatPemain(i, motorId="kalcer", kustom={}){
   if (lari && kustom.catWarna != null) T.sepatu = gaya(kustom.catWarna,.7);              // tanpa kendaraan: warna cat jadi warna sepatu
   const glbMotor = motorId && motorId !== "kalcer" && window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[motorId];
 
+  let motorMeshRef = null, kakiCeleng = null;
   if (glbMotor){
     const m = glbMotor.clone(true);
+    motorMeshRef = m;
     let lampuGlb = null;
     const catCol = kustom.catWarna != null ? new THREE.Color(kustom.catWarna) : null;
     let punyaCat = false;                          // model yang bodinya ditandai "cat_": hanya bagian itu yang ganti warna
-    m.traverse(o => { if (o.isMesh && o.material && /^cat_/.test(o.material.name)) punyaCat = true; });
+    m.traverse(o => {
+      if (o.name === "celeng_leg_fl" || o.name === "celeng_leg_fr" || o.name === "celeng_leg_rl" || o.name === "celeng_leg_rr"){
+        if (!kakiCeleng) kakiCeleng = {};
+        kakiCeleng[o.name.slice(-2)] = o;
+      }
+      if (o.isMesh && o.material && /^cat_/.test(o.material.name)) punyaCat = true;
+    });
     m.traverse(o => {
       if (!o.isMesh || !o.material) return;
       const mn = (o.material.name || "").toLowerCase();
@@ -442,7 +450,7 @@ function buatPemain(i, motorId="kalcer", kustom={}){
     orang.add(lengan.tangan);
     return {s, kaki, lengan};
   });
-  akar.userData.rig = { roda, pinggul, torso, leher, muka, buntut, sisi, orang, pose, punyaRok:(celanaId === "rok_plisket" || celanaId === "hakama"), keadaan:{condong:pose.leanIdle, kakiTurun:1, toleh:0, ayun:0, putar:0, gerak:0, ninja:0} };
+  akar.userData.rig = { roda, pinggul, torso, leher, muka, buntut, sisi, orang, pose, motorMesh:motorMeshRef, kakiCeleng, punyaRok:(celanaId === "rok_plisket" || celanaId === "hakama"), keadaan:{condong:pose.leanIdle, kakiTurun:1, toleh:0, ayun:0, putar:0, gerak:0, ninja:0} };
   beriOutline(torso, 1.045); beriOutline(muka, 1.045);
   animasi(akar.userData.rig, {v:0, belok:0, kena:0, basah:false, miring:0, t:0, jarak:0});
   return akar;
@@ -463,6 +471,14 @@ const POSE_MOTOR = {
   pcx:       { seatY:0.830, seatZ:0.20, grip:{a:[0.218, 1.021, -0.206], b:[0.303, 1.003, -0.178], r:0.017}, foot:[0.17,  0.35, -0.20], footIdle:[-0.36, 0.12,  0.04], leanIdle:0.08, leanRide:0.18 },
   nmax:      { seatY:0.770, seatZ:0.24, grip:{a:[0.285, 1.010, -0.095], b:[0.370, 1.002, -0.037], r:0.012}, foot:[0.17,  0.35, -0.18], footIdle:[-0.36, 0.12,  0.06], leanIdle:0.06, leanRide:0.15 },
   mtb:       { seatY:1.055, seatZ:0.29, grip:{a:[0.225, 1.062, -0.331], b:[0.312, 1.062, -0.318], r:0.015}, foot:[0.15,  0.40,  0.12], footIdle:[-0.32, 0.12,  0.10], leanIdle:0.40, leanRide:0.54, gowes:true, stangRata:true, crank:[0.15, 0.40, 0.12, 0.165] },
+  herex:     { seatY:0.865, seatZ:0.28, grip:{a:[0.220, 1.020, -0.310], b:[0.350, 1.020, -0.275], r:0.017}, foot:[0.24,  0.37,  0.06], footIdle:[-0.35, 0.12,  0.06], leanIdle:0.16, leanRide:0.32 },
+  aerox_mod: { seatY:0.755, seatZ:0.20, grip:{a:[0.226, 0.908, -0.390], b:[0.331, 0.905, -0.360], r:0.017}, foot:[0.20,  0.33, -0.18], footIdle:[-0.35, 0.12,  0.04], leanIdle:0.22, leanRide:0.38 },
+  nmax_mod:  { seatY:0.770, seatZ:0.24, grip:{a:[0.240, 1.050, -0.180], b:[0.345, 1.045, -0.130], r:0.014}, foot:[0.17,  0.35, -0.18], footIdle:[-0.36, 0.12,  0.06], leanIdle:0.06, leanRide:0.15 },
+  pcx_mod:   { seatY:0.820, seatZ:0.22, grip:{a:[0.235, 1.060, -0.225], b:[0.345, 1.050, -0.195], r:0.017}, foot:[0.17,  0.35, -0.20], footIdle:[-0.36, 0.12,  0.04], leanIdle:0.08, leanRide:0.18 },
+  supra_mod: { seatY:0.800, seatZ:0.24, grip:{a:[0.215, 1.027, -0.285], b:[0.335, 1.025, -0.258], r:0.019}, foot:[0.22,  0.35, -0.10], footIdle:[-0.35, 0.12,  0.05], leanIdle:0.12, leanRide:0.26 },
+  selis:     { seatY:0.735, seatZ:0.24, grip:{a:[0.265, 0.935, -0.175], b:[0.385, 0.935, -0.135], r:0.018}, foot:[0.17,  0.32, -0.14], footIdle:[-0.32, 0.12,  0.04], leanIdle:0.04, leanRide:0.12 },
+  viar:      { seatY:0.825, seatZ:-0.28, grip:{a:[0.225, 0.975, -0.745], b:[0.355, 0.975, -0.705], r:0.018}, foot:[0.24,  0.37, -0.48], footIdle:[-0.36, 0.12, -0.45], leanIdle:0.12, leanRide:0.24, fotoX:1.12 },
+  cb_celeng: { seatY:1.105, seatZ:0.34, grip:{a:[0.225, 1.245, -0.355], b:[0.345, 1.255, -0.320], r:0.019}, foot:[0.28,  0.62,  0.06], footIdle:[-0.38, 0.14,  0.10], leanIdle:0.14, leanRide:0.32, celeng:true, fotoX:0.96 },
   lari:      { seatY:0.890, seatZ:0.00, grip:{a:[0.160, 1.120, -0.420], b:[0.240, 1.120, -0.420], r:0.012}, foot:[0.11,  0.09,  0.00], footIdle:[-0.11, 0.09,  0.00], leanIdle:0.00, leanRide:0.16, lari:true }
 };
 // grip = ujung dalam (a) & luar (b) karet stang kanan, r = tebalnya; stang kiri cerminannya. Tangan menggenggam di tengahnya.
@@ -567,7 +583,11 @@ function animasi(r, a){
     // Mode Foto Bersama Kendaraan: 9 pose lucu & ikonik (santai, jongkok, wibu, ninja, idol, tpose, dab, joget, tilang)
     const pf = a.poseFoto || "santai", t = a.t || 0;
     const isLariP = !!p.lari;
-    r.orang.position.set(isLariP ? 0 : .86, 0, .12);
+    r.orang.position.set(isLariP ? 0 : (p.fotoX || .86), 0, .12);
+    if (r.kakiCeleng){
+      Object.values(r.kakiCeleng).forEach(lg => { lg.rotation.x = 0; });
+      if (r.motorMesh){ r.motorMesh.position.y = 0; r.motorMesh.rotation.x = 0; }
+    }
     r.orang.rotation.set(0, Math.PI * (isLariP ? 1.0 : .92), 0);
     r.pinggul.rotation.set(0, 0, 0);
     const sway = Math.sin(t * 2.4) * 0.025;
@@ -753,6 +773,24 @@ function animasi(r, a){
   k.putar = -a.jarak / .29;
   r.roda.forEach(o => o.rotation.x = k.putar % (Math.PI*2));
   terapkanGaya(r, a, p);                                          // js/gayaboost.js
+  // Animasi lari 4 kaki babi hutan (CB Celeng) — gallop realistis sinkron kecepatan & boost!
+  if (r.kakiCeleng){
+    const kc = r.kakiCeleng;
+    const gerak = Math.min(1, a.v / 5.5);
+    const boostMul = a.boost ? 1.28 : 1.0;
+    const ph = a.v > 0.35 ? (a.jarak * 3.85 * boostMul) : (a.t * 2.4);
+    const amp = a.v > 0.35 ? Math.min(0.72, 0.24 + a.v * 0.028) * boostMul : 0.05;
+    if (kc.fl) kc.fl.rotation.x = Math.sin(ph) * amp;
+    if (kc.fr) kc.fr.rotation.x = Math.sin(ph + 0.58) * amp;
+    if (kc.rl) kc.rl.rotation.x = Math.sin(ph + Math.PI) * amp * 1.10;
+    if (kc.rr) kc.rr.rotation.x = Math.sin(ph + Math.PI + 0.58) * amp * 1.10;
+    if (r.motorMesh){
+      const pantul = gerak * (Math.max(0, Math.sin(ph * 2)) * 0.048 * boostMul);
+      r.motorMesh.position.y = pantul;
+      r.motorMesh.rotation.x = gerak * Math.cos(ph) * 0.045;
+      r.orang.position.y += pantul;
+    }
+  }
 }
 // ---------- lari kaki: lari biasa (tangan mengayun), dan lari ninja saat BOOST (badan condong, tangan lurus ke belakang) ----------
 const LANGKAH_LARI = 3.3;                                        // meter per putaran dua langkah
