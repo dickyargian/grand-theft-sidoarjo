@@ -452,8 +452,10 @@
 
   // Prioritaskan motor + outfit pemain aktif lebih dulu sebelum model NPC stage ini agar langsung siap tampil & tidak mengantre jaringan!
   const motorAwalId = (typeof baca === "function" ? baca("gts.motor", "vario") : "vario") || "vario";
+  const tokohAwalCewe = typeof baca === "function" && +baca("gts.tokoh", 0) === 1;
+  const outfitAwalId = typeof baca === "function" ? baca("gts.outfit", "default") : "default";
   const outfitAwalCfg = typeof baca === "function" ? {
-    atasan: baca("gts.outfit", "default"),
+    atasan: tokohAwalCewe && /^(croptop_kalcer|croptop_y2k|cropped_leather|graphic_tee|flannel_skena|cardigan_kalcer)$/.test(outfitAwalId) ? (outfitAwalId + "_f") : outfitAwalId,
     celana: baca("gts.celana", "default"),
     tas:    baca("gts.tas", "default"),
     helm:   baca("gts.helm", "bogo")

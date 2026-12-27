@@ -125,32 +125,42 @@ function tanganBebas(lengan, sumbu){
 }
 // Profil gaya 3D modular (Atasan/Outer, Celana/Bawahan IK, dan Headgear non-helm)
 const GAYA_ATASAN = {
-  coach_skena:   { glb:"coach_skena",   lengan:0x1a1c20, lenganGelap:0x121417, lenganPanjang:true },
-  varsity_retro: { glb:"varsity_retro", lengan:0xe8dec8, lenganGelap:0x1a5238, lenganPanjang:true },
-  work_denim:    { glb:"work_denim",    lengan:0x3a587e, lenganGelap:0x273d5a, lenganPanjang:true },
-  gorp_vest:     { glb:"gorp_vest",     lengan:0xf2efe8, lenganGelap:0xd8d2c6, lenganPanjang:false },
-  tracktop_90:   { glb:"tracktop_90",   lengan:0x1e2c4a, lenganGelap:0xe8dec8, lenganPanjang:true },
-  hoodie_boxy:   { glb:"hoodie_boxy",   lengan:0x2b2f36, lenganGelap:0x1a1c20, lenganPanjang:true, lebarLengan:1.12 },
-  haori_slayer:  { glb:"haori_slayer",  lengan:0x209d69, lenganGelap:0x181a1d, lenganPanjang:true, lebarLengan:1.34 },
-  haori_api:     { glb:"haori_api",     lengan:0xf2efe8, lenganGelap:0xea6a20, lenganPanjang:true, lebarLengan:1.34 },
-  jubah_shinobi: { glb:"jubah_shinobi", lengan:0x18191e, lenganGelap:0xa81d26, lenganPanjang:true, lebarLengan:1.36 },
-  jubah_scout:   { glb:"jubah_scout",   lengan:0xb8a07a, lenganGelap:0x2f573d, lenganPanjang:true },
-  seragam_jp:    { glb:"seragam_jp",    lengan:0x1e2c4a, lenganGelap:0xf2efe8, lenganPanjang:true },
-  techwear_wibu: { glb:"techwear_wibu", lengan:0x1a1c20, lenganGelap:0x00e5ff, lenganPanjang:true }
+  coach_skena:     { glb:"coach_skena",     lengan:0x1a1c20, lenganGelap:0x121417, lenganPanjang:true },
+  varsity_retro:   { glb:"varsity_retro",   lengan:0xe8dec8, lenganGelap:0x1a5238, lenganPanjang:true },
+  work_denim:      { glb:"work_denim",      lengan:0x3a587e, lenganGelap:0x273d5a, lenganPanjang:true },
+  gorp_vest:       { glb:"gorp_vest",       lengan:0xf2efe8, lenganGelap:0xd8d2c6, lenganPanjang:false },
+  tracktop_90:     { glb:"tracktop_90",     lengan:0x1e2c4a, lenganGelap:0xe8dec8, lenganPanjang:true },
+  hoodie_boxy:     { glb:"hoodie_boxy",     lengan:0x2b2f36, lenganGelap:0x1a1c20, lenganPanjang:true, lebarLengan:1.12 },
+  croptop_kalcer:  { glb:"croptop_kalcer",  lengan:0xe8dec8, lenganGelap:0x8ca086, lenganPanjang:false, punyaCewe:true },
+  croptop_y2k:     { glb:"croptop_y2k",     lengan:0x1a1c20, lenganGelap:0xf08cae, lenganPanjang:false, punyaCewe:true },
+  cropped_leather: { glb:"cropped_leather", lengan:0x26201d, lenganGelap:0x141210, lenganPanjang:true,  punyaCewe:true },
+  graphic_tee:     { glb:"graphic_tee",     lengan:0x2b2f36, lenganGelap:0x1a1c20, lenganPanjang:false, punyaCewe:true },
+  flannel_skena:   { glb:"flannel_skena",   lengan:0x6e212b, lenganGelap:0x1a1c20, lenganPanjang:true,  punyaCewe:true },
+  cardigan_kalcer: { glb:"cardigan_kalcer", lengan:0x76533b, lenganGelap:0x573b29, lenganPanjang:true,  punyaCewe:true },
+  haori_slayer:    { glb:"haori_slayer",    lengan:0x209d69, lenganGelap:0x181a1d, lenganPanjang:true, lebarLengan:1.34 },
+  haori_api:       { glb:"haori_api",       lengan:0xf2efe8, lenganGelap:0xea6a20, lenganPanjang:true, lebarLengan:1.34 },
+  jubah_shinobi:   { glb:"jubah_shinobi",   lengan:0x18191e, lenganGelap:0xa81d26, lenganPanjang:true, lebarLengan:1.36 },
+  jubah_scout:     { glb:"jubah_scout",     lengan:0xb8a07a, lenganGelap:0x2f573d, lenganPanjang:true },
+  seragam_jp:      { glb:"seragam_jp",      lengan:0x1e2c4a, lenganGelap:0xf2efe8, lenganPanjang:true },
+  techwear_wibu:   { glb:"techwear_wibu",   lengan:0x1a1c20, lenganGelap:0x00e5ff, lenganPanjang:true }
 };
 const GAYA_CELANA = {
-  default:        { panjang:false, rPaha:[.092,.078], rBetis:[.058,.038] },
-  baggy_jeans:    { glb:"baggy_jeans",    warna:0x3a587e, gelap:0x273d5a, panjang:true,  rPaha:[.108,.095], rBetis:[.092,.084], cuff:0xd9d2c3, sembunyiSaku:true },
-  cargo_panjang:  { glb:"cargo_panjang",  warna:0x4b5a3e, gelap:0x333f2a, panjang:true,  rPaha:[.105,.093], rBetis:[.088,.072], sakuBesar:true },
-  parachute:      { glb:"parachute",      warna:0xd8d0be, gelap:0xbab19f, panjang:true,  rPaha:[.118,.108], rBetis:[.104,.068], sembunyiSaku:true },
-  work_chino:     { glb:"work_chino",     warna:0xb8a07a, gelap:0x8e7957, panjang:true,  rPaha:[.096,.085], rBetis:[.080,.072], sembunyiSaku:true },
-  trackpants:     { glb:"trackpants",     warna:0x1d2026, gelap:0x121418, panjang:true,  rPaha:[.098,.086], rBetis:[.082,.066], strip:0xf2efe8, sembunyiSaku:true },
-  hakama:         { glb:"hakama",         warna:0x1e2c4a, gelap:0x141e33, panjang:true,  rPaha:[.124,.118], rBetis:[.114,.106], sembunyiSaku:true },
-  rok_plisket:    { glb:"rok_plisket",    warna:0x1e2c4a, gelap:0x141e33, panjang:false, rPaha:[.080,.066], rBetis:[.056,.038], kaosTinggi:true, warnaKaus:0xf5f3ee, sembunyiSaku:true },
-  tech_jogger:    { glb:"tech_jogger",    warna:0x1a1c20, gelap:0x2b2f36, panjang:true,  rPaha:[.096,.082], rBetis:[.074,.052], strapPaha:0x00e5ff, sembunyiSaku:true },
-  celana_shinobi: { glb:"celana_shinobi", warna:0x222938, gelap:0x171c26, panjang:true,  rPaha:[.098,.084], rBetis:[.078,.056], perban:0xf0ece3, sembunyiSaku:true }
+  default:         { panjang:false, rPaha:[.092,.078], rBetis:[.058,.038] },
+  cargo_short:     { glb:"cargo_short",     warna:0xb8a07a, gelap:0x526243, panjang:false, rPaha:[.104,.094], rBetis:[.058,.038], sakuBesar:true },
+  baggy_jorts:     { glb:"baggy_jorts",     warna:0x3a587e, gelap:0x273d5a, panjang:false, rPaha:[.110,.104], rBetis:[.058,.038], sembunyiSaku:true },
+  hotpants_kalcer: { glb:"hotpants_kalcer", warna:0x273d5a, gelap:0x1e2f46, panjang:false, rPaha:[.084,.070], rBetis:[.056,.038], pendekBanget:true, sembunyiSaku:true },
+  carpenter_short: { glb:"carpenter_short", warna:0x7d4c2b, gelap:0x5a361e, panjang:false, rPaha:[.100,.090], rBetis:[.058,.038], sakuBesar:true },
+  baggy_jeans:     { glb:"baggy_jeans",     warna:0x3a587e, gelap:0x273d5a, panjang:true,  rPaha:[.108,.095], rBetis:[.092,.084], cuff:0xd9d2c3, sembunyiSaku:true },
+  cargo_panjang:   { glb:"cargo_panjang",   warna:0x4b5a3e, gelap:0x333f2a, panjang:true,  rPaha:[.105,.093], rBetis:[.088,.072], sakuBesar:true },
+  parachute:       { glb:"parachute",       warna:0xd8d0be, gelap:0xbab19f, panjang:true,  rPaha:[.118,.108], rBetis:[.104,.068], sembunyiSaku:true },
+  work_chino:      { glb:"work_chino",      warna:0xb8a07a, gelap:0x8e7957, panjang:true,  rPaha:[.096,.085], rBetis:[.080,.072], sembunyiSaku:true },
+  trackpants:      { glb:"trackpants",      warna:0x1d2026, gelap:0x121418, panjang:true,  rPaha:[.098,.086], rBetis:[.082,.066], strip:0xf2efe8, sembunyiSaku:true },
+  hakama:          { glb:"hakama",          warna:0x1e2c4a, gelap:0x141e33, panjang:true,  rPaha:[.124,.118], rBetis:[.114,.106], sembunyiSaku:true },
+  rok_plisket:     { glb:"rok_plisket",     warna:0x1e2c4a, gelap:0x141e33, panjang:false, rPaha:[.080,.066], rBetis:[.056,.038], kaosTinggi:true, warnaKaus:0xf5f3ee, sembunyiSaku:true },
+  tech_jogger:     { glb:"tech_jogger",     warna:0x1a1c20, gelap:0x2b2f36, panjang:true,  rPaha:[.096,.082], rBetis:[.074,.052], strapPaha:0x00e5ff, sembunyiSaku:true },
+  celana_shinobi:  { glb:"celana_shinobi",  warna:0x222938, gelap:0x171c26, panjang:true,  rPaha:[.098,.084], rBetis:[.078,.056], perban:0xf0ece3, sembunyiSaku:true }
 };
-const NON_HELM_SET = { cap_kalcer:1, bucket_hat:1, beanie_skena:1, topi_jerami:1, headband_shinobi:1, bando_neko:1, headset_cyber:1 };
+const NON_HELM_SET = { cap_kalcer:1, bucket_hat:1, beanie_skena:1, beret_kalcer:1, headphone_retro:1, topi_jerami:1, headband_shinobi:1, bando_neko:1, headset_cyber:1 };
 
 function kepala(T){
   const g = new THREE.Group(), r = .112;
@@ -196,8 +206,9 @@ function kepala(T){
   return gabung(g);
 }
 const GEO_HELM_PEMAIN = new THREE.SphereGeometry(1, 18, 9, 0, Math.PI*2, 0, Math.PI*.54);
-const PROFIL_JAKET = [[.135,0],[.158,.02],[.162,.08],[.163,.14],[.168,.2],[.175,.28],[.2,.38],[.19,.45],[.13,.5],[.055,.525]];
-const PROFIL_CROP = [[.158,.17],[.168,.2],[.165,.24],[.165,.28],[.19,.38],[.18,.45],[.12,.5],[.052,.525]];
+const PROFIL_JAKET = [[.126,0],[.144,.02],[.148,.08],[.150,.14],[.156,.2],[.165,.28],[.188,.38],[.178,.45],[.124,.5],[.054,.525]];
+const PROFIL_CROP  = [[.134,.18],[.136,.21],[.140,.25],[.150,.30],[.176,.37],[.168,.44],[.114,.498],[.052,.525]];
+const PROFIL_CEWE_PINGGANG = [[.146,0],[.136,.05],[.122,.13],[.124,.19],[.142,.27],[.168,.36],[.162,.44],[.110,.498],[.052,.525]];
 function lipatan(profil){                        // badan jaket dengan kerutan halus di pinggang
   const g = new THREE.LatheGeometry(profil.map(p => new THREE.Vector2(...p)), 36), a = g.attributes.position, dasar = profil[0][1];
   for (let i=0;i<a.count;i++){
@@ -207,7 +218,7 @@ function lipatan(profil){                        // badan jaket dengan kerutan h
   }
   g.computeVertexNormals(); return g;
 }
-const GEO_JAKET = lipatan(PROFIL_JAKET), GEO_JAKET_CROP = lipatan(PROFIL_CROP);
+const GEO_JAKET = lipatan(PROFIL_JAKET), GEO_JAKET_CROP = lipatan(PROFIL_CROP), GEO_CEWE_PINGGANG = lipatan(PROFIL_CEWE_PINGGANG);
 const jariProfil = (profil, y) => {                    // jari-jari profil pada tinggi y
   if (y <= profil[0][1]) return profil[0][0];
   for (let i=1;i<profil.length;i++) if (y <= profil[i][1]){ const [r0,y0] = profil[i-1], [r1,y1] = profil[i]; return r0 + (r1-r0)*(y-y0)/(y1-y0 || 1); }
@@ -226,19 +237,25 @@ function tempel(induk, mat, permukaan, nu, nv, titik){
   g.computeVertexNormals(); return pasang(induk, g, mat, 0,0,0);
 }
 function badan(T){
-  const g = new THREE.Group(), s = T.cewek ? .93 : 1.06;
-  const lathe = (geo, mat, sx, sz) => pasang(g, geo, mat, 0,0,0, sx, 1, sz);
+  const g = new THREE.Group(), s = T.cewek ? .92 : .96, sz = T.cewek ? .74 : .66;
+  const lathe = (geo, mat, sx, sz2) => pasang(g, geo, mat, 0,0,0, sx, 1, sz2);
   if (!T.atasanGLB){
-    if (T.cewek){ lathe(GEO_JAKET, T.kaos, s*.86, .6); lathe(GEO_JAKET_CROP, T.jaket, s, .72); }
-    else lathe(GEO_JAKET, T.jaket, s, .72);
-    pasang(g, GEO_CINCIN, T.jaketGelap, 0, T.cewek ? .185 : .028, 0, .16*s, .115, .16).rotation.x = Math.PI/2;       // karet bawah jaket
-    pasang(g, GEO_CINCIN, T.jaketGelap, 0,.505,-.005, .08,.072,.14).rotation.x = Math.PI/2;                            // kerah
-    pasang(g, GEO_CINCIN, T.kaos, 0,.52,-.008, .062,.056,.1).rotation.x = Math.PI/2;
-    [-1,1].forEach(x => bola(g, T.jaket, x*.168*s,.425,0, .066,.058,.064));
+    if (T.cewek){
+      lathe(GEO_CEWE_PINGGANG, T.kaos, s*.96, .66);
+      lathe(GEO_JAKET_CROP, T.jaket, s*1.04, sz);
+      // Kontur dada feminin stylized untuk Pemudi (menghadap depan -Z)
+      [-1, 1].forEach(b => bola(g, T.jaket, b*.056, .342, -.112, .063, .057, .064));
+    } else {
+      lathe(GEO_JAKET, T.jaket, s, sz);
+    }
+    pasang(g, GEO_CINCIN, T.jaketGelap, 0, T.cewek ? .185 : .028, 0, (T.cewek ? .138 : .146)*s, .105, .14).rotation.x = Math.PI/2;
+    pasang(g, GEO_CINCIN, T.jaketGelap, 0,.505,-.005, .076,.068,.13).rotation.x = Math.PI/2;
+    pasang(g, GEO_CINCIN, T.kaos, 0,.52,-.008, .060,.054,.1).rotation.x = Math.PI/2;
+    [-1,1].forEach(x => bola(g, T.jaket, x*.156*s,.425,0, .060,.054,.058));
   }
   // Tas selempang bawaan hanya dipakai bila slot tas == "default"
   if (!T.tasGLB && T.tasId !== "kosong"){
-    const kulitBadan = y => T.cewek && !T.atasanGLB && y < .175 ? [jariProfil(PROFIL_JAKET,y)*s*.86, jariProfil(PROFIL_JAKET,y)*.6] : [jariProfil(T.cewek && !T.atasanGLB ? PROFIL_CROP : PROFIL_JAKET, y)*s, jariProfil(T.cewek && !T.atasanGLB ? PROFIL_CROP : PROFIL_JAKET, y)*.72];
+    const kulitBadan = y => T.cewek && !T.atasanGLB && y < .18 ? [jariProfil(PROFIL_CEWE_PINGGANG,y)*s*.96, jariProfil(PROFIL_CEWE_PINGGANG,y)*.66] : [jariProfil(T.cewek && !T.atasanGLB ? PROFIL_CROP : PROFIL_JAKET, y)*s, jariProfil(T.cewek && !T.atasanGLB ? PROFIL_CROP : PROFIL_JAKET, y)*sz];
     const jalurTali = [[-.82,.485],[-.3,.405],[.22,.3],[.8,.13],[Math.PI*.6,.14],[Math.PI,.3],[Math.PI*1.5,.45],[Math.PI*2-.82,.485]];
     tempel(g, T.tas, kulitBadan, 56, 1, (u,v) => {
       const k = Math.min(jalurTali.length-2, Math.floor(u*(jalurTali.length-1))), f = u*(jalurTali.length-1) - k, [t0,y0] = jalurTali[k], [t1,y1] = jalurTali[k+1];
@@ -258,12 +275,14 @@ function badan(T){
   const hasil = g.children.length ? gabung(g) : new THREE.Group();
   if (T.atasanGLB){
     const ag = T.atasanGLB.clone(true);
-    ag.scale.set(s, 1, 1);
+    // Cowo lebih ramping lurus; cewe memakai mesh curvy _f (atau skala bahu lebih ramping)
+    if (T.atasanPakaiCewe) ag.scale.set(0.98, 1, 1);
+    else ag.scale.set(T.cewek ? 0.93 : 0.96, 1, T.cewek ? 0.98 : 0.90);
     hasil.add(ag);
   }
   if (T.tasGLB){
     const tg = T.tasGLB.clone(true);
-    tg.scale.set(s, 1, 1);
+    tg.scale.set(T.cewek ? 0.95 : 0.98, 1, 1);
     hasil.add(tg);
   }
   return hasil;
@@ -304,7 +323,8 @@ function buatPemain(i, motorId="kalcer", kustom={}){
   const ga = GAYA_ATASAN[outfitId] || null;
   const gc = GAYA_CELANA[celanaId] || GAYA_CELANA.default;
   const OGLB = window.OUTFIT_GLB || {};
-  const atasanGLB = ga && ga.glb ? OGLB["atasan:" + ga.glb] : null;
+  const atasanCeweGLB = d.cewek && ga && ga.punyaCewe ? OGLB["atasan:" + ga.glb + "_f"] : null;
+  const atasanGLB = atasanCeweGLB || (ga && ga.glb ? OGLB["atasan:" + ga.glb] : null);
   const celanaGLB = gc && gc.glb ? OGLB["celana:" + gc.glb] : null;
   const tasGLB    = tasId !== "default" && tasId !== "kosong" ? OGLB["tas:" + tasId] : null;
   const helmGLB   = OGLB["helm:" + helmId] || null;
@@ -320,7 +340,7 @@ function buatPemain(i, motorId="kalcer", kustom={}){
     kaos:gaya(d.kaos,.9), celana:gaya(celanaHex,.85), celanaGelap:gaya(gc.gelap != null ? gc.gelap : new THREE.Color(celanaHex).multiplyScalar(.75).getHex(), .86),
     kaus:gaya(kausHex,.9), garis:gaya(d.garis1), garis2:gaya(d.garis2), sepatu:gaya(d.sepatu,.7), sol:gaya(d.sol,.8),
     tas:gaya(d.tas,.8), uv:gaya(0x36383d,.75), manik:gaya(0xc2593f,.5), gantungan:gaya(0xd1a33a,.4,.5), kanvas:gaya(0x5e5346,.92), sadel:gaya(d.sadel,.65),
-    aksenMat:gaya(d.aksen,.35,.5), helmTopi:null, cewek:d.cewek, outfitId, tasId, atasanGLB, tasGLB };
+    aksenMat:gaya(d.aksen,.35,.5), helmTopi:null, cewek:d.cewek, outfitId, tasId, atasanGLB, atasanPakaiCewe:!!atasanCeweGLB, tasGLB };
   const akar = new THREE.Group();
   const roda = [], lari = motorId === "lari";
   if (lari && kustom.catWarna != null) T.sepatu = gaya(kustom.catWarna,.7);              // tanpa kendaraan: warna cat jadi warna sepatu
@@ -360,13 +380,14 @@ function buatPemain(i, motorId="kalcer", kustom={}){
   const orang = new THREE.Group();
   akar.add(orang);
   const pinggul = new THREE.Group(); orang.add(pinggul);
-  bola(pinggul, T.celana, 0,0,0, d.cewek ? .15 : .145, .105, .13);
+  // Proporsi fisik berbeda: cewe pinggul lebih curvy & berisi, cowo lebih ramping/kurus normal
+  bola(pinggul, T.celana, 0,0,0, d.cewek ? .168 : .134, d.cewek ? .112 : .098, d.cewek ? .142 : .118);
   if (celanaGLB){
     const cg = celanaGLB.clone(true);
-    cg.scale.set(d.cewek ? .97 : 1.04, 1, 1);
+    cg.scale.set(d.cewek ? 1.08 : 0.94, 1, d.cewek ? 1.06 : 0.94);
     pinggul.add(cg);
   } else {
-    pasang(pinggul, GEO_CINCIN, M.hitam, 0,.06,0, .135,.105,.12).rotation.x = Math.PI/2;
+    pasang(pinggul, GEO_CINCIN, M.hitam, 0,.06,0, d.cewek ? .132 : .126, .100, .115).rotation.x = Math.PI/2;
   }
   const torso = badan(T); orang.add(torso);
   const leher = ruas(orang, T.kulit, .05, .046);
@@ -374,23 +395,25 @@ function buatPemain(i, motorId="kalcer", kustom={}){
   const buntut = d.cewek ? buntutRambut(T) : null; if (buntut){ muka.add(buntut); buntut.position.set(0,-.05,.11); }
   const pose = POSE_MOTOR[glbMotor || lari ? motorId : "kalcer"] || POSE_MOTOR.kalcer;
   const pnj = !!gc.panjang;
-  const rP0 = gc.rPaha[0], rP1 = gc.rPaha[1], rB0 = gc.rBetis[0], rB1 = gc.rBetis[1];
+  const fKaki = d.cewek ? 1.05 : 0.93;
+  const rP0 = gc.rPaha[0] * fKaki, rP1 = gc.rPaha[1] * fKaki, rB0 = gc.rBetis[0] * (pnj ? fKaki : (d.cewek ? 0.96 : 0.94)), rB1 = gc.rBetis[1] * (pnj ? fKaki : (d.cewek ? 0.95 : 0.94));
   const matBetis = pnj ? T.celana : T.kulit;
   const matLutut = pnj ? T.celana : T.kulit;
   const matUjung = gc.cuff != null ? gaya(gc.cuff, .85) : (pnj ? T.celanaGelap : T.celana);
   const matStrip = gc.strip != null ? gaya(gc.strip, .82) : (gc.strapPaha != null ? gaya(gc.strapPaha, .35) : (gc.perban != null ? gaya(gc.perban, .88) : null));
   const lPnj = !!(ga && ga.lenganPanjang);
-  const lSk = (ga && ga.lebarLengan) || 1;
+  const lSk = ((ga && ga.lebarLengan) || 1) * (d.cewek ? 0.90 : 0.93);
   const sembunyikan = m => { if (m){ m.visible = false; m.userData.sembunyi = true; } };
   const sisi = [-1,1].map(s => {
     const sakuSz = gc.sakuBesar ? [.065,.135,.11] : [.05,.1,.09];
     const sakuMesh = kotak(orang, gc.sakuBesar ? T.celanaGelap : T.celana, 0,0,0, sakuSz[0],sakuSz[1],sakuSz[2]);
     if (gc.sembunyiSaku) sembunyikan(sakuMesh);
     const kaki = {
-      paha:ruas(orang, gc.kaosTinggi ? T.kulit : T.celana, rP0, rP1),
+      paha:ruas(orang, (gc.kaosTinggi || gc.pendekBanget) ? T.kulit : T.celana, rP0, rP1),
+      celanaAtas:gc.pendekBanget ? ruas(orang, T.celana, rP0 * 1.05, rP1 * 1.04) : null,
       ujungCelana:ruas(orang, matUjung, pnj ? rB1 * 1.03 : rP1 * 1.04, pnj ? rB1 * 1.02 : rP1 * 1.01),
       saku:sakuMesh,
-      lutut:bola(orang, matLutut, 0,0,0, pnj ? rB0 * .96 : .057),
+      lutut:bola(orang, matLutut, 0,0,0, pnj ? rB0 * .96 : .055),
       betis:ruas(orang, matBetis, rB0, rB1),
       kaus:ruas(orang, T.kaus, gc.kaosTinggi ? .054 : .05, .041),
       g1:ruas(orang, T.garis, gc.kaosTinggi ? .056 : .052, gc.kaosTinggi ? .055 : .051),
@@ -398,10 +421,10 @@ function buatPemain(i, motorId="kalcer", kustom={}){
       aksenPaha:matStrip && (gc.strapPaha || (gc.perban && s > 0)) ? ruas(orang, matStrip, rP0 * 1.04, rP1 * 1.04) : null,
       stripBetis:matStrip && gc.strip ? kotak(orang, matStrip, 0,0,0, .016, .38, .022) : null,
       sepatu:sepatu(T), L:new THREE.Vector3(), P:new THREE.Vector3(), U:new THREE.Vector3(),
-      panjang:pnj, kaosTinggi:!!gc.kaosTinggi, punyaCuff:gc.cuff != null
+      panjang:pnj, kaosTinggi:!!gc.kaosTinggi, pendekBanget:!!gc.pendekBanget, punyaCuff:gc.cuff != null
     };
     if (pnj){ sembunyikan(kaki.kaus); sembunyikan(kaki.g1); sembunyikan(kaki.g2); }
-    if (gc.kaosTinggi) sembunyikan(kaki.ujungCelana);
+    if (gc.kaosTinggi || gc.pendekBanget) sembunyikan(kaki.ujungCelana);
     orang.add(kaki.sepatu);
     const uv = !d.cewek && s < 0 && !lPnj;
     const matBawah = lPnj ? T.jaket : (uv ? T.uv : T.kulitLengan);
@@ -460,7 +483,8 @@ function pasangKakiAksen(kaki, s){
       kaki.stripBetis.quaternion.copy(kaki.betis.quaternion);
     }
   } else {
-    arahkan(kaki.paha, kaki.L, kaki.P, 0, .88);
+    arahkan(kaki.paha, kaki.L, kaki.P, 0, kaki.pendekBanget ? 1.0 : .88);
+    if (kaki.celanaAtas) arahkan(kaki.celanaAtas, kaki.L, kaki.P, 0, .42);
     arahkan(kaki.ujungCelana, kaki.L, kaki.P, .86, .98);
     if (kaki.kaosTinggi){
       arahkan(kaki.kaus, kaki.P, kaki.U, .08, 1.02);
