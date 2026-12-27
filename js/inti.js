@@ -81,21 +81,36 @@ function baru(){
   if (typeof renderRoutePins === "function") renderRoutePins();
 }
 const modelPemain = [];
+const perluGLBMotor = mp => !!(mp && mp.id !== "kalcer" && !mp.lari);
 function gantiPemain(){
-  if (pemain) scene.remove(pemain);
   const tema = OUTFIT_LIST.find(o => o.id === outfitAktif) || OUTFIT_LIST[0];
   const hl = HELM_LIST.find(h => h.id === helmAktif) || HELM_LIST[0];
   const ct = CAT_LIST.find(c => c.id === catAktif) || CAT_LIST[0];
   const mp = motorAktif();
+  const glbSiap = !!(window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[mp.id]);
   // Lazy-load GLB motor pemain on-demand bila belum dimuat ke memori
-  if (mp.id !== "kalcer" && !mp.lari && (!window.MOTOR_PEMAIN_GLB || !window.MOTOR_PEMAIN_GLB[mp.id]) && typeof window.muatSatuMotorPemain === "function"){
-    window.muatSatuMotorPemain(mp.id).then(hasil => { if (hasil && motorAktif().id === mp.id) gantiPemain(); });
+  if (perluGLBMotor(mp) && !glbSiap && typeof window.muatSatuMotorPemain === "function"){
+    window.muatSatuMotorPemain(mp.id).then(hasil => {
+      if (motorAktif().id === mp.id){
+        if (hasil) gantiPemain();
+        if (typeof renderMotor === "function") renderMotor();
+      }
+    });
+    // Jika pratinjau menu sudah tampil, jangan tukar ke skuter cadangan (kalcer) — tahan model lama sampai GLB aslinya siap!
+    if (pemain && (!S || !S.jalan)){
+      tulisIkon($("gbr"), mp.lari ? "lari" : "geber", mp.lari ? "SIAP!" : "GEBER");
+      tulisIkon($("whl"), mp.lari ? "lompat" : "stand", mp.lari ? "LOMPAT" : "STAND");
+      tulisIkon($("tin"), "tin", mp.lari ? "PRIT!" : "TIN!");
+      if (typeof renderMotor === "function") renderMotor();
+      return;
+    }
   }
+  if (pemain) scene.remove(pemain);
   const base = TOKOH[pilihan];
   const origJ = base.jaket, origR = base.rangka;
   if (tema.jaket !== null) base.jaket = tema.jaket;
   if (tema.motor !== null) base.rangka = tema.motor;
-  const k = pilihan + "_" + outfitAktif + "_" + helmAktif + "_" + catAktif + "_" + mp.id + (window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[mp.id] ? "_glb" : "_p");
+  const k = pilihan + "_" + outfitAktif + "_" + helmAktif + "_" + catAktif + "_" + mp.id + (glbSiap ? "_glb" : "_p");
   const kustom = { helmId:hl.id, helmWarna:hl.warna, catWarna:ct.warna };
   const m = modelPemain[k] || (modelPemain[k] = PEMAIN_GAYA[pilihan](mp.id, kustom));
   base.jaket = origJ; base.rangka = origR;

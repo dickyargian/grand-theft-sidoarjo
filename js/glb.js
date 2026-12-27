@@ -185,13 +185,15 @@
   }
 
   const sedangMuatMotor = {};
+  window.statusMotorGLB = {};
   window.muatSatuMotorPemain = function(id){
-    if (!id || id === "kalcer") return Promise.resolve(null);
-    if (window.MOTOR_PEMAIN_GLB[id]) return Promise.resolve(window.MOTOR_PEMAIN_GLB[id]);
+    if (!id || id === "kalcer" || id === "lari") return Promise.resolve(null);
+    if (window.MOTOR_PEMAIN_GLB[id]){ window.statusMotorGLB[id] = "siap"; return Promise.resolve(window.MOTOR_PEMAIN_GLB[id]); }
     if (sedangMuatMotor[id]) return sedangMuatMotor[id];
     const cfg = DAFTAR_MOTOR_PEMAIN.find(x => x.id === id);
     if (!cfg) return Promise.resolve(null);
-    sedangMuatMotor[id] = new Promise(resolve => {
+    window.statusMotorGLB[id] = "muat";
+    const unduh = (sisaUlang) => new Promise(resolve => {
       loader.load("aset/model/" + cfg.file, gltf => {
         const akar = new THREE.Group();
         const isi = gltf.scene;
@@ -213,17 +215,27 @@
         akar.add(isi);
         if (cfg.luruskan) luruskanStang(akar, cfg.luruskan);
         window.MOTOR_PEMAIN_GLB[cfg.id] = akar;
+        window.statusMotorGLB[cfg.id] = "siap";
+        delete sedangMuatMotor[cfg.id];
         console.info("[GLB] Motor pemain siap (lazy):", cfg.id, "<-", cfg.file);
         resolve(akar);
       }, undefined, err => {
-        console.warn("[GLB] Gagal muat motor pemain", cfg.file, err);
+        if (sisaUlang > 0){
+          console.warn("[GLB] Ulangi muat motor pemain:", cfg.file);
+          setTimeout(() => unduh(sisaUlang - 1).then(resolve), 500);
+          return;
+        }
+        console.warn("[GLB] Gagal muat motor pemain:", cfg.file, err);
+        window.statusMotorGLB[cfg.id] = "gagal";
+        delete sedangMuatMotor[cfg.id];
         resolve(null);
       });
     });
+    sedangMuatMotor[id] = unduh(1);
     return sedangMuatMotor[id];
   };
 
-  // Hemat RAM startup: muat hanya 1 motor pemain yang sedang dipilih (motor lain dimuat on-demand saat diganti!)
+  // Prioritaskan motor pemain aktif lebih dulu sebelum 20+ model NPC agar langsung siap tampil & tidak mengantre jaringan!
   const motorAwalId = (typeof baca === "function" ? baca("gts.motor", "vario") : "vario") || "vario";
-  window.siapGLB = Promise.all([window.muatModelGLB(), window.muatSatuMotorPemain(motorAwalId)]);
+  window.siapGLB = window.muatSatuMotorPemain(motorAwalId).then(() => window.muatModelGLB());
 })();

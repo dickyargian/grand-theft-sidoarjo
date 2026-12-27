@@ -623,11 +623,32 @@ function toggleJeda(paksa){
     lalu = performance.now();
   }
 }
+let _sedangMulai = false, _timerMuatMotor = 0;
 function mulai(dariSesi = null){
+  if (_sedangMulai) return;
   if (!dariSesi && !modeEndless && level > terbuka) return;      // stage terkunci tidak bisa dimulai lewat jalan mana pun
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){}
+  clearTimeout(_timerMuatMotor); _timerMuatMotor = 0;
+  const targetId = (dariSesi && dariSesi.motor) ? dariSesi.motor : motorAktif().id;
+  const mpTarget = MOTOR_PEMAIN.find(x => x.id === targetId) || motorAktif();
+  if (perluGLBMotor(mpTarget) && !(window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[mpTarget.id]) && typeof window.muatSatuMotorPemain === "function"){
+    _sedangMulai = true;
+    const btnM = $("mulai");
+    if (btnM){ btnM.disabled = true; tulisIkon(btnM, "", "MEMUAT MODEL..."); }
+    Promise.race([window.muatSatuMotorPemain(mpTarget.id), new Promise(r => setTimeout(r, 8000))]).then(() => {
+      _sedangMulai = false;
+      const terkunci = !modeEndless && level > terbuka;
+      if (btnM){ btnM.disabled = terkunci; tulisIkon(btnM, terkunci ? "gembok" : "", terkunci ? "TERKUNCI" : "BERANGKAT!"); }
+      mulaiSekarang(dariSesi);
+    });
+    return;
+  }
+  mulaiSekarang(dariSesi);
+}
+function mulaiSekarang(dariSesi = null){
+  if (!dariSesi && !modeEndless && level > terbuka) return;
   tutupModal();
   tulis("gts.nama", $("nama").value.trim());
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){}
   if (modeEndless) totalJarakEndless = 0;
   if (dariSesi){
     level = Math.max(0, Math.min(LEVEL.length - 1, dariSesi.level));
@@ -752,7 +773,21 @@ function renderMotor(){
   if ($("cekSoundMenu")) tulisIkon($("cekSoundMenu"), mp.lari ? "lari" : "geber", mp.lari ? "Tes lari" : "Geber");
   const suaraNama = (typeof PROFIL_SUARA !== "undefined" && PROFIL_SUARA[mp.id]) ? PROFIL_SUARA[mp.id].nama : "Mesin Standar";
   if ($("ringkasMotor")){
-    $("ringkasMotor").textContent = `${kmj} km/j · Handling ${mp.bar[3]}%`;
+    const butuhGLB = perluGLBMotor(mp) && !(window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[mp.id]);
+    const stGLB = window.statusMotorGLB && window.statusMotorGLB[mp.id];
+    if (butuhGLB && stGLB === "gagal"){
+      $("ringkasMotor").textContent = "Gagal memuat model · ketuk ulang";
+      $("ringkasMotor").style.cursor = "pointer";
+      $("ringkasMotor").onclick = () => { $("ringkasMotor").onclick = null; gantiPemain(); renderMotor(); };
+    } else if (butuhGLB){
+      $("ringkasMotor").textContent = "Memuat model 3D...";
+      $("ringkasMotor").style.cursor = "";
+      $("ringkasMotor").onclick = null;
+    } else {
+      $("ringkasMotor").textContent = `${kmj} km/j · Handling ${mp.bar[3]}%`;
+      $("ringkasMotor").style.cursor = "";
+      $("ringkasMotor").onclick = null;
+    }
     const bm = $("cekSoundMenu");
     if (bm) bm.onclick = () => { if (typeof SUARA !== "undefined") SUARA.geber(mp.id); };
   }
@@ -766,9 +801,15 @@ function renderMotor(){
 }
 function gantiMotor(delta){
   motorPilihan = (motorPilihan + delta + MOTOR_PEMAIN.length) % MOTOR_PEMAIN.length;
-  const id = motorAktif().id;
+  const mp = motorAktif(), id = mp.id;
   tulis("gts.motor", id);
-  gantiPemain();
+  clearTimeout(_timerMuatMotor); _timerMuatMotor = 0;
+  if (!perluGLBMotor(mp) || (window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[id])){
+    gantiPemain();
+  } else {
+    // Debounce singkat agar klik cepat melewati beberapa motor tidak menumpuk antrean unduhan GLB
+    _timerMuatMotor = setTimeout(() => { _timerMuatMotor = 0; gantiPemain(); }, 220);
+  }
   renderMotor();
   if (typeof SUARA !== "undefined") { SUARA.setMotor(id); SUARA.geber(id); }
 }
