@@ -142,10 +142,12 @@
   .gayaneTitle { font-size:26px; line-height:1; letter-spacing:1px; }
   .gayaneGender { display:flex; gap:6px; align-items:center; }
   .gayaneGender button { min-height:36px; padding:2px 10px 6px; font-size:16px; }
-  .gayaneTabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:3px solid var(--tinta); }
-  .gayaneTabs button { min-height:36px; padding:3px 9px 6px; font-size:16px; flex:0 0 auto; }
+  .gayaneTabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding:3px 3px 8px; border-bottom:3px solid var(--tinta); touch-action:pan-x; overscroll-behavior-x:contain; }
+  .gayaneTabs button { min-height:36px; padding:3px 9px 6px; font-size:16px; flex:0 0 auto; touch-action:pan-x; }
   .gayaneTabs button[aria-selected="true"] { --muka:var(--tinta); --bibir:#000; --huruf:var(--putih); }
-  .gayaneBody { overflow-y:auto; flex:1; padding:2px 2px 6px; }
+  .gayaneBody { overflow-y:auto; flex:1; padding:3px 3px 8px; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+  .gayaneBody button, .modalBody button { touch-action:pan-y; }
+  .modalBody { touch-action:pan-y; -webkit-overflow-scrolling:touch; }
   .gayanePanel .pickBox { margin-bottom:10px; }
   .gayaneNamaRow { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
   .gayaneNamaRow input { margin-bottom:0; flex:1; }
@@ -156,9 +158,9 @@
   #fotoDock { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:24; pointer-events:auto; width:min(560px, calc(100% - 20px)); background:var(--kertas); color:var(--tinta); box-shadow:var(--kotak); padding:13px 11px 10px; }
   #fotoDock::before { content:""; position:absolute; left:0; right:0; top:0; height:8px; background:repeating-linear-gradient(90deg, var(--tinta) 0 12px, var(--putih) 12px 24px); }
   #layarGayane.fotoAktif #fotoDock { display:block; }
-  .fotoPoses { display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:6px; margin-bottom:8px; }
+  .fotoPoses { display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; padding:4px 4px 8px; margin-bottom:8px; touch-action:pan-x; }
   .fotoPoses::-webkit-scrollbar { display:none; }
-  .fotoPoses button { flex:0 0 auto; min-height:36px; padding:3px 10px 6px; font-size:16px; }
+  .fotoPoses button { flex:0 0 auto; min-height:38px; padding:4px 11px 7px; font-size:16px; touch-action:pan-x; }
   .fotoPoses button.aktif { --muka:var(--toska); --bibir:var(--toskaGelap); --huruf:#fff; }
   .fotoAksi { display:flex; align-items:center; gap:8px; }
   .fotoAksi button { min-height:42px; padding:4px 10px 8px; font-size:17px; }
