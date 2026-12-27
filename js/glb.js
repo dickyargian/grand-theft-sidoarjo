@@ -8,6 +8,7 @@
 (function(){
   if (!window.THREE || !THREE.GLTFLoader) return;
   const loader = new THREE.GLTFLoader();
+  const halamanSiap = new Promise(r => document.readyState === "loading" ? addEventListener("DOMContentLoaded", r, { once:true }) : r());
   const DEFAULT_PANJANG = { motor:1.9, mobil:4.1, angkot:3.98, truk:5.9, bus:8.8, pickup:4.2, ontel:1.8 };
 
   // ---------- gabung mesh per bahan ----------
@@ -255,21 +256,18 @@
     if (!file) return Promise.resolve(null);
     const opsi = typeof cfg === "string" ? { file, jenis } : { ...cfg, jenis };
     return new Promise(resolve => {
-      loader.load("aset/model/" + file, gltf => {
+      const gagal = err => { console.warn("[GLB] Gagal memuat", file, err); resolve(null); };
+      loader.load("aset/model/" + file, gltf => halamanSiap.then(() => {
         const master = normalisasi(gltf.scene, opsi);
         (POOL_GLB[jenis] = POOL_GLB[jenis] || []).push([master, opsi]);
         pasangDaftarKeBentuk(jenis);
         console.info("[GLB] AKTIF:", jenis, "<-", file, "(total varian:", POOL_GLB[jenis].length + ")");
         resolve([master, opsi]);
-      }, undefined, err => {
-        console.warn("[GLB] Gagal memuat", file, err);
-        resolve(null);
-      });
+      }).catch(gagal), undefined, gagal);
     });
   }
 
   // ---------- model dimuat per stage ----------
-  const halamanSiap = new Promise(r => document.readyState === "loading" ? addEventListener("DOMContentLoaded", r, { once:true }) : r());
   let manifes = null; const diambil = new Map(), beres = new Set();
   const bacaManifes = () => fetch("aset/model/manifest.json", { cache:"no-store" }).then(r => r.ok ? r.json() : {}).then(m => manifes = m);
   function jenisStage(L){
@@ -351,7 +349,19 @@
     if (!cfg) return Promise.resolve(null);
     window.statusMotorGLB[id] = "muat";
     const unduh = (sisaUlang) => new Promise(resolve => {
-      loader.load("aset/model/" + cfg.file, gltf => {
+      const gagal = err => {
+        if (sisaUlang > 0){
+          console.warn("[GLB] Ulangi muat motor pemain:", cfg.file);
+          setTimeout(() => unduh(sisaUlang - 1).then(resolve), 500);
+          return;
+        }
+        console.warn("[GLB] Gagal muat motor pemain:", cfg.file, err);
+        window.statusMotorGLB[cfg.id] = "gagal";
+        delete sedangMuatMotor[cfg.id];
+        resolve(null);
+      };
+      // Unduhan bisa selesai sebelum skrip lain termuat, padahal pengolahannya memakai isi js/dunia.js: tunggu halaman siap dulu
+      loader.load("aset/model/" + cfg.file, gltf => halamanSiap.then(() => {
         const akar = new THREE.Group();
         const isi = gltf.scene;
         isi.rotation.y = (cfg.putarY || 0) * Math.PI / 180;
@@ -378,17 +388,7 @@
         delete sedangMuatMotor[cfg.id];
         console.info("[GLB] Motor pemain siap (lazy):", cfg.id, "<-", cfg.file);
         resolve(akar);
-      }, undefined, err => {
-        if (sisaUlang > 0){
-          console.warn("[GLB] Ulangi muat motor pemain:", cfg.file);
-          setTimeout(() => unduh(sisaUlang - 1).then(resolve), 500);
-          return;
-        }
-        console.warn("[GLB] Gagal muat motor pemain:", cfg.file, err);
-        window.statusMotorGLB[cfg.id] = "gagal";
-        delete sedangMuatMotor[cfg.id];
-        resolve(null);
-      });
+      }).catch(gagal), undefined, gagal);
     });
     sedangMuatMotor[id] = unduh(1);
     return sedangMuatMotor[id];
