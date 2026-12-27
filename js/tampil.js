@@ -32,11 +32,9 @@ const ASAP_DIESEL = Array.from({length:24}, (_, i) => {
   return { m, fase: i / 24, acak: ((i * 41) % 100) / 100 };
 });
 // Sorot lampu dim (high-beam) 3D dari belakang + 2 berkas cahaya lurus di atas aspal pada lajur yang akan dilewati mobil ugal!
-const lampuDimUgal = new THREE.PointLight(0xeef7ff, 0, 24, 1.4);
+const lampuDimUgal = new THREE.PointLight(0xeef7ff, 0, 26, 1.35);
 scene.add(lampuDimUgal);
-// Lampu & unit 3D Mobil Polisi PJR + Petugas untuk Special Stage Tol Juanda
-const lampuPolisi = new THREE.PointLight(0x2075ff, 0, 28, 1.3);
-scene.add(lampuPolisi);
+// Unit 3D Mobil Polisi PJR + Petugas untuk Special Stage Tol Juanda (berbagi 1 PointLight bersama lampuDimUgal agar hemat shader!)
 let POLISI_PJR = null;
 function pastikanPolisiPJR(){
   if (POLISI_PJR || typeof mobilPolisiPJR !== "function") return POLISI_PJR;
@@ -193,8 +191,8 @@ function gambar(kini){
     PESAWAT_OBJ.rotation.set(0, 0, .08);
   }
   const yP = tinggi(S.m);
-  const jarakP = modeGrafis === "ringan" ? 105 : 132;
-  const jarakK = modeGrafis === "ringan" ? 100 : 128;
+  const jarakP = modeGrafis === "ringan" ? 105 : ((typeof IS_HP !== "undefined" && IS_HP) ? 114 : 132);
+  const jarakK = modeGrafis === "ringan" ? 100 : ((typeof IS_HP !== "undefined" && IS_HP) ? 108 : 128);
   for (const p of pemandangan){ const d = p.m - S.m; p.obj.visible = !p.obj.userData.hilang && d + (p.panjang || 0) > -16 && d < jarakP; }
   for (const k of S.kendaraan){
     const bkx = belokJalan(k.m), sk = sudutJalan(k.m);
@@ -306,6 +304,7 @@ function gambar(kini){
       dimEl.style.setProperty("--dimX", xPct);
       dimEl.style.opacity = nyalaDim ? (0.28 + dekat * 0.52).toFixed(2) : "0";
     }
+    lampuDimUgal.color.setHex(0xeef7ff);
     lampuDimUgal.position.set(xLajur + belokJalan(S.m - 2), yP + 1.45, -S.m + 2.4);
     lampuDimUgal.intensity = nyalaDim ? (1.8 + dekat * 4.5) : 0;
     // 2 berkas sorot lampu tembak lurus memanjang rata di atas aspal (tanpa miring/gimbal roll!)
@@ -397,9 +396,9 @@ function gambar(kini){
       stroboEl.style.setProperty("--stX", biruNyala ? "34%" : "66%");
       stroboEl.style.opacity = (S.ditangkap ? 0.52 : (0.18 + dekatPJR * 0.48)).toFixed(2);
     }
-    lampuPolisi.color.setHex(biruNyala ? 0x1e78ff : 0xff2830);
-    lampuPolisi.position.set(pxDunia + (biruNyala ? -1.4 : 1.4), yP + 2.1, -S.m + (S.ditangkap ? -2.2 : 3.2));
-    lampuPolisi.intensity = S.ditangkap ? 4.2 : (1.2 + dekatPJR * 3.8);
+    lampuDimUgal.color.setHex(biruNyala ? 0x1e78ff : 0xff2830);
+    lampuDimUgal.position.set(pxDunia + (biruNyala ? -1.4 : 1.4), yP + 2.1, -S.m + (S.ditangkap ? -2.2 : 3.2));
+    lampuDimUgal.intensity = S.ditangkap ? 4.2 : (1.2 + dekatPJR * 3.8);
     if (typeof SUARA !== "undefined" && SUARA.updateSirine){
       SUARA.updateSirine(S.kejarPolisi && !S.ditangkap, dekatPJR);
     }
@@ -431,7 +430,7 @@ function gambar(kini){
     }
   } else {
     if (stroboEl) stroboEl.style.opacity = "0";
-    lampuPolisi.intensity = 0;
+    if (!ugalBelakang) lampuDimUgal.intensity = 0;
     if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
     if (pjrObj){ pjrObj.mobil.visible = false; pjrObj.petugas.visible = false; }
   }

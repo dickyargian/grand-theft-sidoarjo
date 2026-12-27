@@ -1,13 +1,14 @@
 "use strict";
 // ---------- mesin 3D (dioptimasi untuk FPS tinggi di laptop & HP) ----------
+const IS_HP = matchMedia("(pointer: coarse)").matches || innerWidth < 760;
 let modeGrafis = baca("gts.grafis", "pixel");
-const renderer = new THREE.WebGLRenderer({canvas:$("game"), antialias:true, powerPreference:"high-performance"});
+const renderer = new THREE.WebGLRenderer({canvas:$("game"), antialias:!IS_HP, powerPreference:"high-performance"});
 const PIXEL_BISA = renderer.capabilities.isWebGL2;               // gaya pixel butuh tekstur kedalaman (WebGL2)
 if (!["pixel","normal","ringan"].includes(modeGrafis) || (modeGrafis === "pixel" && !PIXEL_BISA)) modeGrafis = "normal";
-// Mode pixel: satu pixel gambar = beberapa pixel layar utuh (min. 2), sasaran sekitar 800 baris
+// Mode pixel: satu pixel gambar = beberapa pixel layar utuh (min. 2), sasaran ~540 baris (HP) / ~680 baris (desktop) agar enteng & tajam
 function rasioLayar(){
   const dpr = devicePixelRatio || 1;
-  if (modeGrafis === "pixel") return dpr / Math.max(2, Math.round(innerHeight * dpr / 800));
+  if (modeGrafis === "pixel") return dpr / Math.max(2, Math.round(innerHeight * dpr / (IS_HP ? 540 : 680)));
   return Math.min(dpr, modeGrafis === "ringan" ? 1 : 1.25);
 }
 renderer.setPixelRatio(rasioLayar());
@@ -15,7 +16,7 @@ renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = modeGrafis !== "ringan";
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = IS_HP ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, 1, .1, 600);
 const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x94714a, .6);
@@ -23,7 +24,7 @@ const matahari = new THREE.DirectionalLight(0xffe8b8, 1.25);
 // suasana siang ala Warung Life Simulator: matahari keemasan hangat, kabut krem lembut, rumput tropis kaya (tidak pucat/neon)
 Object.assign(SUASANA.siang, {sinar:0xffe4ad, kuat:1.28, bawah:0xf0d6ad, hemi:.72, paparan:1.05, rumput:0x5b8234, kabut:[62, 235]});
 matahari.castShadow = modeGrafis !== "ringan";
-matahari.shadow.mapSize.set(1024, 1024);
+matahari.shadow.mapSize.set(IS_HP ? 512 : 1024, IS_HP ? 512 : 1024);
 Object.assign(matahari.shadow.camera, {left:-13, right:13, top:19, bottom:-19, near:4, far:72});   // rapat di sekitar pemain
 matahari.shadow.normalBias = .02;
 matahari.shadow.bias = -.0004;

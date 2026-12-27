@@ -445,6 +445,7 @@ function bangunKoridorTambahan(L){
     baris(tol.masuk + 4, tol.keluar - 4, 6, (m, i) => {
       const diLayang = fly && m > fly.dari && m < fly.sampai;
       const obj = gabung(diLayang ? ruasTolLayang(i % 5 === 2) : ruasTolDarat(i % 5 === 2));
+      obj.traverse(o => { if (o.isMesh) o.castShadow = false; });
       obj.position.set(belokJalan(m), tinggi(m), -m);
       obj.rotation.set(Math.atan(miring(m)), -sudutJalan(m), 0, "YXZ");
       dunia.add(obj); pemandangan.push({obj, m});

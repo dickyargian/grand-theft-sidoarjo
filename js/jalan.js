@@ -123,8 +123,11 @@ pita(.36, m => 4.4 + geser(m), .13, 3, matJalan(texStrip));
 const rumputMedian = pita(m => Math.max(.02, geser(m)), m => 4.31 + geser(m)/2, .09, 4, matJalan(null, 0x5b8234));
 (() => { const t = texTanah.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.x = 3; rumputMedian.material.map = t; })();
 
+let _jalanM0 = NaN, _jalanL = null;
 function updateJalan(m){
   const m0 = Math.floor(m - 30);
+  if (m0 === _jalanM0 && L === _jalanL) return;
+  _jalanM0 = m0; _jalanL = L;
   const bxPusat = belokJalan(m);
   for (const p of PITA){
     const lebarTetap = typeof p.lebar === "number" && p.lebar > 200;

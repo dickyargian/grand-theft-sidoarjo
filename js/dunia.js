@@ -243,6 +243,8 @@ function taruh(obj, x, m, putar=0){
   // Lindungi koridor perlintasan kereta api dari bangunan/lapak/pohon yang ditaruh oleh koridor khusus
   if (!obj.userData.sendiri && typeof L !== "undefined" && L && zonaRelKA(L, m, 11.5) && Math.abs(x) >= 3.5) return obj;
   if (!obj.userData.jadi) obj = gabung(obj);
+  // Objek di luar koridor jalan (|x| > 10.5 m) tidak perlu masuk pass shadow map tiap frame (pangkas ratusan shadow caster!)
+  if (Math.abs(x) > 10.5) obj.traverse(o => { if (o.isMesh) o.castShadow = false; });
   const bx = typeof belokJalan === "function" ? belokJalan(m) : 0;
   const sd = typeof sudutJalan === "function" ? sudutJalan(m) : 0;
   obj.position.set(x + bx, tinggi(m, true), -m);
