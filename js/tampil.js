@@ -483,6 +483,30 @@ function gambar(kini){
       camera.position.set(belokJalan(S.m - 5) + S.x*.72, yP*.5 + tinggi(S.m - 5)*.5 + (tegak ? 3.9 : 3.15), -S.m + (tegak ? 6 : 5.2));
       camera.lookAt(belokJalan(S.m + 14) + S.x*.82, tinggi(S.m + 8) + (tegak ? .9 : 1.15), -S.m - 8);
     }
+  } else if (typeof modeGayane !== "undefined" && modeGayane){  // Showroom 360° "Gayane": kamera memutar penuh mengelilingi karakter & kendaraan
+    camera.up.set(0, 1, 0);
+    const gFov = tegak ? 54 : 46;
+    if (Math.abs(camera.fov - gFov) > .1){ camera.fov = gFov; camera.updateProjectionMatrix(); }
+    if (gayaneSpin && !gayaneDrag){
+      const dtCam = Math.min(0.05, Math.max(0.004, (kini - (gayaneKini || kini)) / 1000));
+      gayaneSudut = (gayaneSudut + dtCam * 0.62) % (Math.PI * 2);
+    }
+    gayaneKini = kini;
+    const isLariG = !!motorAktif().lari;
+    const dist = tegak ? (isLariG ? 3.55 : 3.85) : (isLariG ? 3.15 : 3.55);
+    const camY = yP + (tegak ? 1.50 : 1.52);
+    // Offset lookAt agar karakter berada di tengah ruang kosong (atas di HP, kiri-tengah di desktop)
+    const cx = pxDunia + Math.sin(gayaneSudut) * dist;
+    const cz = Math.cos(gayaneSudut) * dist;
+    camera.position.set(cx, camY, cz);
+    if (tegak){
+      camera.lookAt(pxDunia, yP + (isLariG ? 0.34 : 0.24), 0);
+    } else {
+      // Geser target ke kanan relatif terhadap arah pandang kamera agar karakter tampil di sisi kiri-tengah
+      const rightX = Math.cos(gayaneSudut) * 0.72;
+      const rightZ = -Math.sin(gayaneSudut) * 0.72;
+      camera.lookAt(pxDunia + rightX, yP + 0.94, rightZ);
+    }
   } else {                                                    // pratinjau tokoh di menu
     camera.up.set(0, 1, 0);
     const mFov = tegak ? 60 : 50;
@@ -819,7 +843,7 @@ function mulai(dariSesi = null){
 }
 function mulaiSekarang(dariSesi = null){
   if (!dariSesi && stageTerkunci(level)) return;
-  tutupModal();
+  tutupModal(); tutupGayane();
   tulis("gts.nama", $("nama").value.trim());
   if (modeEndless) totalJarakEndless = 0;
   if (dariSesi){
@@ -1158,31 +1182,87 @@ if ($("stLanjut")) $("stLanjut").onclick = () => { level = Math.min(LEVEL.length
 if ($("stSimpan")) $("stSimpan").onclick = unduhKartuFoto;
 if ($("stLagi"))   $("stLagi").onclick   = () => mulai(null);
 if ($("stMenu"))   $("stMenu").onclick   = () => { baru(); tampilMenu(); $("hasil").classList.add("sembunyi"); $("menu").classList.remove("sembunyi"); };
-// Pop-up terpadu Garasi / Pengaturan / Kontrol
+// Layar Showroom 360° "Gayane" (Kendaraan + Outfit) & Pop-up Pengaturan / Kontrol
+let modeGayane = false, gayaneSpin = true, gayaneDrag = false, gayaneSudut = 0.55, gayaneKini = 0, gayaneDragX = 0;
+const GAYANE_TABS = ["kendaraan","preset","atasan","celana","tas","helm","topi","cat"];
+let gayaneTabAktif = "kendaraan";
+
+function pilihTabGayane(tab){
+  gayaneTabAktif = GAYANE_TABS.includes(tab) ? tab : "kendaraan";
+  GAYANE_TABS.forEach(t => {
+    const bt = $("gtab_" + t), pn = $("gpan_" + t);
+    if (bt) bt.setAttribute("aria-selected", t === gayaneTabAktif);
+    if (pn) pn.classList.toggle("sembunyi", t !== gayaneTabAktif);
+  });
+  const body = document.querySelector("#layarGayane .gayaneBody");
+  if (body) body.scrollTop = 0;
+}
+function bukaGayane(tab){
+  tutupModal();
+  const el = $("layarGayane"); if (!el) return;
+  modeGayane = true;
+  gayaneKini = performance.now();
+  el.classList.remove("sembunyi");
+  $("menu").classList.add("tertutup");
+  renderMotor();
+  renderGarasi();
+  pilihTabGayane(tab || gayaneTabAktif);
+}
+function tutupGayane(){
+  const el = $("layarGayane"); if (!el || !modeGayane) return;
+  modeGayane = false;
+  gayaneDrag = false;
+  el.classList.add("sembunyi");
+  $("menu").classList.remove("tertutup");
+  if ($("bukaGayane")) $("bukaGayane").focus({preventScroll:true});
+}
+if ($("bukaGayane")) $("bukaGayane").onclick = () => bukaGayane();
+if ($("tutupGayane")) $("tutupGayane").onclick = tutupGayane;
+if ($("togglePutarGayane")) $("togglePutarGayane").onclick = () => {
+  gayaneSpin = !gayaneSpin;
+  $("togglePutarGayane").setAttribute("aria-pressed", gayaneSpin);
+  $("togglePutarGayane").textContent = gayaneSpin ? "Putar 360°" : "Diam";
+};
+GAYANE_TABS.forEach(t => { if ($("gtab_" + t)) $("gtab_" + t).onclick = () => pilihTabGayane(t); });
+const _gStage = $("gayaneStage");
+if (_gStage){
+  _gStage.addEventListener("pointerdown", e => {
+    gayaneDrag = true; gayaneDragX = e.clientX;
+    if (_gStage.setPointerCapture) try { _gStage.setPointerCapture(e.pointerId); } catch(_){}
+  });
+  _gStage.addEventListener("pointermove", e => {
+    if (!gayaneDrag) return;
+    const dx = e.clientX - gayaneDragX; gayaneDragX = e.clientX;
+    gayaneSudut = (gayaneSudut - dx * 0.012 + Math.PI * 2) % (Math.PI * 2);
+  });
+  const endDrag = () => { gayaneDrag = false; };
+  _gStage.addEventListener("pointerup", endDrag);
+  _gStage.addEventListener("pointercancel", endDrag);
+}
+
 function bukaTabModal(tab){
+  tutupGayane();
   const m = $("modalSetting"); if (!m) return;
   const baruDibuka = m.classList.contains("sembunyi");
   m.classList.remove("sembunyi"); $("menu").classList.add("tertutup");
-  [["Garasi","tabGarasi","panelGarasi"],["Setting","tabSetting","panelSetting"],["Kontrol","tabKontrol","panelKontrol"]].forEach(([k, tb, pn]) => {
+  [["Setting","tabSetting","panelSetting"],["Kontrol","tabKontrol","panelKontrol"]].forEach(([k, tb, pn]) => {
     const aktif = k === tab;
     if ($(tb)) $(tb).setAttribute("aria-selected", aktif);
     if ($(pn)) $(pn).classList.toggle("sembunyi", !aktif);
-    if (aktif && baruDibuka) $(tb).focus({preventScroll:true});
+    if (aktif && baruDibuka && $(tb)) $(tb).focus({preventScroll:true});
   });
   m.querySelector(".modalBody").scrollTop = 0;
 }
 function tutupModal(){
   const m = $("modalSetting"); if (!m || m.classList.contains("sembunyi")) return;
-  const asal = $("tabGarasi").getAttribute("aria-selected") === "true" ? "bukaGarasi" : "bukaSetting";
-  m.classList.add("sembunyi"); $("menu").classList.remove("tertutup"); $(asal).focus({preventScroll:true});   // fokus kembali ke tombol pembuka
+  m.classList.add("sembunyi"); $("menu").classList.remove("tertutup");
+  if ($("bukaSetting")) $("bukaSetting").focus({preventScroll:true});
 }
-if ($("bukaGarasi"))  $("bukaGarasi").onclick  = () => bukaTabModal("Garasi");
 if ($("bukaSetting")) $("bukaSetting").onclick = () => bukaTabModal("Setting");
-if ($("tabGarasi"))   $("tabGarasi").onclick   = () => bukaTabModal("Garasi");
 if ($("tabSetting"))  $("tabSetting").onclick  = () => bukaTabModal("Setting");
 if ($("tabKontrol"))  $("tabKontrol").onclick  = () => bukaTabModal("Kontrol");
 if ($("tutupModal"))  $("tutupModal").onclick  = tutupModal;
 if ($("modalSetting")) $("modalSetting").addEventListener("click", e => { if (e.target === $("modalSetting")) tutupModal(); });
-addEventListener("keydown", e => { if (e.key === "Escape") tutupModal(); });
+addEventListener("keydown", e => { if (e.key === "Escape"){ tutupModal(); tutupGayane(); } });
 ukur(); baru(); pilih(pilihan); tampilMenu();
 requestAnimationFrame(putar);

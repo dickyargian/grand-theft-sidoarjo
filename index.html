@@ -126,6 +126,30 @@
   .spekKaki { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }
   .toko { display:flex; flex-wrap:wrap; gap:8px; }
   .toko button { font-size:16px; padding-left:9px; padding-right:9px; }
+
+  #menu.tertutup { visibility:hidden; pointer-events:none; }
+  /* Layar Showroom "Gayane": kamera berputar 360° menampilkan karakter & kendaraan secara penuh */
+  #layarGayane { position:fixed; inset:0; z-index:22; pointer-events:none; display:flex; align-items:stretch; justify-content:flex-end; padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); }
+  #layarGayane.sembunyi { display:none; }
+  #gayaneStage { position:fixed; inset:0; pointer-events:auto; cursor:grab; touch-action:none; }
+  #gayaneStage:active { cursor:grabbing; }
+  .gayaneTopBar { position:fixed; left:calc(14px + env(safe-area-inset-left)); top:calc(14px + env(safe-area-inset-top)); z-index:24; display:flex; align-items:center; gap:8px; pointer-events:auto; }
+  .gayaneTopBar button { min-height:40px; padding:4px 11px 8px; font-size:17px; }
+  .gayaneHint { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(14px + env(safe-area-inset-bottom)); z-index:23; background:rgba(32,27,26,.78); color:#fff; padding:5px 11px; font-size:16px; pointer-events:none; box-shadow:0 -2px 0 0 var(--tinta), 0 2px 0 0 var(--tinta), -2px 0 0 0 var(--tinta), 2px 0 0 0 var(--tinta); }
+  .gayanePanel { position:relative; z-index:24; pointer-events:auto; width:min(410px, 42vw); max-height:100%; display:flex; flex-direction:column; background:var(--kertas); color:var(--tinta); box-shadow:var(--kotak); padding:16px 14px 12px; }
+  .gayanePanel::before { content:""; position:absolute; left:0; right:0; top:0; height:10px; background:repeating-linear-gradient(90deg, var(--tinta) 0 14px, var(--putih) 14px 28px); }
+  .gayaneHead { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .gayaneTitle { font-size:26px; line-height:1; letter-spacing:1px; }
+  .gayaneGender { display:flex; gap:6px; align-items:center; }
+  .gayaneGender button { min-height:36px; padding:2px 10px 6px; font-size:16px; }
+  .gayaneTabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:8px; border-bottom:3px solid var(--tinta); }
+  .gayaneTabs button { min-height:36px; padding:3px 9px 6px; font-size:16px; flex:0 0 auto; }
+  .gayaneTabs button[aria-selected="true"] { --muka:var(--tinta); --bibir:#000; --huruf:var(--putih); }
+  .gayaneBody { overflow-y:auto; flex:1; padding:2px 2px 6px; }
+  .gayanePanel .pickBox { margin-bottom:10px; }
+  .gayaneNamaRow { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+  .gayaneNamaRow input { margin-bottom:0; flex:1; }
+  #bukaGayane { --muka:var(--kuning); --bibir:var(--kuningGelap); }
   .tombolKtr { display:grid; grid-template-columns:auto 1fr; gap:10px 14px; align-items:center; font-size:18px; line-height:1.15; }
   .tombolKtr dt { display:flex; gap:7px; padding:0 2px; }
   kbd { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:28px; padding:0 7px 3px; font:inherit; font-size:18px; background:var(--putih); box-shadow:0 -2px 0 0 var(--tinta), 0 2px 0 0 var(--tinta), -2px 0 0 0 var(--tinta), 2px 0 0 0 var(--tinta), inset 0 -3px 0 0 var(--kertasGelap); }
@@ -259,6 +283,13 @@
     #menu .kartu:has(#lanjutSesi:not(.sembunyi)) .logoPanjang { margin-bottom:10px; }
     #modalSetting { align-items:flex-end; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); background:transparent; }
     #modalSetting .modalBox { max-height:58dvh; }
+    /* Showroom Gayane di HP tegak: 54% layar atas 100% terbuka untuk karakter 360°, panel kompak di bawah */
+    #layarGayane { align-items:flex-end; justify-content:center; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); }
+    .gayanePanel { width:min(430px, 100%); max-height:46dvh; padding:14px 11px 10px; }
+    .gayaneTabs { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; gap:5px; padding-bottom:7px; margin-bottom:8px; }
+    .gayaneTabs::-webkit-scrollbar { display:none; }
+    .gayaneTopBar { left:10px; top:calc(10px + env(safe-area-inset-top)); right:10px; justify-content:space-between; }
+    .gayaneHint { left:50%; transform:translateX(-50%); bottom:calc(46dvh + 16px + env(safe-area-inset-bottom)); font-size:14px; padding:3px 9px; white-space:nowrap; }
   }
   @media (max-width:400px) { .tabBtn .ik { display:none; } }
   @media (max-aspect-ratio:1/1) and (max-height:700px) { #menu .menuSub { display:none; } #menu .logoPanjang { margin-bottom:9px; } }
@@ -407,16 +438,8 @@
     <img class="logoPanjang" src="aset/logo/logo-panjang.png" width="233" height="37" alt="">
     <p class="menuSub">Mau ngopi, tapi jalanannya tidak mendukung.</p>
 
-    <div class="pickBox">
-      <div class="pickLbl kecil"><button id="cekSoundMenu" type="button" class="miniAct"><i class="ik" data-i="geber"></i>Geber</button><span id="poin"></span></div>
-      <div class="pickRow">
-        <button id="mtKurang" class="navBtn" aria-label="Motor sebelumnya"><i class="ik" data-i="kiri"></i></button>
-        <div class="pickNilai"><div id="infoMotor"></div><div id="ringkasMotor" class="ringkasBar"></div></div>
-        <button id="mtTambah" class="navBtn" aria-label="Motor berikutnya"><i class="ik" data-i="kanan"></i></button>
-      </div>
-    </div>
-
     <div class="pickBox rambu">
+      <div class="pickLbl kecil"><span>Pilih rute</span><span id="poin"></span></div>
       <div class="pickRow">
         <button id="lvKurang" class="navBtn" aria-label="Stage sebelumnya"><i class="ik" data-i="kiri"></i></button>
         <div id="infoLevel"></div>
@@ -428,50 +451,104 @@
     <button id="lanjutSesi" type="button" class="lanjutSesiBtn penuh sembunyi"></button>
     <div class="aksiGrid">
       <button id="modeEndless" type="button" class="pilih" aria-pressed="false"></button>
-      <button id="bukaGarasi" type="button"><i class="ik" data-i="garasi"></i>Garasi</button>
+      <button id="bukaGayane" type="button"><i class="ik" data-i="garasi"></i>Gayane</button>
       <button id="bukaSetting" type="button"><i class="ik" data-i="setelan"></i>Pengaturan</button>
     </div>
   </div>
 </div>
 
-<!-- Pop-up Terpadu: Garasi, Pengaturan, & Kontrol -->
-<div id="modalSetting" class="modalBg sembunyi" role="dialog" aria-modal="true" aria-label="Garasi dan Pengaturan">
+<!-- Layar Showroom 360° "Gayane" (Kendaraan + Outfit Lengkap) -->
+<div id="layarGayane" class="sembunyi" role="dialog" aria-modal="true" aria-label="Gayane — Pilih Kendaraan dan Outfit">
+  <div id="gayaneStage" aria-label="Geser untuk memutar kamera 360 derajat"></div>
+  <div class="gayaneTopBar">
+    <button id="tutupGayane" type="button"><i class="ik" data-i="kiri"></i>Kembali</button>
+    <button id="togglePutarGayane" type="button" class="pilih" aria-pressed="true">Putar 360°</button>
+  </div>
+  <div class="gayaneHint">Geser layar untuk putar 360°</div>
+  <div class="gayanePanel">
+    <div class="gayaneHead">
+      <div class="gayaneTitle">GAYANE</div>
+      <div class="gayaneGender">
+        <button id="p0" class="pilih" aria-pressed="true">Pemuda</button>
+        <button id="p1" class="pilih" aria-pressed="false">Pemudi</button>
+      </div>
+    </div>
+    <div class="gayaneTabs" role="tablist" aria-label="Kategori Gayane">
+      <button id="gtab_kendaraan" type="button" role="tab" aria-selected="true">Kendaraan</button>
+      <button id="gtab_preset"    type="button" role="tab" aria-selected="false">Preset</button>
+      <button id="gtab_atasan"    type="button" role="tab" aria-selected="false">Atasan</button>
+      <button id="gtab_celana"    type="button" role="tab" aria-selected="false">Celana</button>
+      <button id="gtab_tas"       type="button" role="tab" aria-selected="false">Tas</button>
+      <button id="gtab_helm"      type="button" role="tab" aria-selected="false">Helm</button>
+      <button id="gtab_topi"      type="button" role="tab" aria-selected="false">Topi</button>
+      <button id="gtab_cat"       type="button" role="tab" aria-selected="false">Cat</button>
+    </div>
+    <div class="gayaneBody">
+      <div id="gpan_kendaraan">
+        <div class="pickBox">
+          <div class="pickLbl kecil"><button id="cekSoundMenu" type="button" class="miniAct"><i class="ik" data-i="geber"></i>Geber</button><span>Kendaraan</span></div>
+          <div class="pickRow">
+            <button id="mtKurang" class="navBtn" aria-label="Kendaraan sebelumnya"><i class="ik" data-i="kiri"></i></button>
+            <div class="pickNilai"><div id="infoMotor"></div><div id="ringkasMotor" class="ringkasBar"></div></div>
+            <button id="mtTambah" class="navBtn" aria-label="Kendaraan berikutnya"><i class="ik" data-i="kanan"></i></button>
+          </div>
+        </div>
+        <div class="gayaneNamaRow">
+          <input id="nama" maxlength="12" placeholder="Tulis namamu" autocomplete="off" aria-label="Nama tokoh">
+        </div>
+        <div id="spekMotor" class="spekBox" aria-label="Spesifikasi motor"></div>
+      </div>
+
+      <div id="gpan_preset" class="sembunyi">
+        <div class="secLbl">Preset gaya cepat (Kalcer & Wibu)</div>
+        <div id="tokoPreset" class="toko" aria-label="Pilih preset gaya"></div>
+      </div>
+
+      <div id="gpan_atasan" class="sembunyi">
+        <div class="secLbl">Atasan / Jaket & Cosplay</div>
+        <div id="tokoOutfit" class="toko" aria-label="Pilih atasan"></div>
+      </div>
+
+      <div id="gpan_celana" class="sembunyi">
+        <div class="secLbl">Celana / Bawahan</div>
+        <div id="tokoCelana" class="toko" aria-label="Pilih celana"></div>
+      </div>
+
+      <div id="gpan_tas" class="sembunyi">
+        <div class="secLbl">Tas & Prop Punggung</div>
+        <div id="tokoTas" class="toko" aria-label="Pilih tas"></div>
+      </div>
+
+      <div id="gpan_helm" class="sembunyi">
+        <div class="secLbl">Helm</div>
+        <div id="tokoHelm" class="toko" aria-label="Pilih helm"></div>
+      </div>
+
+      <div id="gpan_topi" class="sembunyi">
+        <div class="secLbl">Topi & Aksesoris Kepala</div>
+        <div id="tokoTopi" class="toko" aria-label="Pilih topi"></div>
+      </div>
+
+      <div id="gpan_cat" class="sembunyi">
+        <div class="secLbl">Cat motor / sepeda / sepatu lari</div>
+        <div id="tokoCat" class="toko" aria-label="Pilih cat kendaraan"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pop-up Pengaturan & Kontrol -->
+<div id="modalSetting" class="modalBg sembunyi" role="dialog" aria-modal="true" aria-label="Pengaturan dan Kontrol">
   <div class="modalBox">
     <div class="modalHead">
       <div class="modalTabs kecil" role="tablist">
-        <button id="tabGarasi" type="button" class="tabBtn" role="tab" aria-selected="true"><i class="ik" data-i="garasi"></i>Garasi</button>
-        <button id="tabSetting" type="button" class="tabBtn" role="tab" aria-selected="false"><i class="ik" data-i="setelan"></i>Pengaturan</button>
+        <button id="tabSetting" type="button" class="tabBtn" role="tab" aria-selected="true"><i class="ik" data-i="setelan"></i>Pengaturan</button>
         <button id="tabKontrol" type="button" class="tabBtn" role="tab" aria-selected="false"><i class="ik" data-i="kontrol"></i>Kontrol</button>
       </div>
       <button id="tutupModal" type="button" class="tutupBtn" aria-label="Tutup"><i class="ik" data-i="tutup"></i></button>
     </div>
     <div class="modalBody">
-      <div id="panelGarasi">
-        <div class="secLbl">Profil pengendara</div>
-        <input id="nama" maxlength="12" placeholder="Tulis namamu" autocomplete="off" aria-label="Nama tokoh">
-        <div class="baris">
-          <button id="p0" class="pilih" aria-pressed="true">Pemuda</button>
-          <button id="p1" class="pilih" aria-pressed="false">Pemudi</button>
-        </div>
-        <div class="secLbl">Spesifikasi kendaraan</div>
-        <div id="spekMotor" class="spekBox" aria-label="Spesifikasi motor"></div>
-        <div class="secLbl">Preset gaya cepat (Kalcer & Wibu)</div>
-        <div id="tokoPreset" class="toko" aria-label="Pilih preset gaya"></div>
-        <div class="secLbl">Atasan / Jaket & Cosplay</div>
-        <div id="tokoOutfit" class="toko" aria-label="Pilih atasan"></div>
-        <div class="secLbl">Celana / Bawahan</div>
-        <div id="tokoCelana" class="toko" aria-label="Pilih celana"></div>
-        <div class="secLbl">Tas & Prop Punggung</div>
-        <div id="tokoTas" class="toko" aria-label="Pilih tas"></div>
-        <div class="secLbl">Helm</div>
-        <div id="tokoHelm" class="toko" aria-label="Pilih helm"></div>
-        <div class="secLbl">Topi & Aksesoris Kepala</div>
-        <div id="tokoTopi" class="toko" aria-label="Pilih topi"></div>
-        <div class="secLbl">Cat motor / sepeda / sepatu lari</div>
-        <div id="tokoCat" class="toko" aria-label="Pilih cat kendaraan"></div>
-      </div>
-
-      <div id="panelSetting" class="sembunyi">
+      <div id="panelSetting">
         <div class="secLbl">Tingkat kesulitan</div>
         <div class="baris" role="group" aria-label="Tingkat kesulitan">
           <button id="df_cupu" class="pilih" aria-pressed="false">CUPU</button>
@@ -593,8 +670,8 @@
 <script src="js/pixel.js?v=53"></script>
 <script src="js/jalan.js?v=54"></script>
 <script src="js/model.js?v=54"></script>
-<script src="js/glb.js?v=55"></script>
-<script src="js/karakter.js?v=52"></script>
+<script src="js/glb.js?v=58"></script>
+<script src="js/karakter.js?v=58"></script>
 <script src="js/rambu.js?v=29"></script>
 <script src="js/prop.js?v=9"></script>
 <script src="js/landmark.js?v=18"></script>
@@ -603,7 +680,7 @@
 <script src="js/koridor.js?v=7"></script>
 <script src="js/koridor2.js?v=53"></script>
 <script src="js/horizon.js?v=9"></script>
-<script src="js/inti.js?v=57"></script>
-<script src="js/tampil.js?v=56"></script>
+<script src="js/inti.js?v=58"></script>
+<script src="js/tampil.js?v=58"></script>
 </body>
 </html>
