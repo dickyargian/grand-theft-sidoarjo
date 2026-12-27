@@ -5,6 +5,8 @@
   python3 alat/rekam.py                 semua yang belum direkam (berhenti sendiri kalau jatah harian habis)
   python3 alat/rekam.py --ulang J03     rekam ulang satu omongan (boleh beberapa id)
   python3 alat/rekam.py --rencana       lihat pembagian rekaman tanpa memanggil API
+  --tokoh PJR,Narator                   hanya tokoh ini, dengan urutan ini
+  --maks 5                              paling banyak 5 permintaan ke Gemini
 
 Naskah dibaca dari js/ucapan.js. Kunci diambil dari GEMINI_API_KEY. Butuh `lame`.
 Rekaman mentah disimpan di audio_ref/omongan/ (tidak ikut repo).
@@ -15,7 +17,7 @@ AKAR = pathlib.Path(__file__).resolve().parent.parent
 HASIL, MENTAH = AKAR / "aset/suara/omongan", AKAR / "audio_ref/omongan"
 DAFTAR = HASIL / "daftar.json"
 MODEL, URL = "gemini-3.8-flash-tts", "https://generativelanguage.googleapis.com/v1beta/interactions"
-HZ, PER_REKAMAN, JEDA_API = 24000, 10, 21          # jatah gratis: 3 permintaan per menit
+HZ, PER_REKAMAN, JEDA_API = 24000, 15, 21          # jatah gratis: 3 permintaan per menit
 
 GAYA_P = "spontaneous and expressive street reaction in a thick Surabaya Javanese accent, loud and comedic"
 SUARA = {   # tokoh: (suara, gaya)
@@ -136,8 +138,14 @@ def main():
     if "--ulang" in arg: isi = [b for b in isi if b[0] in arg]
     else: isi = [b for b in isi if b[0] not in ada]
     if "--contoh" in arg: isi = [b for b in isi if b[0] in "P01 P02 P03 P09 P11 P20 J01 J03 J04 J05 U01 U02".split()]
+    ambil = lambda nama: arg[arg.index(nama) + 1] if nama in arg else None
     daftar = rencana(isi)
-    print(f"{len(isi)} omongan, {len(daftar)} rekaman")
+    if ambil("--tokoh"):
+        urut = ambil("--tokoh").split(",")
+        if salah := [u for u in urut if u not in SUARA]: sys.exit(f"Tokoh tidak dikenal: {salah}")
+        daftar = sorted((d for d in daftar if d[0] in urut), key=lambda d: urut.index(d[0]))
+    if ambil("--maks"): daftar = daftar[:int(ambil("--maks"))]
+    print(f"{sum(len(b) for _, b in daftar)} omongan, {len(daftar)} rekaman")
     if "--rencana" in arg:
         for k, b in daftar: print(f"  {k}: {b[0][0]}..{b[-1][0]} ({len(b)})")
         return

@@ -137,7 +137,7 @@ const UCAPAN = {
     return this.daftar && this.daftar[nama] ? nama : null;
   },
   muatDaftar(){
-    return this.janji || (this.janji = fetch("aset/suara/omongan/daftar.json").then(r => r.json()).then(d => { this.daftar = d; }).catch(() => { this.janji = null; }));
+    return this.janji || (this.janji = fetch("aset/suara/omongan/daftar.json", { cache:"no-cache" }).then(r => r.json()).then(d => { this.daftar = d; }).catch(() => { this.janji = null; }));
   },
   async siapkan(){                                         // diunduh pelan-pelan saat main; isi mp3 disimpan mentah supaya hemat memori
     if (this.memuat) return;
@@ -153,7 +153,7 @@ const UCAPAN = {
   },
   // Hanya yang dipakai di stage ini; sisanya (mis. pindah stage di Endless) diambil saat pertama kali dibutuhkan
   perlu(id){
-    if (id[0] === "J" && ["J02","J04","J06"].includes(id)) return true;      // dipakai juga oleh polisi kota
+    if (["J02","J04","J06","J12","J13","J14","J15","J16"].includes(id)) return !L.tol || +id.slice(1) < 12;   // polisi kota
     if (id[0] === "J" || id === "N03") return !!L.tol;
     return !id.includes("-") || +id.split("-")[1] === level + 1;
   },

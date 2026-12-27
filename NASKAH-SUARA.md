@@ -104,7 +104,7 @@ Angka bonus ("+30", "+5 Mood") tidak ikut diucapkan. Kolom **Teks** disalin pers
 | J10 | Cok, jalan tol khusus roda 4 mas... motoran kok nekat bablas! | Layar gagal, motor |
 | J11 | Cok, lari mlebu jalan tol... khusus roda 4 mas! | Layar gagal, pelari |
 
-J02, J04, dan J06 dipakai juga oleh polisi kota (Satlantas) di stage biasa. Omongan di bawah belum direkam, sementara tampil sebagai teks saja.
+J02, J04, dan J06 dipakai juga oleh polisi kota (Satlantas) di stage biasa. Omongan di bawah hanya untuk polisi kota.
 
 | ID | Teks | Kapan muncul |
 |---|---|---|
