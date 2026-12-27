@@ -119,7 +119,7 @@ const UCAPAN = {
   daftar: null, data: {}, saluran: {}, terakhir: {}, memuat: false,
   // Omongan yang sering terpicu diberi jeda lebih panjang (detik) supaya tidak cerewet
   JEDA: { P55:14, P09:6, P10:8, P51:8, P52:8, P53:6, P54:6, P01:0, P02:0, P03:0, P04:0 },
-  VOLUME: { Pengendara:.82, PJR:.36, Narator:.8 },
+  VOLUME: { Pengendara:.95, PJR:.42, Narator:.9 },
   indeks: null,
   kunci: t => t.toLowerCase().split(" +")[0].replace(/^(pak ogah|bocah-bocah): /, "").replace(/[^a-z0-9]/g, ""),
   cari(teks){
@@ -171,13 +171,13 @@ const UCAPAN = {
     const buf = await ac.decodeAudioData(mentah.slice(0)).catch(() => null);
     if (!buf || this.saluran[sal] !== ini || SUARA.bisu) return false;
     const src = ac.createBufferSource(), g = ac.createGain();
-    src.buffer = buf; g.gain.value = (this.VOLUME[tokoh] || .76) * keras;
+    src.buffer = buf; g.gain.value = (this.VOLUME[tokoh] || .9) * keras;
     let ujung = src;
     const sambung = n => { ujung.connect(n); ujung = n; };
     if (tokoh === "PJR") this.megafon().forEach(sambung);
     sambung(g);
     if (arah && ac.createStereoPanner){ const p = ac.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, arah)); sambung(p); }
-    ujung.connect(ac.destination);
+    ujung.connect(keluaran());
     ini.src = src; ini.g = g;
     // teksnya bertahan sampai suaranya habis, kecuali sudah diganti pesan lain
     if (S.pesanId === id) S.pesanSisa = Math.max(S.pesanSisa, buf.duration + .2);

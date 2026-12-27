@@ -7,7 +7,7 @@ function bunyi(frek, lama, tipe="square", keras=.08){
   o.type = tipe; o.frequency.value = frek;
   v.gain.setValueAtTime(keras, ac.currentTime);
   v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + lama);
-  o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + lama);
+  o.connect(v).connect(keluaran()); o.start(); o.stop(ac.currentTime + lama);
 }
 
 // ---------- keadaan ----------

@@ -25,18 +25,45 @@ const PROFIL_SUARA = {
   vario:     { nama:"Knalpot Matic Standar",      spek:"matic_std",  transmisi:"cvt",      idleHz:34, maxHz:96,  subMul:0.5, subGain:0.42, lpIdle:240, lpCruise:580,  lpLoad:1200, peakHz:165, peakGain:4.8, noiseHz:420,  noiseVol:0.036, vol:0.19, backfire:0.0  },
   kalcer:    { nama:"Knalpot Skuter Kalcer",      spek:"matic_std",  transmisi:"cvt",      idleHz:31, maxHz:88,  subMul:0.5, subGain:0.45, lpIdle:220, lpCruise:540,  lpLoad:1080, peakHz:150, peakGain:4.2, noiseHz:380,  noiseVol:0.032, vol:0.18, backfire:0.0  },
   vespa_std: { nama:"Knalpot Vespa 4-Tak Halus",  spek:"matic_std",  transmisi:"cvt",      idleHz:32, maxHz:92,  subMul:0.5, subGain:0.44, lpIdle:230, lpCruise:560,  lpLoad:1120, peakHz:160, peakGain:4.5, noiseHz:400,  noiseVol:0.032, vol:0.18, backfire:0.0  },
-  aerox:     { nama:"Knalpot Racing Matic Mberr", spek:"matic_race", transmisi:"cvt_vva",  idleHz:36, maxHz:116, subMul:0.5, subGain:0.58, lpIdle:310, lpCruise:800,  lpLoad:1800, peakHz:135, peakGain:7.0, noiseHz:560,  noiseVol:0.048, vol:0.22, backfire:0.42 },
+  aerox:     { nama:"Knalpot Racing Matic Mberr", spek:"matic_race", transmisi:"cvt_vva",  idleHz:36, maxHz:116, subMul:0.5, subGain:0.58, lpIdle:310, lpCruise:800,  lpLoad:1800, peakHz:135, peakGain:7.0, noiseHz:560,  noiseVol:0.048, vol:0.27, backfire:0.42 },
   nmax:      { nama:"Knalpot Maxi VVA Berisi",    spek:"matic_maxi", transmisi:"cvt_vva",  idleHz:35, maxHz:108, subMul:0.5, subGain:0.50, lpIdle:265, lpCruise:680,  lpLoad:1480, peakHz:148, peakGain:5.8, noiseHz:470,  noiseVol:0.040, vol:0.20, backfire:0.0  },
   pcx:       { nama:"Knalpot Maxi eSP+ Halus",    spek:"matic_std",  transmisi:"cvt",      idleHz:29, maxHz:94,  subMul:0.5, subGain:0.54, lpIdle:205, lpCruise:500,  lpLoad:1040, peakHz:118, peakGain:5.2, noiseHz:350,  noiseVol:0.027, vol:0.19, backfire:0.0  },
-  drag:      { nama:"Knalpot Racing Drag 250cc",  spek:"drag_brong", transmisi:"cvt_drag", idleHz:44, maxHz:152, subMul:0.5, subGain:0.52, lpIdle:420, lpCruise:1150, lpLoad:2350, peakHz:240, peakGain:7.5, noiseHz:880,  noiseVol:0.058, vol:0.24, backfire:0.82 },
+  drag:      { nama:"Knalpot Racing Drag 250cc",  spek:"drag_brong", transmisi:"cvt_drag", idleHz:44, maxHz:152, subMul:0.5, subGain:0.52, lpIdle:420, lpCruise:1150, lpLoad:2350, peakHz:240, peakGain:7.5, noiseHz:880,  noiseVol:0.058, vol:0.29, backfire:0.82 },
   supra:     { nama:"Knalpot Bebek 4-Tak (4 Gigi)", spek:"bebek_4t", transmisi:"gigi",     idleHz:33, maxHz:124, subMul:0.5, subGain:0.46, lpIdle:270, lpCruise:740,  lpLoad:1560, peakHz:210, peakGain:5.4, noiseHz:520,  noiseVol:0.042, vol:0.20, backfire:0.12, gigi:[0, 6.2, 11.4, 16.5, 23] },
-  rxking:    { nama:"Knalpot 2-Tak RX-King (5 Gigi)", spek:"duatak_rx", transmisi:"gigi",  idleHz:52, maxHz:215, subMul:0.5, subGain:0.24, lpIdle:520, lpCruise:1450, lpLoad:2950, peakHz:640, peakGain:6.8, noiseHz:1450, noiseVol:0.056, vol:0.21, backfire:0.35, gigi:[0, 5.8, 10.6, 15.4, 20.2, 26] },
+  rxking:    { nama:"Knalpot 2-Tak RX-King (5 Gigi)", spek:"duatak_rx", transmisi:"gigi",  idleHz:52, maxHz:215, subMul:0.5, subGain:0.24, lpIdle:520, lpCruise:1450, lpLoad:2950, peakHz:640, peakGain:6.8, noiseHz:1450, noiseVol:0.056, vol:0.24, backfire:0.35, gigi:[0, 5.8, 10.6, 15.4, 20.2, 26] },
   vespa_2t:  { nama:"Knalpot 2-Tak Vespa Klasik", spek:"duatak_vsp", transmisi:"gigi",     idleHz:40, maxHz:145, subMul:0.5, subGain:0.36, lpIdle:340, lpCruise:920,  lpLoad:1850, peakHz:390, peakGain:5.8, noiseHz:820,  noiseVol:0.045, vol:0.20, backfire:0.18, gigi:[0, 7.5, 13.8, 21] },
   rb_canyon: { nama:"Freehub Roadbike (Adem)",    spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:500,  noiseVol:0.022, vol:0.045, backfire:0.0, freehub:1 },
   rb_fixie:  { nama:"Doltrap Fixie (Senyap)",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:450,  noiseVol:0.018, vol:0.040, backfire:0.0 },
   mtb:       { nama:"Ban Tahu & Freehub MTB",     spek:"matic_std",  transmisi:"sepeda",   idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:300,  noiseVol:0.030, vol:0.060, backfire:0.0, freehub:.72, banTahu:true },
   lari:      { nama:"Derap Sepatu",               spek:"matic_std",  transmisi:"lari",     idleHz:30, maxHz:40,  subMul:0.5, subGain:0.0,  lpIdle:200, lpCruise:400,  lpLoad:600,  peakHz:200, peakGain:0.0, noiseHz:300,  noiseVol:0.0,   vol:0.0,   backfire:0.0 }
 };
+
+// Lapisan "serak": bunyi dasar knalpot (34-200 Hz) hampir tidak keluar dari speaker HP, jadi harmonik 400-3000 Hz ditambahkan
+// lewat saturasi. [keras, batas atas Hz]: disetel dari ukuran lewat tiruan speaker HP; racing paling keras.
+const SERAK = {
+  vario:[1.5,1500], kalcer:[1.75,1400], vespa_std:[1.5,1450], pcx:[1.45,1400], nmax:[1.5,1700], supra:[1.35,1900],
+  vespa_2t:[.85,2300], aerox:[1.9,2300], rxking:[1,3200], drag:[1.45,2800]
+};
+let KURVA_SERAK = null;
+function buatSerak(ctx, id){
+  const [keras, atas] = SERAK[id] || [0, 1500];
+  if (!KURVA_SERAK) KURVA_SERAK = Float32Array.from({ length:1024 }, (_, i) => Math.tanh((i / 511.5 - 1) * 4));
+  const ws = ctx.createWaveShaper(), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+  ws.curve = KURVA_SERAK; hp.type = "highpass"; hp.frequency.value = 380; lp.type = "lowpass"; lp.frequency.value = atas; lp.Q.value = .5; g.gain.value = keras;
+  ws.connect(hp).connect(lp).connect(g);
+  return { masuk:ws, lp, g };
+}
+
+// Semua suara lewat satu pembatas supaya knalpot, klakson, dan omongan yang berbarengan tidak pecah
+let PEMBATAS = null;
+function keluaran(){
+  if (PEMBATAS && PEMBATAS.context === ac) return PEMBATAS;
+  const c = ac.createDynamicsCompressor(), g = ac.createGain();
+  c.threshold.value = -8; c.knee.value = 8; c.ratio.value = 12; c.attack.value = .002; c.release.value = .12;
+  g.gain.value = .72;                                       // menetralkan penguatan otomatis bawaan kompresor
+  c.connect(g).connect(ac.destination);
+  return PEMBATAS = c;
+}
 
 function buatPinkNoise(ctx, dur = 3) {
   const len = Math.floor(ctx.sampleRate * dur);
@@ -151,11 +178,13 @@ const SUARA = {
       osc2.connect(g2).connect(filtPeak);
       oscSub.connect(subGain).connect(filtPeak);
       filtPeak.connect(filtLP).connect(comp).connect(master);
+      const serak = buatSerak(ac, this.motorId);
+      filtPeak.connect(serak.masuk); serak.g.connect(master);
       noiseSrc.connect(noiseFilt).connect(noiseGain).connect(master);
-      master.connect(ac.destination);
+      master.connect(keluaran());
 
       osc1.start(); osc2.start(); oscSub.start(); noiseSrc.start();
-      this.rig = { osc1, osc2, oscSub, g2, subGain, filtPeak, filtLP, noiseFilt, noiseGain, master };
+      this.rig = { osc1, osc2, oscSub, g2, subGain, filtPeak, filtLP, noiseFilt, noiseGain, serak, master };
       this.siapkanDiesel();
       this.muatKlaksonUgal();
       this.muatKlaksonMotor();
@@ -211,7 +240,7 @@ const SUARA = {
       oscTurbo.connect(gTurbo).connect(master);
       lp.connect(master);
       nSrc.connect(nFlt).connect(nG).connect(master);
-      master.connect(ac.destination);
+      master.connect(keluaran());
 
       oscD.start(); oscSub.start(); oscTurbo.start(); nSrc.start();
       this.dieselRig = { oscD, oscSub, oscTurbo, gTurbo, lp, master };
@@ -253,6 +282,7 @@ const SUARA = {
     r.filtPeak.frequency.setTargetAtTime(p.peakHz, t, 0.06);
     r.filtPeak.gain.setTargetAtTime(p.peakGain, t, 0.06);
     r.noiseFilt.frequency.setTargetAtTime(p.noiseHz, t, 0.06);
+    r.serak.g.gain.setTargetAtTime((SERAK[motorId] || [0])[0], t, 0.06);
   },
 
   hitungRpm(v, p) {
@@ -280,16 +310,16 @@ const SUARA = {
       const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 340 + Math.random() * 220; bp.Q.value = 1.4;
       const g = ac.createGain();
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.11 * intensitas, t + 0.012);
+      g.gain.linearRampToValueAtTime(0.2 * intensitas, t + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0008, t + 0.11);
-      src.connect(bp).connect(g).connect(ac.destination);
+      src.connect(bp).connect(g).connect(keluaran());
       src.start(t, Math.random() * 1.5, 0.13);
 
       const th = ac.createOscillator(), tg = ac.createGain();
       th.type = "triangle";
       th.frequency.setValueAtTime(125, t); th.frequency.exponentialRampToValueAtTime(42, t + 0.085);
-      tg.gain.setValueAtTime(0.09 * intensitas, t); tg.gain.exponentialRampToValueAtTime(0.0008, t + 0.09);
-      th.connect(tg).connect(ac.destination); th.start(t); th.stop(t + 0.095);
+      tg.gain.setValueAtTime(0.16 * intensitas, t); tg.gain.exponentialRampToValueAtTime(0.0008, t + 0.09);
+      th.connect(tg).connect(keluaran()); th.start(t); th.stop(t + 0.095);
     } catch (e) {}
   },
 
@@ -304,7 +334,7 @@ const SUARA = {
       o.frequency.exponentialRampToValueAtTime(1100 * nada, t + 0.014);
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.0005, t + 0.016);
-      o.connect(g).connect(ac.destination);
+      o.connect(g).connect(keluaran());
       o.start(t); o.stop(t + 0.018);
     } catch (e) {}
   },
@@ -317,11 +347,11 @@ const SUARA = {
       const o = ac.createOscillator(), g = ac.createGain();
       o.frequency.setValueAtTime(135 * acak, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.07);
       g.gain.setValueAtTime(0.16 * kuat, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.085);
-      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.09);
+      o.connect(g).connect(keluaran()); o.start(t); o.stop(t + 0.09);
       const n = ac.createBufferSource(), f = ac.createBiquadFilter(), h = ac.createGain();
       n.buffer = this.ambilPink(); f.type = "bandpass"; f.frequency.value = 1150 * acak; f.Q.value = 0.8;
       h.gain.setValueAtTime(0.13 * kuat, t); h.gain.exponentialRampToValueAtTime(0.0008, t + 0.05);
-      n.connect(f).connect(h).connect(ac.destination); n.start(t, Math.random() * 2, 0.06);
+      n.connect(f).connect(h).connect(keluaran()); n.start(t, Math.random() * 2, 0.06);
     } catch (e) {}
   },
   // Kobaran api di kaki saat lari ninja (dibuat sekali, volumenya mengikuti BOOST)
@@ -330,7 +360,7 @@ const SUARA = {
     if (!this.apiRig) {
       const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
       n.buffer = this.ambilPink(); n.loop = true; f.type = "bandpass"; f.frequency.value = 420; f.Q.value = 0.5; g.gain.value = 0.0001;
-      n.connect(f).connect(g).connect(ac.destination); n.start(); this.apiRig = { f, g };
+      n.connect(f).connect(g).connect(keluaran()); n.start(); this.apiRig = { f, g };
     }
     const t = ac.currentTime;
     this.apiRig.g.gain.setTargetAtTime(nyala ? 0.2 + Math.random() * 0.09 : 0.0001, t, nyala ? 0.05 : 0.09);
@@ -343,7 +373,7 @@ const SUARA = {
       const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
       o.type = "square"; o.frequency.value = 2350; lfo.frequency.value = 32; lg.gain.value = 170; lfo.connect(lg).connect(o.frequency);
       g.gain.setValueAtTime(0.0008, t); g.gain.linearRampToValueAtTime(0.05, t + 0.02); g.gain.setValueAtTime(0.05, t + 0.34); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.44);
-      o.connect(g).connect(ac.destination); o.start(t); lfo.start(t); o.stop(t + 0.46); lfo.stop(t + 0.46);
+      o.connect(g).connect(keluaran()); o.start(t); lfo.start(t); o.stop(t + 0.46); lfo.stop(t + 0.46);
     } catch (e) {}
   },
 
@@ -383,7 +413,8 @@ const SUARA = {
         out.gain.setValueAtTime(p.vol * 1.28, t + 0.28);
         out.gain.exponentialRampToValueAtTime(0.0008, t + 0.82);
         osc1.connect(pk); oscSub.connect(subG).connect(pk);
-        pk.connect(lp).connect(out).connect(ac.destination);
+        pk.connect(lp).connect(out).connect(keluaran());
+        const serak = buatSerak(ac, this.motorId); pk.connect(serak.masuk); serak.g.connect(out);
         osc1.start(t); oscSub.start(t); osc1.stop(t + 0.85); oscSub.stop(t + 0.85);
       } catch (e) {}
     }
@@ -478,7 +509,11 @@ const SUARA = {
     r.filtLP.frequency.setTargetAtTime(lpTarget, t, 0.06);
     r.noiseFilt.frequency.setTargetAtTime(p.noiseHz * (0.85 + this.rpmHalus * 0.55), t, 0.06);
     r.noiseGain.gain.setTargetAtTime(p.noiseVol * (0.3 + this.bebanHalus * 0.9), t, 0.06);
-    r.master.gain.setTargetAtTime(volTarget, t, 0.06);
+    const sr = SERAK[this.motorId];
+    if (sr) r.serak.lp.frequency.setTargetAtTime(sr[1] * (0.7 + this.bebanHalus * 0.4), t, 0.06);
+    // Knalpot mengalah sebentar saat ada yang bicara supaya omongannya jelas
+    const mengalah = typeof UCAPAN !== "undefined" && (UCAPAN.bicara("dekat") || UCAPAN.bicara("warga")) ? 0.55 : 1;
+    r.master.gain.setTargetAtTime(volTarget * mengalah, t, mengalah < 1 ? 0.05 : 0.12);
 
     // Letupan halus khas knalpot racing saat tutup gas / rem dari kecepatan tinggi
     if (p.backfire > 0.15 && tutupGas && v > 10 && (t - this.waktuLetup) > (0.45 + Math.random() * 0.35)) {
@@ -502,7 +537,7 @@ const SUARA = {
         const o = ac.createOscillator(), g = ac.createGain();
         o.type = "sine"; o.frequency.setValueAtTime(1960, t + d);
         g.gain.setValueAtTime(0.075, t + d); g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.17);
-        o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + 0.19);
+        o.connect(g).connect(keluaran()); o.start(t + d); o.stop(t + d + 0.19);
       } catch (e) {}
     });
   },
@@ -519,7 +554,7 @@ const SUARA = {
     const src = ac.createBufferSource(), g = ac.createGain();
     src.buffer = this.klaksonMotorBuf;
     g.gain.value = 0.22;
-    src.connect(g).connect(ac.destination);
+    src.connect(g).connect(keluaran());
     src.start();
   },
   klaksonUgalAktif: null,
@@ -542,8 +577,8 @@ const SUARA = {
       try {
         const src = ac.createBufferSource(), g = ac.createGain();
         src.buffer = this.klaksonUgalBuf;
-        g.gain.value = 0.17; // Desibel setara knalpot & diesel, 1x peringatan singkat tidak menenggelamkan suara mesin!
-        src.connect(g).connect(ac.destination);
+        g.gain.value = 0.13; // sedikit di bawah knalpot standar di speaker HP: peringatan, bukan suara utama
+        src.connect(g).connect(keluaran());
         const ref = { src, g };
         this.klaksonUgalAktif = ref;
         src.onended = () => { if (this.klaksonUgalAktif === ref) this.klaksonUgalAktif = null; };
@@ -564,7 +599,7 @@ const SUARA = {
       bp.frequency.setValueAtTime(jenis === "banjir" ? 520 : 220, t);
       bp.frequency.exponentialRampToValueAtTime(120, t + 0.45);
       const g = ac.createGain(); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-      src.connect(bp).connect(g).connect(ac.destination); src.start(t); src.stop(t + 0.6);
+      src.connect(bp).connect(g).connect(keluaran()); src.start(t); src.stop(t + 0.6);
       [0, 0.22, 0.46].forEach((d, i) => setTimeout(() => { try { bunyi(115 - i * 24, 0.16, "triangle", 0.08); } catch (e) {} }, d * 1000));
     } catch (e) {}
   },
@@ -592,7 +627,7 @@ const SUARA = {
       osc.type = "triangle"; osc.frequency.value = 680;
       bp.type = "bandpass"; bp.frequency.value = 920; bp.Q.value = 2.2;
       g.gain.value = 0.0001;
-      osc.connect(bp).connect(g).connect(ac.destination);
+      osc.connect(bp).connect(g).connect(keluaran());
       osc.start();
       this.sirineRig = { osc, bp, g, fase: 0, lastMs: performance.now() };
     } catch (e) {}
@@ -626,7 +661,7 @@ const SUARA = {
       const src = ac.createBufferSource(); src.buffer = this.ambilPink();
       const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(980, t); bp.Q.value = 1.4;
       const g = ac.createGain(); g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-      src.connect(bp).connect(g).connect(ac.destination); src.start(t); src.stop(t + 0.30);
+      src.connect(bp).connect(g).connect(keluaran()); src.start(t); src.stop(t + 0.30);
       bunyi(160, 0.16, "sawtooth", 0.14);
       setTimeout(() => { try { bunyi(420, 0.12, "square", 0.09); } catch (e) {} }, 55);
     } catch (e) {}
@@ -645,7 +680,7 @@ const SUARA = {
       const src = ac.createBufferSource(); src.buffer = this.ambilPink();
       const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(1600, t); bp.frequency.exponentialRampToValueAtTime(620, t + 0.55);
       const g = ac.createGain(); g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.60);
-      src.connect(bp).connect(g).connect(ac.destination); src.start(t); src.stop(t + 0.62);
+      src.connect(bp).connect(g).connect(keluaran()); src.start(t); src.stop(t + 0.62);
       [[960, 0, .14], [640, 160, .14], [960, 340, .18], [640, 540, .24]].forEach(([f, ms, d]) => {
         setTimeout(() => { try { bunyi(f, d, "triangle", 0.09); } catch (e) {} }, ms);
       });
