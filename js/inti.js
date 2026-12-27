@@ -169,7 +169,7 @@ function isiJalan(){
         }
         if (lawanArah){
           // Lampu depan putih terang pada motor lawan arah!
-          bola(obj, bahan(0xffffff, .1, 0, {emissive:0xfff6d0, emissiveIntensity:1.4}), 0, 0.92, -0.95, 0.13);
+          bola(obj, M.sorot, 0, 0.92, -0.95, 0.13);
         }
         const xAwal = emak ? Math.min(-0.8, lx + geser) : (lx + geser);
         S.kendaraan.push({ jenis, obj, m:S.barisBerikut + Math.random()*3, x:xAwal, tx:xAwal, w:b.w, p:b.panjang, v:lawanArah ? -10.5 : vBase, laju:lawanArah ? -10.5 : vBase*(BESAR[jenis] ? 1.3 : .75 + Math.random()*.6), henti:0, lewat:false, emak, emakBelok:false, lawanArah, sapaLawan:false });
@@ -526,8 +526,8 @@ function maju(dt){
     const bU = BENTUK[jenisUgal] || BENTUK.mobil;
     const objU = bU.buat();
     // Lampu strobo merah-biru di grille/atap mobil ugal!
-    const stM = bola(objU, bahan(0xff1a1a, .1, 0, {emissive:0xff1a1a, emissiveIntensity:1.6}), -0.45, 1.45, -1.6, 0.14); stM.userData.strobo = 1;
-    const stB = bola(objU, bahan(0x1a66ff, .1, 0, {emissive:0x1a66ff, emissiveIntensity:1.6}),  0.45, 1.45, -1.6, 0.14); stB.userData.strobo = 2;
+    const stM = bola(objU, M.stroboMerah, -0.45, 1.45, -1.6, 0.14); stM.userData.strobo = 1;
+    const stB = bola(objU, M.stroboBiru,  0.45, 1.45, -1.6, 0.14); stB.userData.strobo = 2;
     scene.add(objU);
     const vUgal = Math.max(S.v + 11.5, 27);
     const kUgal = { jenis:"ugal", obj:objU, m:S.m - 48, x:lxUgal, tx:lxUgal, w:2.1, p:4.75, v:vUgal, laju:vUgal, henti:0, lewat:false, ugal:true, namaUgal:Math.random() < .5 ? "PAJERO UGAL" : "FORTUNER UGAL" };
@@ -832,7 +832,7 @@ function maju(dt){
       totalJarakEndless += Math.round(L.jarak);
       level = (level + 1) % LEVEL.length;
       const savedMood = Math.min(100, S.mood + 18), savedOutfit = S.outfit;
-      baru(); S.jalan = true; S.mood = savedMood; S.outfit = savedOutfit;
+      baru(); S.jalan = true; S.mood = savedMood; S.outfit = savedOutfit; panaskan();
       pesan("Lanjut → " + LEVEL[level].kedai + "!");
       return;
     }

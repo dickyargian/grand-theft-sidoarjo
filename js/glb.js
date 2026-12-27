@@ -10,6 +10,117 @@
   const loader = new THREE.GLTFLoader();
   const DEFAULT_PANJANG = { motor:1.9, mobil:4.1, angkot:3.98, truk:5.9, bus:8.8, pickup:4.2, ontel:1.8 };
 
+  // ---------- gabung mesh per bahan ----------
+  // Model Sketchfab sering pecah jadi 60-120 mesh. Tiap mesh = satu perintah gambar, jadi disatukan sekali saat dimuat.
+  const PETA_BAHAN = ["map","normalMap","roughnessMap","metalnessMap","emissiveMap","aoMap","alphaMap","lightMap","bumpMap","clearcoatMap","clearcoatNormalMap","clearcoatRoughnessMap","transmissionMap"];
+  const bulat = v => Math.round((v || 0)*10)/10, matTitik = {};
+  // Bahan polos buram: warnanya bisa pindah ke warna titik, sehingga semua warna cukup satu bahan
+  const bahanPolos = m => m.isMeshStandardMaterial && !m.transparent && m.opacity >= 1 && !m.alphaTest && !m.flatShading && !(m.transmission > 0)
+    && !(m.emissive.getHex() && m.emissiveIntensity) && !PETA_BAHAN.some(k => m[k]);
+  function kunciBahan(m, golongan){
+    const w = c => c ? c.toArray().map(v => v.toFixed(4)).join() : "";
+    return [golongan, m.type, w(m.color), w(m.emissive), m.emissiveIntensity, m.roughness, m.metalness, m.clearcoat, m.clearcoatRoughness, m.transmission, m.opacity, m.transparent, m.alphaTest,
+      m.side, m.depthWrite, m.vertexColors, m.flatShading, m.envMapIntensity, m.normalScale ? m.normalScale.toArray().join() : "", ...PETA_BAHAN.map(k => m[k] ? m[k].uuid : "")].join("|");
+  }
+  // golongan(nama): bahan bergolongan sama boleh disatukan; hasil "" = boleh ikut warna titik. Bahan yang masih dicari lewat namanya tetap terpisah.
+  function satukan(akar, golongan){
+    akar.updateMatrixWorld(true);
+    const balik = akar.matrixWorld.clone().invert(), kelompok = new Map(), mesh = [];
+    akar.traverse(o => { if (o.isMesh) mesh.push(o); });
+    for (const o of mesh){
+      const m = o.material, geo = o.geometry;
+      if (!m || Array.isArray(m) || !geo.attributes.position || !geo.attributes.normal || o.isInstancedMesh || Object.keys(geo.morphAttributes).length) continue;
+      const gol = golongan((m.name || "").toLowerCase()), polos = gol === "" && bahanPolos(m);
+      const kunci = (polos ? ["titik", bulat(m.roughness), bulat(m.metalness), bulat(m.clearcoat), m.side, m.envMapIntensity].join("|") : kunciBahan(m, gol)) + "|" + o.castShadow + o.receiveShadow + o.renderOrder;
+      let k = kelompok.get(kunci); if (!k) kelompok.set(kunci, k = { polos, m, isi:[], kunci });
+      k.isi.push(o);
+    }
+    kelompok.forEach(k => {
+      if (k.isi.length < 2 && !k.polos) return;
+      let mat = k.m;
+      if (k.polos){
+        mat = matTitik[k.kunci];
+        if (!mat){
+          const fisik = bulat(k.m.clearcoat) > 0;
+          mat = matTitik[k.kunci] = new (fisik ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ color:0xffffff, roughness:bulat(k.m.roughness), metalness:bulat(k.m.metalness), side:k.m.side, vertexColors:true, envMapIntensity:k.m.envMapIntensity });
+          if (fisik){ mat.clearcoat = bulat(k.m.clearcoat); mat.clearcoatRoughness = k.m.clearcoatRoughness; }
+        }
+      }
+      const pakaiUv = PETA_BAHAN.some(p => mat[p]), pakaiUv2 = !!(mat.aoMap || mat.lightMap);
+      let nV = 0, nI = 0;
+      for (const o of k.isi){ const g = o.geometry; nV += g.attributes.position.count; nI += g.index ? g.index.count : g.attributes.position.count; }
+      const pos = new Float32Array(nV*3), nor = new Float32Array(nV*3), uv = pakaiUv ? new Float32Array(nV*2) : null, uv2 = pakaiUv2 ? new Float32Array(nV*2) : null;
+      const war = mat.vertexColors ? new Float32Array(nV*3) : null, idx = nV > 65535 ? new Uint32Array(nI) : new Uint16Array(nI);
+      const v = new THREE.Vector3(), mm = new THREE.Matrix4(), nm = new THREE.Matrix3(); let a = 0, b = 0;
+      for (const o of k.isi){
+        const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, U2 = g.attributes.uv2 || U, C = o.material.vertexColors ? g.attributes.color : null, n = P.count, c = o.material.color;
+        mm.multiplyMatrices(balik, o.matrixWorld); nm.getNormalMatrix(mm);
+        for (let i = 0; i < n; i++){
+          const j = a + i;
+          v.fromBufferAttribute(P, i).applyMatrix4(mm); pos[j*3] = v.x; pos[j*3+1] = v.y; pos[j*3+2] = v.z;
+          v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[j*3] = v.x; nor[j*3+1] = v.y; nor[j*3+2] = v.z;
+          if (uv && U){ uv[j*2] = U.getX(i); uv[j*2+1] = U.getY(i); }
+          if (uv2 && U2){ uv2[j*2] = U2.getX(i); uv2[j*2+1] = U2.getY(i); }
+          if (war){
+            const r = C ? C.getX(i) : 1, h = C ? C.getY(i) : 1, l = C ? C.getZ(i) : 1;
+            war[j*3] = k.polos ? r*c.r : r; war[j*3+1] = k.polos ? h*c.g : h; war[j*3+2] = k.polos ? l*c.b : l;
+          }
+        }
+        const cermin = mm.determinant() < 0, jml = g.index ? g.index.count : n;      // skala negatif: urutan titik dibalik supaya sisi depannya tetap benar
+        for (let i = 0; i < jml; i += 3) for (let t = 0; t < 3; t++){ const s = i + (cermin ? 2 - t : t); idx[b++] = a + (g.index ? g.index.getX(s) : s); }
+        a += n;
+      }
+      const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(idx, 1));
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+      if (uv) g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      if (uv2) g.setAttribute("uv2", new THREE.BufferAttribute(uv2, 2));
+      if (war) g.setAttribute("color", new THREE.BufferAttribute(war, 3));
+      const o0 = k.isi[0], hasil = new THREE.Mesh(g, mat);
+      hasil.castShadow = o0.castShadow; hasil.receiveShadow = o0.receiveShadow; hasil.renderOrder = o0.renderOrder; hasil.userData.tetap = true;
+      k.isi.forEach(o => { o.parent.remove(o); if (!GEO_SHARED.has(o.geometry)) o.geometry.dispose(); });
+      akar.add(hasil);
+    });
+    // buang wadah kosong supaya clone() ringan
+    const kosong = o => { [...o.children].forEach(kosong); if (o !== akar && !o.children.length && !o.isMesh && !o.isLight) o.parent.remove(o); };
+    kosong(akar);
+    akar.traverse(o => { if (o.isMesh) o.userData.tetap = true; });      // dipakai bersama semua salinan: jangan dibuang saat satu kendaraan hilang
+    return akar;
+  }
+
+  // Model dengan puluhan tekstur kecil (Alphard: 72): warna dasarnya dirangkum ke satu lembar supaya mesh-nya bisa disatukan
+  function rangkumTekstur(akar){
+    const PETAK = 128, SISI = 1024, KOLOM = SISI/PETAK, petak = new Map(), bahanAtlas = {};
+    const cv = document.createElement("canvas"); cv.width = cv.height = SISI; const x = cv.getContext("2d");
+    const kecil = document.createElement("canvas"); kecil.width = kecil.height = 8; const xk = kecil.getContext("2d", {willReadFrequently:true});
+    const rataRata = (t, kanal) => { xk.drawImage(t.image, 0, 0, 8, 8); const d = xk.getImageData(0, 0, 8, 8).data; let j = 0; for (let i = kanal; i < 256; i += 4) j += d[i]; return j/64/255; };
+    const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.flipY = false;
+    const mesh = []; akar.traverse(o => { if (o.isMesh) mesh.push(o); });
+    for (const o of mesh){
+      const m = o.material, U = o.geometry.attributes.uv;
+      if (Array.isArray(m) || !m.isMeshStandardMaterial || (m.map && (!m.map.image || !U)) || m.transparent || m.alphaTest || m.vertexColors || m.emissiveMap || m.emissive.getHex() || /taillight/i.test(m.name)) continue;
+      // uv digeser bulat ke 0..1; tekstur yang diulang berkali-kali di bagian kecil cukup diwakili warna rata-ratanya
+      const n = o.geometry.attributes.position.count, batas = [1e9, -1e9, 1e9, -1e9];
+      if (m.map) for (let i = 0; i < n; i++){ const u = U.getX(i), v = U.getY(i); batas[0] = Math.min(batas[0], u); batas[1] = Math.max(batas[1], u); batas[2] = Math.min(batas[2], v); batas[3] = Math.max(batas[3], v); }
+      const gu = Math.floor(batas[0] + .01), gv = Math.floor(batas[2] + .01), pas = m.map && batas[1] - gu < 1.01 && batas[3] - gv < 1.01, sering = !m.map || Math.max(batas[1] - batas[0], batas[3] - batas[2]) > 2.5;
+      if (!pas && !sering) continue;
+      const kunci = (m.map ? m.map.uuid : "") + m.color.getHexString() + pas; let p = petak.get(kunci);
+      if (p === undefined){
+        if (petak.size >= KOLOM*KOLOM) continue;
+        p = petak.size; petak.set(kunci, p);
+        const px = (p % KOLOM)*PETAK, py = Math.floor(p/KOLOM)*PETAK;
+        if (pas){ x.drawImage(m.map.image, px, py, PETAK, PETAK); x.drawImage(m.map.image, px + 4, py + 4, PETAK - 8, PETAK - 8); }         // tepi 4 px agar warna petak tetangga tidak bocor
+        else { x.fillStyle = m.map ? "rgb(" + [0,1,2].map(k => Math.round(rataRata(m.map, k)*255)).join() + ")" : "#fff"; x.fillRect(px, py, PETAK, PETAK); }
+        x.globalCompositeOperation = "multiply"; x.fillStyle = "#" + m.color.clone().convertLinearToSRGB().getHexString(); x.fillRect(px, py, PETAK, PETAK); x.globalCompositeOperation = "source-over";
+      }
+      const g = o.geometry = o.geometry.clone(), uv = new Float32Array(n*2), px = (p % KOLOM)*PETAK + 4, py = Math.floor(p/KOLOM)*PETAK + 4, jepit = v => Math.max(0, Math.min(1, v));
+      for (let i = 0; i < n; i++){ uv[i*2] = (px + (pas ? jepit(U.getX(i) - gu) : .5)*(PETAK - 8))/SISI; uv[i*2+1] = (py + (pas ? jepit(U.getY(i) - gv) : .5)*(PETAK - 8))/SISI; }
+      g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      const kasar = Math.round(m.roughness*(m.roughnessMap ? rataRata(m.roughnessMap, 1) : 1)*4)/4, logam = Math.round(m.metalness*(m.metalnessMap ? rataRata(m.metalnessMap, 2) : 1)*4)/4, kb = [kasar, logam, m.side].join();
+      o.material = bahanAtlas[kb] || (bahanAtlas[kb] = new THREE.MeshStandardMaterial({ map:tex, roughness:kasar, metalness:logam, side:m.side, envMapIntensity:m.envMapIntensity }));
+    }
+    tex.needsUpdate = true;
+  }
+
   function normalisasi(gltfScene, cfg){
     const akar = new THREE.Group();
     const isi = gltfScene;
@@ -54,15 +165,19 @@
     akar.add(isi);
     const shadowW = (box2.max.x - box2.min.x) * 1.15;
     const shadowD = (box2.max.z - box2.min.z) * 1.08;
+    if (cfg.jenis === "ontel" && cfg.pengendaraOntel) pasangPengendaraOntel(akar);
+    const cari = (cfg.namaMatWarna || "").toLowerCase();
+    if (cfg.atlas) rangkumTekstur(akar);
+    satukan(akar, nm => nm.includes("taillight") ? "rem" : cari && nm.includes(cari) ? "cat" : "");
     bayang(akar, 0, -shadowD/2, shadowW, shadowD);
     akar.userData = { jadi:true, glb:true, lampu:[] };
     return akar;
   }
 
-  function buatVarianWarna(master, cfg){
-    const mapMat = new Map();
+  const matWarna = {};                                       // bahan per warna dipakai bersama, bukan dibuat tiap kendaraan muncul
+  function buatVarianWarna(master, cfg, warna){
     const hexBaru = cfg.warnaAcak && cfg.warnaAcak.length
-      ? cfg.warnaAcak[Math.random() * cfg.warnaAcak.length | 0]
+      ? warna ?? cfg.warnaAcak[Math.random() * cfg.warnaAcak.length | 0]
       : null;
     const targetNama = (cfg.namaMatWarna || "").toLowerCase();
     const klon = master.clone(true);
@@ -76,11 +191,11 @@
         return;
       }
       if (hexBaru !== null && targetNama && nm.includes(targetNama)){
-        let mBaru = mapMat.get(o.material);
+        const kunci = o.material.uuid + hexBaru;
+        let mBaru = matWarna[kunci];
         if (!mBaru){
-          mBaru = o.material.clone();
+          mBaru = matWarna[kunci] = o.material.clone();
           mBaru.color.setHex(hexBaru).convertSRGBToLinear();
-          mapMat.set(o.material, mBaru);
         }
         o.material = mBaru;
       }
@@ -106,7 +221,11 @@
     akar.add(orang);
   }
 
-  const POOL_GLB = {};
+  const POOL_GLB = {}, orangJadi = [];
+  function cetakOrang(i, buat){
+    if (!orangJadi[i]) orangJadi[i] = satukan(buat(), () => "");
+    return orangJadi[i].clone(true);
+  }
 
   function pasangDaftarKeBentuk(jenis){
     const daftarSiap = POOL_GLB[jenis];
@@ -118,10 +237,9 @@
       const pool = cocok.length ? cocok : daftarSiap;
       const [master, cfg] = pool[Math.random() * pool.length | 0];
       const klon = buatVarianWarna(master, cfg);
-      if (jenis === "ontel" && cfg.pengendaraOntel) pasangPengendaraOntel(klon);
       if (jenis === "motor" && cfg.pengendaraMotor && typeof pengendara === "function" && typeof BAJU_LAIN !== "undefined"){
-        const b = BAJU_LAIN[Math.random() * BAJU_LAIN.length | 0];
-        const org = pengendara(b[0], b[1], b[2], b[3]);
+        const i = Math.random() * BAJU_LAIN.length | 0, b = BAJU_LAIN[i];
+        const org = cetakOrang(i, () => pengendara(b[0], b[1], b[2], b[3]));
         org.position.set(0, cfg.tinggiOrang ?? -0.02, cfg.zOrang ?? -0.92);
         klon.add(org);
       }
@@ -150,15 +268,43 @@
     });
   }
 
-  window.muatModelGLB = function(){
-    return fetch("aset/model/manifest.json", { cache:"no-store" })
-      .then(r => r.ok ? r.json() : {})
-      .then(manifest => {
-        const semua = Object.entries(manifest).flatMap(([jenis, val]) => (Array.isArray(val) ? val : [val]).map(v => [jenis, v]));
-        let siap = 0;
-        return Promise.all(semua.map(([jenis, v]) => muatSatu(jenis, v).then(h => { if (window.kemajuanGLB) window.kemajuanGLB(++siap / semua.length); return h; })));
-      })
-      .catch(() => []);
+  // ---------- model dimuat per stage ----------
+  const halamanSiap = new Promise(r => document.readyState === "loading" ? addEventListener("DOMContentLoaded", r, { once:true }) : r());
+  let manifes = null; const diambil = new Map(), beres = new Set();
+  const bacaManifes = () => fetch("aset/model/manifest.json", { cache:"no-store" }).then(r => r.ok ? r.json() : {}).then(m => manifes = m);
+  function jenisStage(L){
+    const j = new Set([...(L.jenis || ZONA_ISI.flatMap(z => z.jenis)), ...(L.awalKendaraan || []), "mobil"]);
+    if (L.tol){ j.add("pickup"); j.add("truk"); } else j.add("ugal");
+    if (L.ontel) j.add("ontel");
+    if (L.tanpaTruk) j.delete("truk");
+    return j;
+  }
+  function modelPerlu(L){                                    // L kosong = semua model (mode Endless)
+    const jenis = L && jenisStage(L), hasil = [];
+    Object.entries(manifes).forEach(([j, v]) => {
+      if (jenis && !jenis.has(j)) return;
+      const semua = Array.isArray(v) ? v : [v], tahap = x => x.tahap || 1, batas = L ? Math.max(L.npcTahap || 6, Math.min(...semua.map(tahap))) : 99;
+      semua.forEach(x => { if (tahap(x) <= batas) hasil.push([j, x, j + "|" + (x.file || x)]); });
+    });
+    return hasil;
+  }
+  window.siapkanGLB = (L, kemajuan) => halamanSiap.then(() => manifes || bacaManifes()).then(() => {
+    const daftar = modelPerlu(L); let n = 0;
+    return Promise.all(daftar.map(([j, x, kunci]) => {
+      if (!diambil.has(kunci)) diambil.set(kunci, muatSatu(j, x).then(h => { h ? beres.add(kunci) : diambil.delete(kunci); return h; }));
+      return diambil.get(kunci).then(h => { if (kemajuan) kemajuan(++n/daftar.length); return h; });
+    }));
+  }).catch(() => []);
+  window.glbLengkap = L => !!manifes && modelPerlu(L).every(([,, kunci]) => beres.has(kunci));
+  // Satu contoh dari tiap model, tiap warna, dan tiap pengendara, untuk pemanasan sebelum main
+  window.contohGLB = function(L){
+    const hasil = [];
+    if (manifes) modelPerlu(L).forEach(([j, x]) => {
+      const ada = (POOL_GLB[j] || []).find(([, c]) => c.file === (x.file || x)); if (!ada) return;
+      (ada[1].warnaAcak && ada[1].warnaAcak.length ? ada[1].warnaAcak : [null]).forEach(w => hasil.push(buatVarianWarna(ada[0], ada[1], w)));
+    });
+    BAJU_LAIN.forEach((b, i) => hasil.push(cetakOrang(i, () => pengendara(b[0], b[1], b[2], b[3]))));
+    return hasil;
   };
 
   window.MOTOR_PEMAIN_GLB = {};
@@ -225,6 +371,8 @@
         isi.position.z -= center.z;
         akar.add(isi);
         if (cfg.luruskan) luruskanStang(akar, cfg.luruskan);
+        // Cat motor pemain diganti berdasarkan nama bahan (js/karakter.js), jadi hanya bahan kembar bergolongan sama yang disatukan
+        satukan(akar, nm => "p:" + (/^cat_/.test(nm) ? "cat_" : "") + ["taillight","tire","ban","wheel","glass","light","chrome","seat","jok"].filter(k => nm.includes(k)).join());
         window.MOTOR_PEMAIN_GLB[cfg.id] = akar;
         window.statusMotorGLB[cfg.id] = "siap";
         delete sedangMuatMotor[cfg.id];
@@ -246,7 +394,7 @@
     return sedangMuatMotor[id];
   };
 
-  // Prioritaskan motor pemain aktif lebih dulu sebelum 20+ model NPC agar langsung siap tampil & tidak mengantre jaringan!
+  // Prioritaskan motor pemain aktif lebih dulu sebelum model NPC stage ini agar langsung siap tampil & tidak mengantre jaringan!
   const motorAwalId = (typeof baca === "function" ? baca("gts.motor", "vario") : "vario") || "vario";
-  window.siapGLB = window.muatSatuMotorPemain(motorAwalId).then(() => window.muatModelGLB());
+  window.siapGLB = window.muatSatuMotorPemain(motorAwalId).then(() => halamanSiap).then(() => window.siapkanGLB(LEVEL[level], n => { if (window.kemajuanGLB) window.kemajuanGLB(n); }));
 })();

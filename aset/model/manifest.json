@@ -5,7 +5,7 @@
     { "file": "sketchfab/2012_honda_brio_widebody_3_door.glb", "panjang": 3.85, "putarY": 0, "tahap": 1, "pelat": true, "pelatY": 0.56, "pelatZ": 0.04, "pelatW": 0.42 },
     { "file": "sketchfab/honda_hrv_2022.glb", "panjang": 4.38, "putarY": 180, "tahap": 2, "pelat": true, "pelatY": 0.52, "pelatZ": 0.04, "pelatW": 0.42 },
     { "file": "sketchfab/toyota_hiace_2013.glb", "panjang": 4.85, "putarY": 180, "tahap": 2, "pelat": true, "pelatY": 0.58, "pelatZ": 0.04, "pelatW": 0.44 },
-    { "file": "sketchfab/toyota_alphard_2025.glb?v=2", "panjang": 4.95, "putarY": 90, "tahap": 4, "pelat": true, "pelatY": 0.58, "pelatZ": 0.04, "pelatW": 0.44 }
+    { "file": "sketchfab/toyota_alphard_2025.glb?v=2", "atlas": true, "panjang": 4.95, "putarY": 90, "tahap": 4, "pelat": true, "pelatY": 0.58, "pelatZ": 0.04, "pelatW": 0.44 }
   ],
   "motor": [
     { "file": "sketchfab/vario_psx_style_-_han66st.glb?v=2", "panjang": 1.92, "putarY": 180, "pelat": false, "pengendaraMotor": true, "tinggiOrang": 0.0, "zOrang": -0.90 },

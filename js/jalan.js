@@ -162,10 +162,15 @@ const HDR = { sore:"qwantani_dusk_2_puresky", senja:"qwantani_dusk_2_puresky", s
               terik:"kloofendal_48d_partly_cloudy_puresky", hujan:"kloppenheim_02_puresky" };
 const langit = {};
 let suasanaAktif = "";
-function pantulan(sumber){
+const simpananPantulan = new Map();                      // membuat pantulan = menyusun shader lagi, jadi hasilnya disimpan per suasana
+function pantulan(sumber, kunci){
+  let rt = simpananPantulan.get(kunci);
+  if (rt){ simpananPantulan.delete(kunci); simpananPantulan.set(kunci, rt); return rt; }
   const pm = new THREE.PMREMGenerator(renderer);
   const env = new THREE.Scene(); env.background = sumber;
-  const rt = pm.fromScene(env, .04); pm.dispose(); return rt;
+  rt = pm.fromScene(env, .04); pm.dispose();
+  if (simpananPantulan.size >= 6){ const tertua = simpananPantulan.keys().next().value; simpananPantulan.get(tertua).dispose(); simpananPantulan.delete(tertua); }
+  simpananPantulan.set(kunci, rt); return rt;
 }
 function terapkanLangit(nama){
   const l = langit[nama];
@@ -173,11 +178,10 @@ function terapkanLangit(nama){
   scene.background = l.texture; scene.environment = l.texture;
   hemi.intensity = SUASANA[nama].hemi * .78;
 }
-function pasangLangit(nama, gradasi){
+function pasangLangit(nama, gradasi, kunci){
   suasanaAktif = nama;
   scene.background = gradasi;
-  if (scene.userData.rt) scene.userData.rt.dispose();
-  scene.userData.rt = pantulan(gradasi); scene.environment = scene.userData.rt.texture;
+  if (!langit[nama]) scene.environment = pantulan(gradasi, kunci).texture;
   const file = HDR[nama];
   if (!file || !THREE.RGBELoader) return langitSiap();
   if (langit[nama]){ terapkanLangit(nama); return langitSiap(); }

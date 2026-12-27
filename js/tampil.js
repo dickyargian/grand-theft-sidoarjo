@@ -191,8 +191,10 @@ function gambar(kini){
     PESAWAT_OBJ.rotation.set(0, 0, .08);
   }
   const yP = tinggi(S.m);
-  const jarakP = modeGrafis === "ringan" ? 105 : ((typeof IS_HP !== "undefined" && IS_HP) ? 114 : 132);
-  const jarakK = modeGrafis === "ringan" ? 100 : ((typeof IS_HP !== "undefined" && IS_HP) ? 108 : 128);
+  mutu.jarak += (JARAK_MUTU[mutu.tingkat] - mutu.jarak)*.04;
+  const jarakP = (modeGrafis === "ringan" ? 105 : IS_HP ? 114 : 132)*mutu.jarak;
+  const jarakK = (modeGrafis === "ringan" ? 100 : IS_HP ? 108 : 128)*mutu.jarak;
+  scene.fog.near = scene.userData.kabut[0]*mutu.jarak; scene.fog.far = scene.userData.kabut[1]*mutu.jarak;
   for (const p of pemandangan){ const d = p.m - S.m; p.obj.visible = !p.obj.userData.hilang && d + (p.panjang || 0) > -16 && d < jarakP; }
   for (const k of S.kendaraan){
     const bkx = belokJalan(k.m), sk = sudutJalan(k.m);
@@ -495,7 +497,69 @@ function gambar(kini){
   if (hujan){ hujan.position.set(pxDunia, yP - ((kini/1000*14) % 3), -S.m); }
   if (typeof salju !== "undefined" && salju){ salju.position.set(pxDunia + Math.sin(kini/900)*1.4, yP - ((kini/1000*2.6) % 4), -S.m); }
   if (lampuDepan){ lampuDepan.position.set(pxDunia, 1.3, -S.m - .6); lampuDepan.target.position.set(belokJalan(S.m + 14) + S.x, 0, -S.m - 14); }
+  const titipan = titipKirim(jarakP);
   renderer.render(scene, camera);
+  if (titipan) titipan();
+}
+// Potongan jalan di luar jarak pandang dikirim ke GPU satu mesh per frame (tanpa menggambar), supaya tidak menumpuk di satu frame saat potongannya muncul
+function titipKirim(jarakP){
+  for (const p of pemandangan){
+    const d = p.m - S.m; if (!p.obj.userData.potongan || d < jarakP || d > jarakP + 85) continue;
+    const m = p.obj.children.find(o => o.isMesh && !o.userData.terkirim); if (!m) continue;
+    const tampak = p.obj.children.map(o => o.visible), g = m.geometry, potong = m.frustumCulled;
+    p.obj.children.forEach(o => { o.visible = o === m; }); p.obj.visible = true; m.frustumCulled = false; g.setDrawRange(0, 0);
+    return () => { p.obj.children.forEach((o, i) => { o.visible = tampak[i]; }); p.obj.visible = false; m.frustumCulled = potong; g.setDrawRange(0, Infinity); m.userData.terkirim = true; };
+  }
+  return null;
+}
+// ---------- pemanasan ----------
+// Semua yang akan muncul di stage ini digambar sekali sebelum main, supaya shader dan teksturnya tidak disiapkan di tengah jalan (penyebab patah-patah)
+const CONTOH_CUACA = (() => {
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([0,0,0, 0,.01,0], 3));
+  return [new THREE.LineSegments(g, new THREE.LineBasicMaterial({transparent:true, opacity:.01})), new THREE.Points(g, new THREE.PointsMaterial({size:.01, transparent:true, opacity:.01}))];
+})();
+function panaskan(){
+  if (typeof L === "undefined" || !L || !pemain) return;
+  siapkanPantulanCuaca(L);
+  if (L.tol) pastikanPolisiPJR();
+  gambar(performance.now());
+  const g = new THREE.Group(), semula = [];
+  if (window.contohGLB) contohGLB(modeEndless ? null : L).forEach(o => g.add(o));
+  g.add(gerobakBakso(), lubang(), genangan(), ...CONTOH_CUACA); semuaPlat(g);
+  [M.sein, M.rem, M.remNyala, M.sorot, M.stroboMerah, M.stroboBiru, CIPRAT_AIR, CIPRAT_SALJU].forEach(m => bola(g, m, 0,0,0, .01));
+  g.position.copy(pemain.position); g.position.z -= 14; scene.add(g);
+  const nyalakan = o => {
+    if (o.userData.potongan) return;
+    semula.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; o.children.forEach(nyalakan);
+  };
+  nyalakan(scene);
+  try { renderer.render(scene, camera); }
+  finally {
+    semula.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; });
+    g.remove(...CONTOH_CUACA); bersihkan(g);
+  }
+  gambar(performance.now());                                   // langsung ditimpa gambar aslinya, pemain tidak melihat contohnya
+}
+// ---------- mutu otomatis ----------
+// Rata-rata di bawah ~52 fps: jarak pandang dan kabut dimajukan bertahap; lega lagi: dikembalikan. Jumlah kendaraan tidak disentuh karena mengubah kesulitan.
+const JARAK_MUTU = [1, .86, .74, .64], mutu = { tingkat:0, jarak:1, n:0, t:0, buruk:0, baik:0, awal:0, tahan:0, sabar:10 };
+function aturMutu(ms){
+  if (ms > 250) return;                                        // baru kembali dari tab lain
+  mutu.n++; mutu.t += ms; if (mutu.t < 2000) return;
+  const rata = mutu.t/mutu.n; mutu.n = mutu.t = 0;
+  if (mutu.tahan > 0){ mutu.tahan--; return; }
+  if (rata > 19.2){
+    mutu.baik = 0; if (++mutu.buruk < 2) return;
+    mutu.buruk = 0;
+    if (mutu.tingkat >= 2 && rata > mutu.awal*.94){ mutu.tingkat = 0; mutu.tahan = 30; return; }   // tidak menolong (mis. Mode Daya Rendah mengunci 30 fps): kembalikan gambarnya
+    if (mutu.tingkat < JARAK_MUTU.length - 1){
+      if (!mutu.tingkat) mutu.awal = rata; else mutu.sabar = Math.min(60, mutu.sabar*2);
+      mutu.tingkat++;
+    }
+  } else {
+    mutu.buruk = 0;
+    if (rata < 17.5 && mutu.tingkat && ++mutu.baik >= mutu.sabar){ mutu.baik = 0; mutu.tingkat--; }
+  }
 }
 function hud(){
   $("bMood").style.width = Math.max(0, S.mood) + "%"; $("bMood").classList.toggle("kritis", S.mood < 35);
@@ -698,7 +762,7 @@ function catatMuat(nama, n){ bagianMuat[nama] = n; majuMuat(30 + 68*(bagianMuat.
 window.kemajuanGLB = n => catatMuat("glb", n);
 siapAspal.then(() => catatMuat("aspal", 1)); siapLangit.then(() => catatMuat("langit", 1));
 Promise.all([siapAspal, siapLangit, window.siapGLB || Promise.resolve()]).then(() => {
-  if (!S.jalan) baru();
+  if (!S.jalan){ baru(); panaskan(); }
   majuMuat(100); setTimeout(bukaTirai, Math.max(350, 1700 - performance.now()));   // sempat terlihat walau semuanya sudah ada di cache
 });
 setTimeout(bukaTirai, 9000);                                   // jaringan lambat: tetap lanjut
@@ -706,8 +770,8 @@ setTimeout(bukaTirai, 9000);                                   // jaringan lamba
 // ---------- alur ----------
 let lalu = performance.now();
 function putar(kini){
-  const dt = Math.min(.05, Math.max(0, (kini - lalu)/1000)); lalu = kini;
-  if (S.jalan && !S.jeda && !document.hidden){ maju(dt); hud(); }
+  const ms = kini - lalu, dt = Math.min(.05, Math.max(0, ms/1000)); lalu = kini;
+  if (S.jalan && !S.jeda && !document.hidden){ aturMutu(ms); maju(dt); hud(); }
   gambar(kini);
   requestAnimationFrame(putar);
 }
@@ -734,11 +798,15 @@ function mulai(dariSesi = null){
   clearTimeout(_timerMuatMotor); _timerMuatMotor = 0;
   const targetId = (dariSesi && dariSesi.motor) ? dariSesi.motor : motorAktif().id;
   const mpTarget = MOTOR_PEMAIN.find(x => x.id === targetId) || motorAktif();
-  if (perluGLBMotor(mpTarget) && !(window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[mpTarget.id]) && typeof window.muatSatuMotorPemain === "function"){
+  const stage = modeEndless ? null : LEVEL[dariSesi ? dariSesi.level : level];
+  const tunggu = [];
+  if (perluGLBMotor(mpTarget) && !(window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[mpTarget.id]) && window.muatSatuMotorPemain) tunggu.push(window.muatSatuMotorPemain(mpTarget.id));
+  const btnM = $("mulai");
+  if (window.siapkanGLB && !window.glbLengkap(stage)) tunggu.push(window.siapkanGLB(stage, n => { if (_sedangMulai && btnM) tulisIkon(btnM, "", `MEMUAT ${Math.round(n*100)}%`); }));
+  if (tunggu.length){
     _sedangMulai = true;
-    const btnM = $("mulai");
     if (btnM){ btnM.disabled = true; tulisIkon(btnM, "", "MEMUAT MODEL..."); }
-    Promise.race([window.muatSatuMotorPemain(mpTarget.id), new Promise(r => setTimeout(r, 8000))]).then(() => {
+    Promise.race([Promise.all(tunggu), new Promise(r => setTimeout(r, 12000))]).then(() => {
       _sedangMulai = false;
       const terkunci = stageTerkunci(level);
       if (btnM){ btnM.disabled = terkunci; tulisIkon(btnM, terkunci ? "gembok" : "", terkunci ? "TERKUNCI" : (LEVEL[level] && LEVEL[level].special ? "NGE-LOSS TOL!" : "BERANGKAT!")); }
@@ -777,6 +845,7 @@ function mulaiSekarang(dariSesi = null){
   }
   const qM = +new URLSearchParams(location.search).get("m");
   if (!dariSesi && qM > 0 && qM < L.jarak) S.m = qM;
+  panaskan(); lalu = performance.now();
   if (typeof SUARA !== "undefined") SUARA.mulaiMesin(motorAktif().id);
   $("menu").classList.add("sembunyi"); $("hasil").classList.add("sembunyi"); $("hud").classList.remove("sembunyi");
   document.activeElement.blur();
@@ -1031,11 +1100,14 @@ function syncTombolSuara(bisu){
   $("muteBtn").setAttribute("aria-label", bisu ? "Nyalakan suara" : "Matikan suara");
 }
 syncTombolSuara(typeof SUARA !== "undefined" && !!SUARA.bisu);
+let _timerModelStage = 0;
 function gantiLevel(n){
   level = (n + LEVEL.length) % LEVEL.length;
   if (!stageTerkunci(level)){
     tulis("gts.level", level);
     try { baru(); } catch(e){ console.warn("[Stage] fallback preview:", e); }
+    clearTimeout(_timerModelStage);                             // model stage pilihan diambil selagi pemain masih di menu
+    if (window.siapkanGLB) _timerModelStage = setTimeout(() => window.siapkanGLB(LEVEL[level]), 450);
   }
   tampilMenu();
 }

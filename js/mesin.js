@@ -49,7 +49,9 @@ const M = {
   ban: bahan(0x141518, .88), velg: bahan(0xc3c8d0, .28, .95), hitam: bahan(0x1a1c21, .5, .3),
   kaca: bahan(0x17222e, .08, .9), krom: bahan(0xe4e8ee, .15, 1), kulit: bahan(0xc68a62, .65),
   rem: bahan(0x8a1010, .4, 0, {emissive:0x550000}), remNyala: bahan(0xff2a1a, .4, 0, {emissive:0xff1500}),
-  sein: bahan(0xffa41c, .4, 0, {emissive:0x6b3b00}), pelat: bahan(0x101114, .6), putih: bahan(0xeeeeea, .55)
+  sein: bahan(0xffa41c, .4, 0, {emissive:0x6b3b00}), pelat: bahan(0x101114, .6), putih: bahan(0xeeeeea, .55),
+  sorot: bahan(0xffffff, .1, 0, {emissive:0xfff6d0, emissiveIntensity:1.4}),
+  stroboMerah: bahan(0xff1a1a, .1, 0, {emissive:0xff1a1a, emissiveIntensity:1.6}), stroboBiru: bahan(0x1a66ff, .1, 0, {emissive:0x1a66ff, emissiveIntensity:1.6})
 };
 const catCache = {};
 const cat = w => catCache[w] || (catCache[w] = bahan(w, .4, .2));

@@ -158,7 +158,7 @@ function warnaiTitik(grup){
     const kunci = o.geometry.uuid + m.color.getHexString();
     let g = geoBerwarna.get(kunci);
     if (!g){
-      g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      g = o.geometry.clone();
       const n = g.attributes.position.count, w = new Float32Array(n*3);
       for (let i=0;i<n;i++) m.color.toArray(w, i*3);
       g.setAttribute("color", new THREE.BufferAttribute(w, 3)); geoBerwarna.set(kunci, g);
@@ -174,7 +174,7 @@ function kemas(){
     if (p.obj.userData.sendiri){ sisa.push(p); continue; }
     const k = Math.floor(p.m/40); if (!potong.has(k)) potong.set(k, new THREE.Group()); potong.get(k).add(p.obj);
   }
-  potong.forEach((g, k) => { warnaiTitik(g); const h = gabung(g); h.traverse(o => { if (o.isMesh && o.userData.tetap) o.userData.gumpal = true; }); dunia.add(h); sisa.push({obj:h, m:k*40, panjang:40}); });
+  potong.forEach((g, k) => { warnaiTitik(g); const h = gabung(g, true); h.traverse(o => { if (o.isMesh && o.userData.tetap) o.userData.gumpal = true; }); h.userData.potongan = true; dunia.add(h); sisa.push({obj:h, m:k*40, panjang:40}); });
   pemandangan = sisa;
   geoBerwarna.forEach(g => g.dispose()); geoBerwarna.clear();   // sudah disalin ke hasil gabungan
 }
@@ -266,7 +266,7 @@ function waktuEfektif(L){
   const wPil = (typeof waktuPilihan !== "undefined" && waktuPilihan && waktuPilihan !== "auto") ? waktuPilihan : null;
   return wPil || (L && (L.waktuStage || L.suasana)) || "siang";
 }
-function buatCuacaVisual(cId, wId, L, dariM, sampaiM){
+function suasanaCuaca(cId, wId){
   const baseS = SUASANA[wId] || SUASANA.siang;
   const isHujan = cId === "hujan", isGerimis = cId === "gerimis", isSalju = cId === "salju", isMalam = wId === "malam";
   const s = { ...baseS };
@@ -279,12 +279,23 @@ function buatCuacaVisual(cId, wId, L, dariM, sampaiM){
     s.atas = isMalam ? 0x101c34 : 0x8db2d6; s.bawah = isMalam ? 0x2a3b58 : 0xe4eef7;
     s.sinar = isMalam ? 0xa8c4f0 : 0xf4f8ff; s.rumput = isMalam ? 0x4e6078 : 0xdbe6ef; s.kabut = [38, 160];
   }
+  return s;
+}
+const latarGradasi = s => tekstur(4, 256, (x,w,h) => {
+  const gr = x.createLinearGradient(0,0,0,h), hex = c => "#" + c.toString(16).padStart(6,"0");
+  gr.addColorStop(0, hex(s.atas)); gr.addColorStop(.48, hex(s.bawah)); gr.addColorStop(1, hex(s.bawah)); x.fillStyle = gr; x.fillRect(0,0,w,h);
+});
+function siapkanPantulanCuaca(L){                             // cuaca lain di stage ini disiapkan sebelum main
+  const wId = waktuEfektif(L);
+  (L.cuacaPool || []).forEach(c => { if (c === "hujan" || c === "salju" || wId === "malam"){ const g = latarGradasi(suasanaCuaca(c, wId)); pantulan(g, wId + c); g.dispose(); } });
+}
+function buatCuacaVisual(cId, wId, L, dariM, sampaiM){
+  const isHujan = cId === "hujan", isGerimis = cId === "gerimis", isSalju = cId === "salju", isMalam = wId === "malam";
+  const s = suasanaCuaca(cId, wId);
   scene.fog = new THREE.Fog(new THREE.Color(s.bawah).convertSRGBToLinear(), s.kabut ? s.kabut[0] : 55, s.kabut ? s.kabut[1] : 215);
   if (scene.userData.bgGradasi){ scene.userData.bgGradasi.dispose(); scene.userData.bgGradasi = null; }
-  const bgBaru = tekstur(4, 256, (x,w,h) => {
-    const gr = x.createLinearGradient(0,0,0,h), hex = c => "#" + c.toString(16).padStart(6,"0");
-    gr.addColorStop(0, hex(s.atas)); gr.addColorStop(.48, hex(s.bawah)); gr.addColorStop(1, hex(s.bawah)); x.fillStyle = gr; x.fillRect(0,0,w,h);
-  });
+  scene.userData.kabut = [scene.fog.near, scene.fog.far];
+  const bgBaru = latarGradasi(s);
   scene.userData.bgGradasi = bgBaru;
   scene.background = bgBaru;
   hemi.intensity = s.hemi * .8; matahari.color.setHex(s.sinar).convertSRGBToLinear(); matahari.intensity = s.kuat * 1.45;
@@ -296,13 +307,11 @@ function buatCuacaVisual(cId, wId, L, dariM, sampaiM){
   renderer.toneMappingExposure = s.paparan || (isMalam ? 1.12 : 1.05);
 
   if (isHujan || isSalju || isMalam){
-    if (scene.userData.rt){ scene.userData.rt.dispose(); scene.userData.rt = null; }
-    scene.userData.rt = pantulan(scene.background);
-    scene.environment = scene.userData.rt.texture;
+    scene.environment = pantulan(scene.background, wId + cId).texture;
     warnaiHorizon(isSalju ? "salju" : isHujan ? "hujan" : "malam");
     if (typeof langitSiap === "function") langitSiap();
   } else {
-    pasangLangit(wId === "pagi" ? "siang" : wId, scene.background);
+    pasangLangit(wId === "pagi" ? "siang" : wId, scene.background, wId + cId);
     warnaiHorizon(wId);
   }
   if (hujan){ hujan.geometry.dispose(); hujan.material.dispose(); scene.remove(hujan); hujan = null; }

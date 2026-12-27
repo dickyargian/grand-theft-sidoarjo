@@ -1,7 +1,8 @@
 "use strict";
 // ---------- alat bentuk ----------
 // Semua mesh diam dalam satu objek digabung per bahan, supaya ringan di HP.
-function gabung(grup){
+// ringkas: normal dan warna titik disimpan 8/16 bit serta uv dibuang bila tak bertekstur (memori & kiriman ke GPU jauh lebih kecil)
+function gabung(grup, ringkas=false){
   grup.updateMatrixWorld(true);
   const balik = grup.matrixWorld.clone().invert(), perBahan = new Map(), biar = [], lepas = [];
   grup.traverse(o => { if (o !== grup && o.userData.lepas) lepas.push(o); });
@@ -10,9 +11,11 @@ function gabung(grup){
     if (o.isSprite) return biar.push(o);
     if (!o.isMesh) return;
     if (o.name || Array.isArray(o.material)) return biar.push(o);
-    let a = perBahan.get(o.material);
-    if (!a) perBahan.set(o.material, a = {isi:[], n:0, bayang:o.castShadow});
-    a.isi.push(o); a.n += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count;
+    const kunci = o.material.uuid + o.castShadow;             // yang tidak berbayang dipisah, supaya tidak ikut digambar di peta bayangan
+    let a = perBahan.get(kunci);
+    if (!a) perBahan.set(kunci, a = {mat:o.material, isi:[], n:0, ni:0, bayang:o.castShadow});
+    const nv = o.geometry.attributes.position.count;
+    a.isi.push(o); a.n += nv; a.ni += o.geometry.index ? o.geometry.index.count : nv;
   });
   const hasil = new THREE.Group(); hasil.userData = grup.userData;
   biar.forEach(o => hasil.attach(o));
@@ -21,18 +24,34 @@ function gabung(grup){
     const isi = gabung(o); isi.userData = {roda:o.userData.roda};
     asal.decompose(isi.position, isi.quaternion, isi.scale); hasil.add(isi);
   });
-  perBahan.forEach((a, mat) => {
+  perBahan.forEach(a => {
+    const mat = a.mat, idx = a.n > 65535 ? new Uint32Array(a.ni) : new Uint16Array(a.ni); let ki = 0;
     const pos = new Float32Array(a.n*3), nor = new Float32Array(a.n*3), uv = new Float32Array(a.n*2), war = mat.vertexColors ? new Float32Array(a.n*3) : null; let k = 0;
     for (const o of a.isi){
-      const s = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      const s = o.geometry.clone(), ix = s.index, jml = ix ? ix.count : s.attributes.position.count;
+      for (let i = 0; i < jml; i++) idx[ki++] = k + (ix ? ix.getX(i) : i);
       s.applyMatrix4(balik.clone().multiply(o.matrixWorld));
       pos.set(s.attributes.position.array, k*3); nor.set(s.attributes.normal.array, k*3);
       if (s.attributes.uv) uv.set(s.attributes.uv.array, k*2);
       if (war && s.attributes.color) war.set(s.attributes.color.array, k*3);
       k += s.attributes.position.count; s.dispose();
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); if (war) g.setAttribute("color", new THREE.BufferAttribute(war, 3));
+    const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    if (ringkas){
+      const n8 = new Int8Array(a.n*4), polos = !mat.map && !mat.normalMap && !mat.bumpMap && !mat.roughnessMap && !mat.metalnessMap && !mat.emissiveMap && !mat.aoMap && !mat.alphaMap;
+      for (let i = 0; i < a.n; i++) for (let t = 0; t < 3; t++) n8[i*4+t] = Math.round(Math.max(-1, Math.min(1, nor[i*3+t]))*127);
+      g.setAttribute("normal", new THREE.BufferAttribute(n8, 4, true));
+      if (!polos) g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      if (war){
+        const w16 = new Uint16Array(a.n*4).fill(65535);
+        for (let i = 0; i < a.n; i++) for (let t = 0; t < 3; t++) w16[i*4+t] = Math.round(Math.max(0, Math.min(1, war[i*3+t]))*65535);
+        g.setAttribute("color", new THREE.BufferAttribute(w16, 4, true));
+      }
+    } else {
+      g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      if (war) g.setAttribute("color", new THREE.BufferAttribute(war, 3));
+    }
     const m = new THREE.Mesh(g, mat); m.castShadow = a.bayang && !mat.transparent; m.receiveShadow = true; m.userData.tetap = true; hasil.add(m);
   });
   hasil.position.copy(grup.position); hasil.quaternion.copy(grup.quaternion); hasil.scale.copy(grup.scale);   // ukuran objek dipertahankan
@@ -75,7 +94,8 @@ function ban(induk, x, z, r, lebar, jari=5){
   [-1,1].forEach(s => pasang(g, SILINDER, M.krom, s*lebar*.38,0,0, r*.17, .03, r*.17).rotation.z = Math.PI/2);
 }
 function bayang(induk, x, z, w, d, y=.018){
-  const m = new THREE.Mesh(GEO_BIDANG, M.kontak); m.rotation.x = -Math.PI/2; m.position.set(x,y,z); m.scale.set(w,d,1); m.renderOrder = 1; induk.add(m); return m;
+  const m = new THREE.Mesh(GEO_BIDANG, M.kontak); m.rotation.x = -Math.PI/2; m.position.set(x,y,z); m.scale.set(w,d,1); m.renderOrder = 1; m.userData.tetap = true;   // geometri dan tekstur bayangan dipakai semua kendaraan, jangan ikut dibuang
+  induk.add(m); return m;
 }
 const GEO_BIDANG = new THREE.PlaneGeometry(1,1);
 const platCache = {};
@@ -85,11 +105,12 @@ let platKe = 0;
 function platBerikut(){
   if (!PLAT_ACAK.length){
     const huruf = () => "ABCDFGHJKNPQRSTUVWXZ"[Math.random()*20|0], ada = new Set();
-    while (ada.size < 48) ada.add(`${["W","W","W","W","L","L","S","N","AG"][Math.random()*9|0]} ${1000 + (Math.random()*8999|0)} ${huruf()}${huruf()}`);
+    while (ada.size < 24) ada.add(`${["W","W","W","W","L","L","S","N","AG"][Math.random()*9|0]} ${1000 + (Math.random()*8999|0)} ${huruf()}${huruf()}`);
     PLAT_ACAK.push(...ada);
   }
   return PLAT_ACAK[platKe++ % PLAT_ACAK.length];
 }
+function semuaPlat(induk){ platBerikut(); PLAT_ACAK.forEach(t => { plat(induk, t, 0,0,0); plat(induk, t, 0,0,0, .42, true); }); }
 function plat(induk, teks, x, y, z, w=.34, kuning=false){
   const kunci = teks + (kuning ? "k" : ""), latar = kuning ? "#f2c21a" : "#111", tinta = kuning ? "#111" : "#f4f4f4";
   const map = platCache[kunci] || (platCache[kunci] = new THREE.MeshBasicMaterial({map:tekstur(256, 80, (c) => {
