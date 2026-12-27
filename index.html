@@ -90,6 +90,8 @@
   .rambu { background:var(--rambu); color:#fff; padding:12px 10px 10px; box-shadow:var(--kotak), inset 0 0 0 2px var(--rambu), inset 0 0 0 4px #fff; }
   #infoLevel { flex:1; min-width:0; font-size:18px; line-height:1.05; text-align:center; }
   #infoLevel b { display:block; font-size:28px; line-height:1.1; }
+  #rekorMenu { display:block; margin-top:3px; font-size:16px; text-wrap:balance; }
+  #rekorMenu:empty { display:none; }
   #infoLevel .nomor { display:block; font-size:18px; }
   .aksiGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px; }
   .aksiGrid button { flex-direction:column; gap:2px; padding:5px 2px 9px; font-size:20px; }
@@ -200,6 +202,13 @@
   #infoJalan { margin:9px 3px 0; padding:4px 0 6px; background:var(--tinta); box-shadow:var(--kotak); text-align:center; text-shadow:none; font-size:18px; line-height:1.15; white-space:nowrap; }
   #detik { font-size:28px; line-height:1; margin-bottom:2px; }
   #detik.panjang { font-size:22px; }
+  #komboBox { margin:9px 3px 0; padding:3px 6px 7px; background:var(--kuning); color:var(--tinta); box-shadow:var(--kotak); text-align:center; text-shadow:none; font-size:18px; line-height:1; }
+  #komboBox > b { display:block; font-size:32px; line-height:.95; }
+  #komboBox i { display:block; height:6px; margin-top:4px; background:var(--tinta); }
+  #komboBox i b { display:block; height:100%; background:var(--putih); }
+  #komboBox.hangus { background:var(--merah); color:#fff; }
+  #komboBox.hangus > b { font-size:20px; line-height:1.3; }
+  #komboBox.hangus i { display:none; }
   #klaksonSisa { margin-top:9px; text-align:center; font-size:18px; }
   #klaksonSisa .ik { vertical-align:-5px; margin-right:5px; }
   #detik.kritis { color:#ff8d7e; }
@@ -251,6 +260,8 @@
   .stLogo { font-size:30px; letter-spacing:3px; }
   .stSide { position:fixed; right:calc(8px + env(safe-area-inset-right)); top:calc(70px + env(safe-area-inset-top)); writing-mode:vertical-rl; pointer-events:none; font-size:20px; color:#fff; text-shadow:var(--garisHuruf); max-height:calc(100dvh - 250px); overflow:hidden; white-space:nowrap; padding:4px; }
   .stBottom { pointer-events:auto; width:min(540px,100%); }
+  #stRekor { margin-bottom:12px; font-size:22px; line-height:1.1; text-shadow:var(--garisHuruf); }
+  #stRekor.baru { color:var(--kuning); }
   .stBtns { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; width:100%; }
   .stBtns .utama { width:auto; flex:1 1 100%; }
   .stBtns .stSub { flex:1; }
@@ -320,6 +331,7 @@
     #spionUgal { font-size:18px; padding:5px 9px; }
     #pesan { left:calc(var(--kiri) + var(--lk) + 8px); right:12px; top:calc(204px + env(safe-area-inset-top)); font-size:28px; }
     #pesan .ik { width:24px; height:24px; margin-right:5px; }
+    #kananAtas:has(#komboBox:not(.sembunyi)) ~ #pesan { top:calc(256px + env(safe-area-inset-top)); }   /* pesan turun di bawah kotak kombo & klakson */
     #minimapWrap, #minimapWrap.strava { padding:10px 6px 12px; margin-top:13px; opacity:.78; }
     #minimapWrap::before { top:4px; } #minimapWrap::after { bottom:4px; }
     #minimapWrap.strava { padding-top:15px; padding-bottom:16px; }
@@ -338,7 +350,7 @@
     #muteBtn, #camBtn { padding-left:2px; padding-right:2px; }
     #camBtn { gap:4px; }
     #spionUgal { gap:5px; padding:4px 6px 5px; }
-    #tengah:has(#spionUgal:not(.sembunyi)) ~ #pesan { top:calc(242px + env(safe-area-inset-top)); }   /* peringatan jadi beberapa baris, pesan turun */
+    #tengah:has(#spionUgal:not(.sembunyi)) ~ #pesan { top:calc(256px + env(safe-area-inset-top)); }   /* peringatan jadi beberapa baris, pesan turun */
   }
   /* HP mendatar: tombol dibagi ke pojok kiri & kanan supaya motor di tengah tetap terlihat */
   @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
@@ -350,6 +362,7 @@
     #hud { --lk:142px; --rk:86px; --tepi:14px; }
     #minimapWrap, #minimapWrap.strava { position:fixed; right:calc(var(--kanan) + 3px); top:calc(154px + env(safe-area-inset-top)); margin:0; width:120px; }
     #minimap, #minimapWrap.strava #minimap { height:104px; }
+    #komboBox { position:fixed; left:calc(var(--kiri) + 3px); top:calc(212px + env(safe-area-inset-top)); width:86px; margin:0; }   /* di bawah cuaca; kanan sudah dipakai peta */
     #klaksonSisa { position:absolute; right:calc(100% + 12px); top:76px; margin:0; white-space:nowrap; }
     #pesan { left:150px; right:150px; top:calc(138px + env(safe-area-inset-top)); font-size:28px; }
     #menu, #hasil { padding:10px calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left)); }
@@ -423,6 +436,7 @@
   <div id="kananAtas">
     <button id="pauseBtn" aria-label="Jeda permainan" title="Jeda (Esc / P)"><i class="ik" data-i="jeda"></i></button>
     <div id="infoJalan"><div id="detik"></div><div id="sisaM"></div><div id="kmj"></div></div>
+    <div id="komboBox" class="sembunyi"><b id="komboKali"></b><span id="komboPoin"></span><i><b id="bKombo"></b></i></div>
     <div id="klaksonSisa" class="sembunyi"></div>
   </div>
   <div id="tengah">
@@ -635,7 +649,7 @@
           <dt><kbd>Kiri</kbd></dt><dd>Tahan sisi kiri layar untuk belok kiri</dd>
           <dt><kbd>Tengah</kbd></dt><dd>Tahan tengah layar untuk rem</dd>
           <dt><kbd>Kanan</kbd></dt><dd>Tahan sisi kanan layar untuk belok kanan</dd>
-          <dt><i class="ik" data-i="boost"></i></dt><dd>BOOST, tahan untuk menambah kecepatan</dd>
+          <dt><i class="ik" data-i="boost"></i></dt><dd>BOOST, tahan untuk menambah kecepatan. Isi lagi dengan nyelip, standing, atau es teh</dd>
           <dt><i class="ik" data-i="geber"></i></dt><dd>GEBER knalpot (lari: pemanasan)</dd>
           <dt><i class="ik" data-i="stand"></i></dt><dd>STAND, tahan untuk wheelie (lari: lompat)</dd>
           <dt><i class="ik" data-i="tin"></i></dt><dd>TIN! alias klakson</dd>
@@ -676,6 +690,7 @@
     </div>
     <div id="stRingkas" class="stSide"></div>
     <div class="stBottom">
+      <div id="stRekor"></div>
       <div class="stBtns">
         <button id="stLanjut" class="utama">STAGE BERIKUTNYA</button>
         <button id="stSimpan" class="stSub" aria-label="Simpan foto"><i class="ik" data-i="foto"></i>Foto</button>
@@ -690,7 +705,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="js/stage.js?v=52"></script>
+<script src="js/stage.js?v=61"></script>
 <script src="js/ikon.js?v=49"></script>
 <script src="js/suara.js?v=57"></script>
 <script src="js/ucapan.js?v=57"></script>
@@ -708,7 +723,8 @@
 <script src="js/koridor.js?v=7"></script>
 <script src="js/koridor2.js?v=53"></script>
 <script src="js/horizon.js?v=9"></script>
-<script src="js/inti.js?v=60"></script>
-<script src="js/tampil.js?v=60"></script>
+<script src="js/kombo.js?v=61"></script>
+<script src="js/inti.js?v=61"></script>
+<script src="js/tampil.js?v=61"></script>
 </body>
 </html>

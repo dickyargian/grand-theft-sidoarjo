@@ -25,7 +25,7 @@ const TERIAKAN_PJR = [
   "STOP MAS!! RODA EMPAT TOK IKI!!",
   "WADUH NEKAT BABLAS TOL JUANDA!!"
 ];
-let modeEndless = false, totalJarakEndless = 0;
+let modeEndless = false, totalJarakEndless = 0, poinEndless = 0;
 let modeKamera = baca("gts.kamera", "3p") === "pov" ? "pov" : "3p";
 const MOTOR_PEMAIN = [
   { id:"vario",     nama:"Honda Vario Standar",      ket:"Lincah selap-selip macet, rem pakem",          topSpeed:15.2, aksel:7.6,  rem:29, handling:5.6, tanjak:20, bar:[74, 78, 88, 94] },
@@ -169,7 +169,7 @@ function baru(){
   const faktorGowes = motorAktif().lari ? 1.42 : motorAktif().gowes ? 1.35 : 1; // Bonus waktu +35% untuk mode sepeda gowes agar semua 12 Stage adil & bisa tamat!
   S = { jalan:false, jeda:false, parkir:false, parkirT:0, fotoFinish:false, kecebur:null, keceburT:0, ciprat:0, saljuSapa:false, blokCuaca:0,
         kejarPolisi:false, jarakPolisi:100, teriakT:0, teriakIdx:0, teriakPolisi:"", teriakSisa:0, ditangkap:false, ditangkapT:0,
-        wheelie:0, wheelieT:0, wheeliePoin:0, boost:100, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{}, warga:null, wargaLalu:{},
+        wheelie:0, wheelieT:0, wheeliePoin:0, ...keadaanKombo(), boost: L.special ? 100 : 50, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{}, warga:null, wargaLalu:{},
         m:0, x:-1, v:0, waktu:Math.round(L.waktu * df.waktu * faktorGowes), mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
         kendaraan:[], rintangan:[], barisBerikut:35, rintBerikut:70, antre:[...(L.awalKendaraan || [])], ontelBerikut:L.ontel ? 30 : Infinity, baksoBerikut:L.bakso ? 165 : Infinity, pesanSisa:0, t:0, pantul:0 };
   gantiPemain();
@@ -451,8 +451,8 @@ function simpanSesi(){
   try {
     tulis("gts.sesi", JSON.stringify({
       level, m: Math.round(S.m), x: +S.x.toFixed(2), waktu: Math.ceil(S.waktu),
-      mood: Math.round(S.mood), outfit: Math.round(S.outfit), boost: Math.round(S.boost ?? 100),
-      nyelip: S.nyelip, wheeliePoin: S.wheeliePoin, bonusKhas: S.bonusKhas || 0,
+      mood: Math.round(S.mood), outfit: Math.round(S.outfit), boost: Math.round(S.boost),
+      nyelip: S.nyelip, poinNyelip: S.poinNyelip, komboMaks: S.komboMaks, wheeliePoin: S.wheeliePoin, bonusKhas: S.bonusKhas || 0,
       elevGain: Math.round(S.elevGain || 0), t: Math.round(S.t || 0),
       cuaca: cuacaAktif, motor: motorAktif().id, diff: diffPilihan
     }));
@@ -486,6 +486,20 @@ function imporSave(kode){
   if (!obj || typeof obj !== "object") throw new Error("Format tidak valid");
   Object.entries(obj).forEach(([k, v]) => { if (k.startsWith("gts.")) localStorage.setItem(k, String(v)); });
   location.reload();
+}
+
+// Menunggu lampu merah (termasuk antre di belakang mobil) atau palang kereta: hitungan kombo berhenti
+function sedangMenunggu(){
+  if (KERETA.some(ka => ka.aktif && ka.m > S.m)) return true;
+  return S.v < 3 && LAMPU.some(l => { const g = l.m - 2.6 - S.m; return g > 0 && g < 25 && statusLampu(S.t, l.geser).nama !== "hijau"; });
+}
+// Perjalanan Endless berakhir (kalah, diulang, atau keluar lewat menu): catat jarak & poin sekali saja
+function tutupEndless(){
+  if (!modeEndless || !S || S.endlessTutup || S.t <= 0) return null;
+  S.endlessTutup = true;
+  const jarak = totalJarakEndless + Math.max(0, Math.round(S.m)), poin = Math.round((poinEndless + poinAksi(S)) * diffAktif().poin);
+  tulis("gts.poin", (+baca("gts.poin", 0) || 0) + poin);
+  return { jarak, poin, rekorBaru:catatRekorEndless(diffPilihan, jarak), kombo:S.komboMaks };
 }
 
 function maju(dt){
@@ -552,17 +566,17 @@ function maju(dt){
     if (S.parkirT >= 2.6 && S.v < 0.4){ S.v = 0; selesai(true, ""); }
     return;
   }
-  S.waktu -= dt; S.kebal -= dt; S.klakson -= dt;
+  S.waktu -= dt; S.kebal -= dt; S.klakson -= dt; majuKombo(S, dt, S.kombo > 0 && sedangMenunggu());
   const mp = motorAktif(), df = diffAktif();
   const dalamBanjirNow = typeof BANJIR !== "undefined" && BANJIR.some(b => S.m >= b.dari && S.m <= b.sampai);
-  // BOOST (tahan Panah Atas ↑ / W atau tombol BOOST di HP): +34% top speed & akselerasi ekstra!
+  // BOOST (tahan Panah Atas ↑ / W atau tombol BOOST di HP): +38% top speed & akselerasi ekstra!
+  // Tidak terisi sendiri: dapatnya dari nyelip (+25), es teh (+20), dan standing (+5)
   const mauBoost = tahan.boost && !tahan.rem && !dalamBanjirNow && S.boost > (S.boosting ? 1 : 8);
   if (mauBoost){
     S.boosting = true;
     S.boost = Math.max(0, S.boost - 26 * dt);
   } else {
     S.boosting = false;
-    S.boost = Math.min(100, S.boost + 12 * dt);
   }
   const topEfektif = S.boosting ? mp.topSpeed * 1.38 : mp.topSpeed;
   const akselEfektif = S.boosting ? mp.aksel * 2.3 : mp.aksel;
@@ -584,6 +598,7 @@ function maju(dt){
     if (S.wheelieT >= 0.7){
       const pts = Math.round(25 * df.poin);
       S.wheeliePoin += pts; S.wheelieT = 0;
+      S.boost = Math.min(100, S.boost + 5);
       S.mood = Math.min(100, S.mood + 1.5);
       pesan(`${mp.lari ? "LOMPAT-LOMPAT" : "STANDING"} REK!! +${pts}`);
     }
@@ -736,7 +751,7 @@ function maju(dt){
       const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
       if (sela < 0 && d < 1.05 && d + k.p > -.95){
         const baru = S.kebal <= 0 && !k.kenaPemain;                // satu mobil ugal hanya bisa melukai sekali
-        if (baru){ k.kenaPemain = true; S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; S.wheelie = 0; pesan("Aduh! Kesenggol mobil ugal!"); bunyi(85,.38,"sawtooth",.16); }
+        if (baru){ hangusKombo(S); k.kenaPemain = true; S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; S.wheelie = 0; pesan("Aduh! Kesenggol mobil ugal!"); bunyi(85,.38,"sawtooth",.16); }
         pisahkan(k, sebelum, mLama, baru);
       }
       continue;
@@ -756,7 +771,7 @@ function maju(dt){
       const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
       if (sela < 0 && d < 1.05 && d + k.p > -.95){
         const baru = S.kebal <= 0;
-        if (baru){ S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; pesan("Aduh! Ketabrak lawan arah!"); bunyi(85,.38,"sawtooth",.16); }
+        if (baru){ hangusKombo(S); S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; pesan("Aduh! Ketabrak lawan arah!"); bunyi(85,.38,"sawtooth",.16); }
         pisahkan(k, sebelum, mLama, baru);
       }
       continue;
@@ -817,7 +832,7 @@ function maju(dt){
     if (sela < 0 && d < 1.05 && d + k.p > -.95){          // badan bersentuhan: dorong keluar, jangan tembus
       const baru = S.kebal <= 0;
       if (baru){
-        const jatuhW = S.wheelie > 0.35; S.wheelie = 0;
+        const jatuhW = S.wheelie > 0.35; S.wheelie = 0; hangusKombo(S);
         S.mood -= Math.round((BESAR[k.jenis] ? 34 : 22) * df.dmg); S.kebal = 1.6; k.lewat = true;
         if (S.kejarPolisi) S.jarakPolisi = Math.max(0, S.jarakPolisi - 18);
         pesan(jatuhW ? (mp.lari ? "Waduh kesandung pas lompat!" : "Waduh kepeleset standing!") : acak(["Aduh!","Matamu!","Loh loh loh!","Sabar, Rek!"])); bunyi(90,.35,"sawtooth",.15);
@@ -830,8 +845,9 @@ function maju(dt){
         const pamer = S.wheelie > 0.35;
         S.nyelip++; S.mood = Math.min(100, S.mood + (pamer ? 5 : 3));
         S.boost = Math.min(100, S.boost + 25);
+        const dapat = tambahKombo(S, sela);
         if (pamer) S.wheeliePoin += 40;
-        pesan(pamer ? (mp.lari ? "LOMPAT PAMER!! +40" : "PAMER STANDING!! +40") : "Nyelip mulus! +Boost"); bunyi(pamer ? 1020 : 880, .14);
+        pesan(pamer ? (mp.lari ? "LOMPAT PAMER!! +40" : "PAMER STANDING!! +40") : `${S.komboMepet ? "MEPET!" : "Nyelip mulus!"} +${dapat}`); bunyi(pamer ? 1020 : 880, .14);
         if (k.jenis === "angkot") warga("U06", 1, k); else if (k.jenis === "ontel") warga("U10", 1, k);
       }
     }
@@ -888,7 +904,7 @@ function maju(dt){
       }
       const xBlok = tp.sisi < 0 ? -1.4 : 1.4;
       if (!tp.kena && Math.abs(d) < 5.2 && Math.abs(S.x - xBlok) < 2.65){
-        tp.kena = true; S.v = Math.max(2, S.v * .32); S.wheelie = 0;
+        tp.kena = true; hangusKombo(S); S.v = Math.max(2, S.v * .32); S.wheelie = 0;
         S.outfit = Math.max(0, S.outfit - 14); S.mood -= Math.round(18 * df.dmg); S.kebal = 1.4;
         S.pantul = tp.sisi < 0 ? 7.5 : -7.5;
         pesan("Waduh cok, nabrak terop manten! Melu mangan rawon!"); warga("U08", 1.6, { x:tp.sisi*3 });
@@ -900,7 +916,7 @@ function maju(dt){
   if (typeof PISANG !== "undefined"){
     for (const ps of PISANG){
       if (!ps.kena && Math.abs(ps.m - S.m) < 1.3 && Math.abs(ps.x - S.x) < 1.15){
-        ps.kena = true; S.v *= .48; S.wheelie = 0;
+        ps.kena = true; hangusKombo(S); S.v *= .48; S.wheelie = 0;
         S.outfit = Math.max(0, S.outfit - 12); S.mood -= Math.round(12 * df.dmg);
         pesan("Waduh! Nabrak wit gedang tengah dalan!");
         bunyi(110, .24, "square", .11);
@@ -925,7 +941,7 @@ function maju(dt){
           pesan("Sepur lewat sek, sabar Rek! +10 Mood");
         }
         if (Math.abs(d) < 2.1 && ka.fase > 0.7 && ka.fase < 4.2 && S.kebal <= 0){
-          S.m = ka.m - 3.6; S.v = 0; S.kebal = 1.5; S.wheelie = 0;
+          S.m = ka.m - 3.6; S.v = 0; S.kebal = 1.5; hangusKombo(S); S.wheelie = 0;
           S.mood -= Math.round(24 * df.dmg); S.outfit = Math.max(0, S.outfit - 12);
           pesan("Awas sepur, Rek! Ojo nerobos palang!"); warga("U09", 1.6);
           bunyi(80, .38, "sawtooth", .16);
@@ -959,10 +975,10 @@ function maju(dt){
   }
   if (S.m >= L.jarak){
     if (modeEndless){
-      totalJarakEndless += Math.round(L.jarak);
+      totalJarakEndless += Math.round(L.jarak); poinEndless += poinAksi(S);
       level = (level + 1) % LEVEL.length;
-      const savedMood = Math.min(100, S.mood + 18), savedOutfit = S.outfit;
-      baru(); S.jalan = true; S.mood = savedMood; S.outfit = savedOutfit; panaskan();
+      const { kombo, komboT, komboMaks, boost, outfit } = S, mood = Math.min(100, S.mood + 18);
+      baru(); S.jalan = true; Object.assign(S, { mood, outfit, boost, kombo, komboT, komboMaks }); panaskan();
       pesan("Lanjut → " + LEVEL[level].kedai + "!");
       return;
     }
@@ -993,16 +1009,26 @@ function selesai(sampai, alasan){
   if (!sampai) UCAPAN.kalah(alasan);
   if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
   ["aksiHP","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
-  const nama = baca("gts.nama", "") || "Rek", akhir = level === LEVEL.length-1 || !!L.special;
+  const nama = baca("gts.nama", "") || "Rek", akhir = !!L.special, tamat = level === JUMLAH_STAGE - 1;
+  const endless = tutupEndless();
   let isi = alasan;
+  if (endless){
+    if (!alasan.startsWith("Endless")) isi += `\nEndless berhenti di ${endless.jarak} m!`;
+    isi += `\n${endless.rekorBaru ? "REKOR BARU!" : `Rekor: ${rekorEndless(diffPilihan)} m`}${teksKombo(endless.kombo)} · +${endless.poin} Poin`;
+  }
   const hasilEl = $("hasil");
   if (sampai){
     const df = diffAktif(), mp = motorAktif(), isGowes = !!mp.gowes;
     const bintang = 1 + (S.mood >= 50) + (S.outfit >= 80);
     simpanBintang(level, bintang);
-    const poin = Math.round((Math.round(S.waktu)*5 + S.nyelip*20 + S.wheeliePoin + (S.bonusKhas || 0) + Math.max(0, Math.round(S.mood)) + Math.round(S.outfit) + level*50) * df.poin);
+    const poin = Math.round((Math.round(S.waktu)*5 + poinAksi(S) + Math.max(0, Math.round(S.mood)) + Math.round(S.outfit) + level*50) * df.poin);
     tulis("gts.poin", (+baca("gts.poin", 0) || 0) + poin);
-    const baruTerbuka = !akhir && !L.special && level + 1 > terbuka;
+    const rekorLama = rekorStage(diffPilihan, level), rekorBaru = catatRekorStage(diffPilihan, level, poin, S.komboMaks, mp.id);
+    if ($("stRekor")){
+      $("stRekor").classList.toggle("baru", rekorBaru);
+      $("stRekor").textContent = `${rekorBaru ? "REKOR BARU! " : ""}${angka(poin)} Poin${rekorLama ? ` · Rekor ${rekorBaru ? "lama " : ""}${angka(rekorLama.poin)}` : ""}${teksKombo(S.komboMaks)}`;
+    }
+    const baruTerbuka = !akhir && !tamat && level + 1 > terbuka;
     if (!akhir && !L.special){ terbuka = Math.max(terbuka, level+1); tulis("gts.terbuka", terbuka); tulis("gts.level", level+1); }
     // Hitung metrik Strava realistis berbasis Google Maps Sidoarjo (Jarak km, Kec. Rata-rata, Waktu m:d, Kenaikan Elevasi!)
     const ps = (typeof PETA_STRAVA !== "undefined" && PETA_STRAVA[level]) || { km:5.42, elev:24, pts:[[.15,.85],[.5,.5],[.85,.15]] };
@@ -1015,7 +1041,7 @@ function selesai(sampai, alasan){
     const waktuTxt = `${mnt}m ${String(dtk).padStart(2,"0")}d`;
     const avgTxt   = avgKmj.toFixed(1).replace(".", ",") + " km/j";
     const elevTxt  = elevTotal + " m";
-    ringkasTerakhir = { nama, stage:level+1, kedai:L.kedai, rute:L.rute, motor:mp.nama, gowes:isGowes, jarakTxt, waktuTxt, avgTxt, elevTxt, pts:ps.pts, bintang, poin, diff:df.nama };
+    ringkasTerakhir = { nama, stage:namaStage(level), kedai:L.kedai, rute:L.rute, motor:mp.nama, gowes:isGowes, jarakTxt, waktuTxt, avgTxt, elevTxt, pts:ps.pts, bintang, poin, diff:df.nama };
 
     // Posisikan kendaraan & pemain rapi di depan coffeeshop untuk sesi foto Strava!
     S.m = L.jarak + 2.8; S.x = -4.6; S.v = 0;
@@ -1032,11 +1058,11 @@ function selesai(sampai, alasan){
       gambarJalurStrava(rctx, ps.pts, 14, 10, rcv.width - 28, rcv.height - 20, 7.5);
     }
     if ($("stRingkas")){
-      const bukaTxt = akhir ? ` · ${ikon("piala")} TAMAT 12 STAGE` : "";
+      const bukaTxt = tamat ? ` · COMING SOON` : "";
       $("stRingkas").innerHTML = `${ikon("kopi")} ${L.kedai} · ${amankan(nama)} · ${bintangIkon(bintang)} · +${poin} Poin · ${mp.nama}${bukaTxt}`;
     }
     if ($("stLanjut")) $("stLanjut").classList.toggle("sembunyi", akhir);
-    if (!akhir) tulisIkon($("stLanjut"), baruTerbuka ? "terbuka" : "", `Stage ${level + 2}: ${LEVEL[level + 1].kedai}`);
+    if (!akhir) tulisIkon($("stLanjut"), baruTerbuka ? "terbuka" : "", `${tamat ? "Stage Spesial" : "Stage " + (level + 2)}: ${LEVEL[level + 1].kedai}`);
     $("hasil").classList.remove("sembunyi");
     if ($("stLanjut") && !akhir) $("stLanjut").focus();
   } else {
@@ -1085,7 +1111,7 @@ function unduhKartuFoto(){
   ctx.fillText("S T R A V A", 360, 622);
   // Watermark estetik di pojok kiri bawah
   ctx.textAlign = "left";
-  ctx.font = "29px 'Jersey 10', system-ui, sans-serif"; gambarIkon(ctx, "kopi", 52, 1198, 32); ctx.fillText(`${r.kedai} · Stage ${r.stage}/12`, 76, 1206);
+  ctx.font = "29px 'Jersey 10', system-ui, sans-serif"; gambarIkon(ctx, "kopi", 52, 1198, 32); ctx.fillText(`${r.kedai} · ${r.stage}`, 76, 1206);
   ctx.font = "23px 'Jersey 10', system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.88)";
   ctx.fillText(`@${r.nama} · ${r.motor} · #GrandTheftSidoarjo`, 36, 1238);
   ctx.restore();

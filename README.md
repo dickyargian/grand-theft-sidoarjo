@@ -49,7 +49,8 @@ Pemain berangkat dari rumah di **Kahuripan, Sidoarjo** menuju deretan **coffeesh
 
 ### 4. Gameplay, UI/UX Desktop & Mobile, Save System & Deploy
 - **3 Tingkat Kesulitan**: `CUPU`, `UMUME` (sudah di-rebalance agar nyaman), dan `DARJO NYEL`, plus **Mode Endless** & pilihan **Grafis Normal / Ringan**.
-- **Boost & Freestyle**: `↑ / W` atau tombol `⚡ BOOST` (+38% kecepatan) dengan efek api & asap knalpot (motor) atau percikan api ban belakang (sepeda); `Shift` / `🏍️ STAND` untuk Wheelie.
+- **Kombo Nyelip & Rekor** (`js/kombo.js`): nyelip lagi dalam 4 detik menaikkan pengali poin sampai x5, nabrak menghanguskan. Rekor tersimpan per stage & tingkat kesulitan (`gts.rekor`). Uji aturan: `node alat/uji-kombo.mjs`.
+- **Boost & Freestyle**: boost tidak terisi sendiri, isinya dari nyelip, standing, dan es teh. `↑ / W` atau tombol `⚡ BOOST` (+38% kecepatan) dengan efek api & asap knalpot (motor) atau percikan api ban belakang (sepeda); `Shift` / `🏍️ STAND` untuk Wheelie.
 - **Menu Utama Ringkas + Pop-up Modal Terpadu**: Tab *Garasi*, *Pengaturan*, dan *Kontrol*.
 - **HUD Mobile Portrait Rapi (0 Overlap)**:
   - Baris 1: Bar status kiri & timer/pause kanan.

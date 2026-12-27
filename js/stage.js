@@ -107,7 +107,7 @@ const LEVEL = [
    khusus:"stage6", lampu:[380,960,1540], npcTahap:6, cuacaPool:["hujan","salju"],
    terop:[{m:720,sisi:-1}], kereta:[1320], pisang:[520,1740], pakOgah:[1120], bakso:true,
    elevasi:[{dari:140,sampai:460,h:4.8,jembatan:true}],
-   unlockInfo:"SELAMAT! Semua 12 Coffeeshop Sidoarjo Tamat! Bebas keliling di Mode Endless!",
+   unlockInfo:"Stage berikutnya coming soon! Bebas keliling di Mode Endless!",
    tikungan:[{dari:160,sampai:560,dx:28},{dari:680,sampai:1180,dx:-32},{dari:1360,sampai:1900,dx:26}],
    segmen:[[0,"Tanggul Lapindo"],[480,"Zona Lumpur Malam"],[980,"Rel KA Porong"],[1440,"Jl. Diponegoro"],[1820,"Finis Alun-Alun"]],
    zona:["Tanggul Lapindo","Zona Lumpur Malam","Rel KA Porong","Jl. Diponegoro","Finis Alun-Alun"]},
@@ -122,6 +122,8 @@ const LEVEL = [
    segmen:[[0,"Akses Bandara Juanda"],[210,"GT Juanda · Tol Darat"],[620,"Tol Layang Tambak Sumur"],[1160,"Turunan Tol Darat"],[1520,"Exit GT Pondok Candra"],[1640,"Arteri Pondok Candra"]],
    zona:["Akses Bandara Juanda","Tol Darat Juanda","Tol Layang Tambak Sumur","Turunan Pondok Candra","Arteri Pondok Candra"]}
 ];
+const JUMLAH_STAGE = LEVEL.filter(l => !l.special).length;       // stage tol (special) tidak ikut dihitung
+const namaStage = lv => LEVEL[lv].special ? "Stage Spesial" : `Stage ${lv+1}/${JUMLAH_STAGE}`;
 const SUASANA = {
   pagi:  {atas:0x64a8e4, bawah:0xfce8c4, sinar:0xffe4ad, kuat:1.18, hemi:.76, paparan:1.06, rumput:0x608a38, kabut:[55,215], lampu:false, hujan:false},
   sore:  {atas:0x4b5896, bawah:0xffa96b, sinar:0xffb878, kuat:1.12, hemi:.56, paparan:1.04, rumput:0x597832, kabut:[55,210], lampu:false, hujan:false},

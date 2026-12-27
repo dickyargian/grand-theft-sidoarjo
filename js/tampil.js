@@ -599,6 +599,15 @@ function hud(){
     $("bBoost").style.width = Math.max(0, Math.min(100, S.boost || 0)) + "%";
     $("bBoost").classList.toggle("nyala", !!S.boosting);
   }
+  const kb = $("komboBox"), hangus = S.komboHangus > 0;
+  kb.classList.toggle("sembunyi", !hangus && S.kombo < 2);
+  kb.classList.toggle("hangus", hangus);
+  if (hangus){ $("komboKali").textContent = "HANGUS"; $("komboPoin").textContent = ""; }
+  else if (S.kombo >= 2){
+    $("komboKali").textContent = "x" + Math.min(KOMBO.MAKS, S.kombo);
+    $("komboPoin").textContent = "+" + S.komboPoin;
+    $("bKombo").style.width = Math.max(0, S.komboT / KOMBO.JENDELA * 100) + "%";
+  }
   if ($("barPolisi")){
     $("barPolisi").classList.toggle("sembunyi", !S.kejarPolisi);
     if (S.kejarPolisi && $("bPolisi")){
@@ -622,7 +631,7 @@ function hud(){
   }
   const namaSeg = L.segmen ? L.segmen.reduce((n, [m, nama]) => S.m >= m ? nama : n, "") : L.zona[indeksZona(S.m)];
   tulisIkon($("zonaNama"), "lokasi", namaSeg);
-  $("zonaProgres").textContent = `${Math.round(pct)}% · Stage ${level+1}/${LEVEL.length}`;
+  $("zonaProgres").textContent = `${Math.round(pct)}% · ${namaStage(level)}`;
   if ($("badgeCuaca")){
     const ci = CUACA_LIST.find(x => x.id === cuacaAktif) || CUACA_LIST[0];
     tulisIkon($("badgeCuaca"), ci.id, ci.nama);
@@ -816,7 +825,7 @@ function toggleJeda(paksa){
   if (S.jeda){
     if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
     const pct = Math.min(100, Math.round(S.m / L.jarak * 100));
-    if ($("infoPause")) $("infoPause").textContent = `Stage ${level+1}/${LEVEL.length}: ${L.kedai} · ${pct}% (${Math.max(0, Math.ceil(L.jarak - S.m))} m lagi)`;
+    if ($("infoPause")) $("infoPause").textContent = `${namaStage(level)}: ${L.kedai} · ${pct}% (${Math.max(0, Math.ceil(L.jarak - S.m))} m lagi)`;
   } else {
     lalu = performance.now();
   }
@@ -852,7 +861,7 @@ function mulaiSekarang(dariSesi = null){
   if (!dariSesi && stageTerkunci(level)) return;
   tutupModal(); tutupGayane();
   tulis("gts.nama", $("nama").value.trim());
-  if (modeEndless) totalJarakEndless = 0;
+  if (modeEndless){ if (S.jalan) tutupEndless(); totalJarakEndless = poinEndless = 0; }
   if (dariSesi){
     level = Math.max(0, Math.min(LEVEL.length - 1, dariSesi.level));
     tulis("gts.level", level);
@@ -867,7 +876,8 @@ function mulaiSekarang(dariSesi = null){
   if (dariSesi){
     S.m = dariSesi.m; S.x = dariSesi.x || 0; S.waktu = Math.max(15, dariSesi.waktu);
     S.mood = Math.max(20, dariSesi.mood); S.outfit = Math.max(20, dariSesi.outfit);
-    S.boost = dariSesi.boost ?? 100; S.nyelip = dariSesi.nyelip || 0;
+    S.boost = dariSesi.boost ?? 50; S.nyelip = dariSesi.nyelip || 0;
+    S.poinNyelip = dariSesi.poinNyelip ?? S.nyelip * 20; S.komboMaks = dariSesi.komboMaks || 0;   // simpanan lama belum punya poin kombo
     S.wheeliePoin = dariSesi.wheeliePoin || 0; S.bonusKhas = dariSesi.bonusKhas || 0;
     S.elevGain = dariSesi.elevGain || 0; S.t = dariSesi.t || 0;
     S.barisBerikut = Math.max(S.barisBerikut, S.m + 35); S.rintBerikut = Math.max(S.rintBerikut, S.m + 55);
@@ -906,9 +916,9 @@ function renderRoutePins(){
 function tampilMenu(){
   const l = LEVEL[level], terkunci = stageTerkunci(level);
   const bintangLv = (typeof bacaBintang === "function" ? bacaBintang()[level] : 0) || 0;
-  const tagStage = l.special ? `SPECIAL · ${labelSuasana()}` : `Stage ${level+1}/${LEVEL.length} · ${labelSuasana()}`;
+  const tagStage = `${namaStage(level)} · ${labelSuasana()}`;
   $("infoLevel").innerHTML = `<span class="nomor">${tagStage}</span><b>${l.kedai}</b>`
-    + (terkunci ? `Selesaikan Stage ${level} dulu untuk membuka` : l.rute) + (bintangLv > 0 ? `<br>${bintangIkon(bintangLv)}` : "");
+    + (terkunci ? `Selesaikan Stage ${level} dulu untuk membuka` : l.rute) + (bintangLv > 0 ? `<br>${bintangIkon(bintangLv)}` : "") + `<span id="rekorMenu"></span>`;
   $("lvKurang").disabled = false; $("lvTambah").disabled = false;
   $("mulai").disabled = terkunci;
   tulisIkon($("mulai"), terkunci ? "gembok" : "", terkunci ? "TERKUNCI" : (l.special ? "NGE-LOSS TOL!" : "BERANGKAT!"));
@@ -927,6 +937,12 @@ function tampilMenu(){
   renderMotor();
   renderSuasana();
   renderGarasi();
+}
+function renderRekor(){                                          // rekor sesuai stage, tingkat kesulitan, dan mode Endless
+  const el = $("rekorMenu"); if (!el) return;
+  const r = !modeEndless && rekorStage(diffPilihan, level), jauh = modeEndless ? rekorEndless(diffPilihan) : 0;
+  const mp = r && MOTOR_PEMAIN.find(m => m.id === r.motor);
+  el.textContent = r ? `Rekor ${angka(r.poin)}${teksKombo(r.kombo)}${mp ? " · " + mp.nama : ""}` : jauh ? `Rekor Endless ${angka(jauh)} m` : "";
 }
 function renderGarasi(){
   const buatBaris = (wadahId, list, aktifId, kunci, setFn) => {
@@ -974,7 +990,8 @@ function renderSuasana(){
   if ($("infoWaktu")) $("infoWaktu").textContent = wLabel;
   if ($("infoDiff")) $("infoDiff").textContent = df.ket;
   const nomor = document.querySelector("#infoLevel .nomor");
-  if (nomor) nomor.textContent = `Stage ${level+1}/${LEVEL.length} · ${labelSuasana()}`;
+  if (nomor) nomor.textContent = `${namaStage(level)} · ${labelSuasana()}`;
+  renderRekor();
   DIFF_LIST.forEach(d => {
     const b = $("df_" + d.id);
     if (b) b.setAttribute("aria-pressed", d.id === df.id);
@@ -1138,6 +1155,7 @@ if ($("pauseBtn")) $("pauseBtn").onclick = () => toggleJeda(true);
 if ($("lanjutPause")) $("lanjutPause").onclick = () => toggleJeda(false);
 if ($("ulangiPause")) $("ulangiPause").onclick = () => { toggleJeda(false); mulai(); };
 if ($("menuPause")) $("menuPause").onclick = () => {
+  tutupEndless();
   S.jalan = false; S.jeda = false; lepasSemua();
   if ($("modalPause")) $("modalPause").classList.add("sembunyi");
   ["aksiHP","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
