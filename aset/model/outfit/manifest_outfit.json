@@ -1,0 +1,54 @@
+{
+  "atasan": {
+    "coach_skena": "outfit/outer_coach_skena.glb",
+    "varsity_retro": "outfit/outer_varsity_retro.glb",
+    "work_denim": "outfit/outer_work_denim.glb",
+    "gorp_vest": "outfit/outer_gorp_vest.glb",
+    "tracktop_90": "outfit/outer_tracktop_90.glb",
+    "hoodie_boxy": "outfit/outer_hoodie_boxy.glb",
+    "haori_slayer": "outfit/outer_haori_slayer.glb",
+    "haori_api": "outfit/outer_haori_api.glb",
+    "jubah_shinobi": "outfit/outer_jubah_shinobi.glb",
+    "jubah_scout": "outfit/outer_jubah_scout.glb",
+    "seragam_jp": "outfit/outer_seragam_jp.glb",
+    "techwear_wibu": "outfit/outer_techwear_wibu.glb"
+  },
+  "celana": {
+    "baggy_jeans": "outfit/hip_baggy_jeans.glb",
+    "cargo_panjang": "outfit/hip_cargo_panjang.glb",
+    "parachute": "outfit/hip_parachute.glb",
+    "work_chino": "outfit/hip_work_chino.glb",
+    "trackpants": "outfit/hip_trackpants.glb",
+    "hakama": "outfit/hip_hakama.glb",
+    "rok_plisket": "outfit/hip_rok_plisket.glb",
+    "tech_jogger": "outfit/hip_tech_jogger.glb",
+    "celana_shinobi": "outfit/hip_celana_shinobi.glb"
+  },
+  "tas": {
+    "totebag_skena": "outfit/tas_totebag_skena.glb",
+    "messenger_boxy": "outfit/tas_messenger_boxy.glb",
+    "daypack_gorp": "outfit/tas_daypack_gorp.glb",
+    "skate_back": "outfit/tas_skate_back.glb",
+    "itabag_wibu": "outfit/tas_itabag_wibu.glb",
+    "katana_single": "outfit/tas_katana_single.glb",
+    "katana_dual": "outfit/tas_katana_dual.glb",
+    "randoseru": "outfit/tas_randoseru.glb",
+    "syal_hero": "outfit/tas_syal_hero.glb"
+  },
+  "helm": {
+    "bogo": "outfit/head_bogo.glb",
+    "halfface": "outfit/head_halfface.glb",
+    "fullface": "outfit/head_fullface.glb",
+    "cakil_retro": "outfit/head_cakil_retro.glb",
+    "aero": "outfit/head_aero.glb",
+    "helm_neko": "outfit/head_helm_neko.glb",
+    "helm_oni": "outfit/head_helm_oni.glb",
+    "cap_kalcer": "outfit/head_cap_kalcer.glb",
+    "bucket_hat": "outfit/head_bucket_hat.glb",
+    "beanie_skena": "outfit/head_beanie_skena.glb",
+    "topi_jerami": "outfit/head_topi_jerami.glb",
+    "headband_shinobi": "outfit/head_headband_shinobi.glb",
+    "bando_neko": "outfit/head_bando_neko.glb",
+    "headset_cyber": "outfit/head_headset_cyber.glb"
+  }
+}

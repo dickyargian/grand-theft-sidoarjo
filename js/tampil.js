@@ -909,8 +909,27 @@ function renderGarasi(){
       wadah.appendChild(b);
     });
   };
+  const presetWadah = $("tokoPreset");
+  if (presetWadah && typeof PRESET_GAYA !== "undefined"){
+    presetWadah.innerHTML = "";
+    PRESET_GAYA.forEach(p => {
+      const b = document.createElement("button");
+      b.textContent = p.nama;
+      b.classList.toggle("aktif", outfitAktif === p.outfit && celanaAktif === p.celana && tasAktif === p.tas && helmAktif === p.helm);
+      b.onclick = () => {
+        outfitAktif = p.outfit; celanaAktif = p.celana; tasAktif = p.tas; helmAktif = p.helm;
+        tulis("gts.outfit", outfitAktif); tulis("gts.celana", celanaAktif);
+        tulis("gts.tas", tasAktif); tulis("gts.helm", helmAktif);
+        gantiPemain(); renderGarasi();
+      };
+      presetWadah.appendChild(b);
+    });
+  }
   buatBaris("tokoOutfit", OUTFIT_LIST, outfitAktif, "gts.outfit", v => outfitAktif = v);
-  buatBaris("tokoHelm",   HELM_LIST,   helmAktif,   "gts.helm",   v => helmAktif = v);
+  buatBaris("tokoCelana", CELANA_LIST, celanaAktif, "gts.celana", v => celanaAktif = v);
+  buatBaris("tokoTas",    TAS_LIST,    tasAktif,    "gts.tas",    v => tasAktif = v);
+  buatBaris("tokoHelm",   HELM_LIST.filter(h => h.grup !== "topi"), helmAktif, "gts.helm", v => helmAktif = v);
+  buatBaris("tokoTopi",   HELM_LIST.filter(h => h.grup === "topi"), helmAktif, "gts.helm", v => helmAktif = v);
   buatBaris("tokoCat",    CAT_LIST,    catAktif,    "gts.cat",    v => catAktif = v);
 }
 function labelSuasana(){                                        // tingkat kesulitan & waktu yang akan dimainkan

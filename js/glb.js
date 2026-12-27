@@ -394,7 +394,72 @@
     return sedangMuatMotor[id];
   };
 
-  // Prioritaskan motor pemain aktif lebih dulu sebelum model NPC stage ini agar langsung siap tampil & tidak mengantre jaringan!
+  // ---------- Pemuat Modular Outfit 3D Pemain (lazy on-demand, ultra-ringan) ----------
+  window.OUTFIT_GLB = {};
+  let manifestOutfitP = null;
+  const sedangMuatOutfit = {};
+
+  function ambilManifestOutfit(){
+    if (!manifestOutfitP){
+      manifestOutfitP = fetch("aset/model/outfit/manifest_outfit.json", { cache:"no-store" })
+        .then(r => r.ok ? r.json() : {})
+        .catch(() => ({}));
+    }
+    return manifestOutfitP;
+  }
+
+  window.muatOutfitGLB = function(slot, id){
+    if (!slot || !id || id === "default" || id === "kosong") return Promise.resolve(null);
+    const key = slot + ":" + id;
+    if (window.OUTFIT_GLB[key]) return Promise.resolve(window.OUTFIT_GLB[key]);
+    if (sedangMuatOutfit[key]) return sedangMuatOutfit[key];
+    sedangMuatOutfit[key] = ambilManifestOutfit().then(man => {
+      const rel = man && man[slot] && man[slot][id];
+      if (!rel){ delete sedangMuatOutfit[key]; return null; }
+      return new Promise(resolve => {
+        const gagal = err => { console.warn("[GLB] Gagal muat outfit:", key, rel, err); delete sedangMuatOutfit[key]; resolve(null); };
+        loader.load("aset/model/" + rel, gltf => halamanSiap.then(() => {
+          const root = gltf.scene;
+          root.traverse(o => {
+            if (!o.isMesh) return;
+            o.castShadow = !(o.material && o.material.transparent);
+            o.receiveShadow = true;
+            o.userData.tetap = true;
+            if (o.material && o.material.isMeshStandardMaterial){
+              o.material.envMapIntensity = 1.12;
+            }
+          });
+          satukan(root, nm => "o:" + nm);
+          window.OUTFIT_GLB[key] = root;
+          delete sedangMuatOutfit[key];
+          console.info("[GLB] Outfit siap:", key, "<-", rel);
+          resolve(root);
+        }).catch(gagal), undefined, gagal);
+      });
+    });
+    return sedangMuatOutfit[key];
+  };
+
+  window.siapkanOutfitPemain = function(cfg){
+    if (!cfg) return Promise.resolve([]);
+    const tugas = [];
+    if (cfg.atasan) tugas.push(window.muatOutfitGLB("atasan", cfg.atasan));
+    if (cfg.celana) tugas.push(window.muatOutfitGLB("celana", cfg.celana));
+    if (cfg.tas)    tugas.push(window.muatOutfitGLB("tas", cfg.tas));
+    if (cfg.helm)   tugas.push(window.muatOutfitGLB("helm", cfg.helm));
+    return Promise.all(tugas);
+  };
+
+  // Prioritaskan motor + outfit pemain aktif lebih dulu sebelum model NPC stage ini agar langsung siap tampil & tidak mengantre jaringan!
   const motorAwalId = (typeof baca === "function" ? baca("gts.motor", "vario") : "vario") || "vario";
-  window.siapGLB = window.muatSatuMotorPemain(motorAwalId).then(() => halamanSiap).then(() => window.siapkanGLB(LEVEL[level], n => { if (window.kemajuanGLB) window.kemajuanGLB(n); }));
+  const outfitAwalCfg = typeof baca === "function" ? {
+    atasan: baca("gts.outfit", "default"),
+    celana: baca("gts.celana", "default"),
+    tas:    baca("gts.tas", "default"),
+    helm:   baca("gts.helm", "bogo")
+  } : null;
+  window.siapGLB = Promise.all([
+    window.muatSatuMotorPemain(motorAwalId),
+    window.siapkanOutfitPemain(outfitAwalCfg)
+  ]).then(() => halamanSiap).then(() => window.siapkanGLB(LEVEL[level], n => { if (window.kemajuanGLB) window.kemajuanGLB(n); }));
 })();

@@ -50,22 +50,89 @@ let cuacaAktif = "terang";
 let diffPilihan = baca("gts.diff", "umume");
 const diffAktif = () => DIFF_LIST.find(d => d.id === diffPilihan) || DIFF_LIST[1];
 
-// Jaket, helm, dan cat kendaraan gratis, langsung terbuka semua. Poin hanya jadi skor.
+// Semua outfit 3D modular (Atasan, Celana, Tas/Prop, Helm, Topi) & cat gratis, langsung terbuka semua.
 const OUTFIT_LIST = [
-  { id:"default", nama:"Kalcer", jaket:null, motor:null },
-  { id:"sidoarjo", nama:"Kuning SDA", jaket:0xf2c224, motor:0x1f6f54 },
-  { id:"juanda", nama:"Toska", jaket:0x1c8c84, motor:0xe8e4da },
-  { id:"delta", nama:"Terakota", jaket:0xc84b31, motor:0x2b2e33 },
-  { id:"surabaya", nama:"Indigo", jaket:0x23466e, motor:0xd89f2c }
+  { id:"default",       nama:"Kalcer Ori",      jaket:null, motor:null },
+  { id:"coach_skena",   nama:"Coach Skena",     jaket:null, motor:null, glb:true },
+  { id:"varsity_retro", nama:"Varsity Retro",   jaket:null, motor:null, glb:true },
+  { id:"work_denim",    nama:"Denim Work",      jaket:null, motor:null, glb:true },
+  { id:"gorp_vest",     nama:"Gorpcore Vest",   jaket:null, motor:null, glb:true },
+  { id:"tracktop_90",   nama:"Tracktop 90s",    jaket:null, motor:null, glb:true },
+  { id:"hoodie_boxy",   nama:"Hoodie Boxy",     jaket:null, motor:null, glb:true },
+  { id:"haori_slayer",  nama:"Haori Slayer",    jaket:null, motor:null, glb:true },
+  { id:"haori_api",     nama:"Haori Api",       jaket:null, motor:null, glb:true },
+  { id:"jubah_shinobi", nama:"Jubah Shinobi",   jaket:null, motor:null, glb:true },
+  { id:"jubah_scout",   nama:"Jubah Scout",     jaket:null, motor:null, glb:true },
+  { id:"seragam_jp",    nama:"Seragam Jepang",  jaket:null, motor:null, glb:true },
+  { id:"techwear_wibu", nama:"Techwear Cyber",  jaket:null, motor:null, glb:true },
+  { id:"sidoarjo",      nama:"Kuning SDA",      jaket:0xf2c224, motor:0x1f6f54 },
+  { id:"juanda",        nama:"Toska",           jaket:0x1c8c84, motor:0xe8e4da },
+  { id:"delta",         nama:"Terakota",        jaket:0xc84b31, motor:0x2b2e33 },
+  { id:"surabaya",      nama:"Indigo",          jaket:0x23466e, motor:0xd89f2c }
 ];
 let outfitAktif = baca("gts.outfit", "default");
+
+const CELANA_LIST = [
+  { id:"default",        nama:"Kargo Pendek" },
+  { id:"baggy_jeans",    nama:"Baggy Jeans",     glb:true },
+  { id:"cargo_panjang",  nama:"Cargo Panjang",   glb:true },
+  { id:"parachute",      nama:"Parachute Pants", glb:true },
+  { id:"work_chino",     nama:"Work Chino",      glb:true },
+  { id:"trackpants",     nama:"Trackpants 90s",  glb:true },
+  { id:"hakama",         nama:"Hakama Samurai",  glb:true },
+  { id:"rok_plisket",    nama:"Rok Plisket JP",  glb:true },
+  { id:"tech_jogger",    nama:"Tech Jogger",     glb:true },
+  { id:"celana_shinobi", nama:"Celana Shinobi",  glb:true }
+];
+let celanaAktif = baca("gts.celana", "default");
+
+const TAS_LIST = [
+  { id:"default",        nama:"Sling Kalcer" },
+  { id:"kosong",         nama:"Tanpa Tas" },
+  { id:"totebag_skena",  nama:"Totebag Skena",   glb:true },
+  { id:"messenger_boxy", nama:"Messenger Bag",   glb:true },
+  { id:"daypack_gorp",   nama:"Daypack Gorp",    glb:true },
+  { id:"skate_back",     nama:"Skateboard",      glb:true },
+  { id:"itabag_wibu",    nama:"Itabag Wibu",     glb:true },
+  { id:"katana_single",  nama:"Katana Tunggal",  glb:true },
+  { id:"katana_dual",    nama:"Katana Ganda",    glb:true },
+  { id:"randoseru",      nama:"Randoseru JP",    glb:true },
+  { id:"syal_hero",      nama:"Syal Hero",       glb:true }
+];
+let tasAktif = baca("gts.tas", "default");
+
 const HELM_LIST = [
-  { id:"bogo",     nama:"Helm Bogo",     warna:null },
-  { id:"halfface", nama:"Half-Face",     warna:0x1f2937 },
-  { id:"fullface", nama:"Full-Face",     warna:0xdc2626 },
-  { id:"aero",     nama:"Aero Gowes",    warna:0xfc4c02 }
+  { id:"bogo",             nama:"Helm Bogo",        warna:null,     grup:"helm", glb:true },
+  { id:"halfface",         nama:"Half-Face",        warna:0x1f2937, grup:"helm", glb:true },
+  { id:"fullface",         nama:"Full-Face",        warna:0xdc2626, grup:"helm", glb:true },
+  { id:"cakil_retro",      nama:"Helm Cakil",       warna:null,     grup:"helm", glb:true },
+  { id:"aero",             nama:"Aero Gowes",       warna:0xfc4c02, grup:"helm", glb:true },
+  { id:"helm_neko",        nama:"Helm Neko Ears",   warna:null,     grup:"helm", glb:true },
+  { id:"helm_oni",         nama:"Helm Cyber Oni",   warna:null,     grup:"helm", glb:true },
+  { id:"cap_kalcer",       nama:"Cap Kalcer",       warna:null,     grup:"topi", glb:true },
+  { id:"bucket_hat",       nama:"Bucket Hat",       warna:null,     grup:"topi", glb:true },
+  { id:"beanie_skena",     nama:"Beanie Skena",     warna:null,     grup:"topi", glb:true },
+  { id:"topi_jerami",      nama:"Topi Jerami",      warna:null,     grup:"topi", glb:true },
+  { id:"headband_shinobi", nama:"Headband Shinobi", warna:null,     grup:"topi", glb:true },
+  { id:"bando_neko",       nama:"Bando Neko",       warna:null,     grup:"topi", glb:true },
+  { id:"headset_cyber",    nama:"Headset Cyber",    warna:null,     grup:"topi", glb:true }
 ];
 let helmAktif = baca("gts.helm", "bogo");
+
+const PRESET_GAYA = [
+  { id:"kalcer_ori",    nama:"Kalcer Ori",      outfit:"default",       celana:"default",        tas:"default",        helm:"bogo" },
+  { id:"skena_gigs",    nama:"Skena Gigs",      outfit:"coach_skena",   celana:"baggy_jeans",    tas:"totebag_skena",  helm:"beanie_skena" },
+  { id:"varsity_kopi",  nama:"Varsity Kopi",    outfit:"varsity_retro", celana:"work_chino",     tas:"messenger_boxy", helm:"cap_kalcer" },
+  { id:"gorp_darjo",    nama:"Gorpcore",        outfit:"gorp_vest",     celana:"parachute",      tas:"daypack_gorp",   helm:"bucket_hat" },
+  { id:"skater_90",     nama:"Skater 90s",      outfit:"tracktop_90",   celana:"trackpants",     tas:"skate_back",     helm:"cakil_retro" },
+  { id:"wibu_slayer",   nama:"Wibu Slayer",     outfit:"haori_slayer",  celana:"hakama",         tas:"katana_single",  helm:"helm_neko" },
+  { id:"wibu_api",      nama:"Pilar Api",       outfit:"haori_api",     celana:"hakama",         tas:"katana_dual",    helm:"topi_jerami" },
+  { id:"shinobi_akts",  nama:"Shinobi Cloak",   outfit:"jubah_shinobi", celana:"celana_shinobi", tas:"kosong",         helm:"headband_shinobi" },
+  { id:"scout_corps",   nama:"Scout Corps",     outfit:"jubah_scout",   celana:"cargo_panjang",  tas:"katana_dual",    helm:"bogo" },
+  { id:"cyber_itabag",  nama:"Cyber Itabag",    outfit:"techwear_wibu", celana:"tech_jogger",    tas:"itabag_wibu",    helm:"helm_oni" },
+  { id:"siswa_anime",   nama:"Siswa Anime",     outfit:"seragam_jp",    celana:"rok_plisket",    tas:"randoseru",      helm:"bando_neko" },
+  { id:"hero_syal",     nama:"Idol Rider",      outfit:"hoodie_boxy",   celana:"cargo_panjang",  tas:"syal_hero",      helm:"headset_cyber" }
+];
 const CAT_LIST = [
   { id:"ori",    nama:"Cat Ori",      warna:null },
   { id:"merah",  nama:"Merah Darjo",  warna:0xd62828 },
@@ -95,10 +162,34 @@ const modelPemain = [];
 const perluGLBMotor = mp => !!(mp && mp.id !== "kalcer" && !mp.lari);
 function gantiPemain(){
   const tema = OUTFIT_LIST.find(o => o.id === outfitAktif) || OUTFIT_LIST[0];
-  const hl = HELM_LIST.find(h => h.id === helmAktif) || HELM_LIST[0];
-  const ct = CAT_LIST.find(c => c.id === catAktif) || CAT_LIST[0];
-  const mp = motorAktif();
+  const cl   = CELANA_LIST.find(c => c.id === celanaAktif) || CELANA_LIST[0];
+  const ts   = TAS_LIST.find(t => t.id === tasAktif) || TAS_LIST[0];
+  const hl   = HELM_LIST.find(h => h.id === helmAktif) || HELM_LIST[0];
+  const ct   = CAT_LIST.find(c => c.id === catAktif) || CAT_LIST[0];
+  const mp   = motorAktif();
   const glbSiap = !!(window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[mp.id]);
+  // Lazy-load GLB outfit modular on-demand (hanya 15-80 KB/item!)
+  const OGLB = window.OUTFIT_GLB || {};
+  if (typeof window.muatOutfitGLB === "function"){
+    const cekMuat = (slot, item) => {
+      if (item && item.glb && !OGLB[slot + ":" + item.id]){
+        const idTarget = item.id;
+        window.muatOutfitGLB(slot, idTarget).then(res => {
+          if (!res) return;
+          if ((slot === "atasan" && outfitAktif === idTarget) ||
+              (slot === "celana" && celanaAktif === idTarget) ||
+              (slot === "tas"    && tasAktif    === idTarget) ||
+              (slot === "helm"   && helmAktif   === idTarget)){
+            gantiPemain();
+          }
+        });
+      }
+    };
+    cekMuat("atasan", tema);
+    cekMuat("celana", cl);
+    cekMuat("tas",    ts);
+    cekMuat("helm",   hl);
+  }
   // Lazy-load GLB motor pemain on-demand bila belum dimuat ke memori
   if (perluGLBMotor(mp) && !glbSiap && typeof window.muatSatuMotorPemain === "function"){
     window.muatSatuMotorPemain(mp.id).then(hasil => {
@@ -121,8 +212,9 @@ function gantiPemain(){
   const origJ = base.jaket, origR = base.rangka;
   if (tema.jaket !== null) base.jaket = tema.jaket;
   if (tema.motor !== null) base.rangka = tema.motor;
-  const k = pilihan + "_" + outfitAktif + "_" + helmAktif + "_" + catAktif + "_" + mp.id + (glbSiap ? "_glb" : "_p");
-  const kustom = { helmId:hl.id, helmWarna:hl.warna, catWarna:ct.warna };
+  const oFlag = (OGLB["atasan:" + tema.id] ? "1" : "0") + (OGLB["celana:" + cl.id] ? "1" : "0") + (OGLB["tas:" + ts.id] ? "1" : "0") + (OGLB["helm:" + hl.id] ? "1" : "0");
+  const k = pilihan + "_" + tema.id + "_" + cl.id + "_" + ts.id + "_" + hl.id + "_" + catAktif + "_" + mp.id + "_" + oFlag + (glbSiap ? "_glb" : "_p");
+  const kustom = { outfitId:tema.id, celanaId:cl.id, tasId:ts.id, helmId:hl.id, helmWarna:hl.warna, catWarna:ct.warna };
   const m = modelPemain[k] || (modelPemain[k] = PEMAIN_GAYA[pilihan](mp.id, kustom));
   base.jaket = origJ; base.rangka = origR;
   pemain = new THREE.Group(); pemain.add(m); pemain.userData.lampu = m.userData.lampu; pemain.userData.rig = m.userData.rig; scene.add(pemain);

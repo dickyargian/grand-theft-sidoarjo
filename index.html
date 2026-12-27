@@ -124,8 +124,8 @@
   .spekBar b { background:var(--kuning); }
   .spekBar i::after, .meter i::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg, transparent 0 6px, var(--tinta) 6px 8px); }  /* bar bersekat */
   .spekKaki { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }
-  .toko { display:flex; flex-wrap:wrap; gap:10px; }
-  .toko button { font-size:18px; padding-left:10px; padding-right:10px; }
+  .toko { display:flex; flex-wrap:wrap; gap:8px; }
+  .toko button { font-size:16px; padding-left:9px; padding-right:9px; }
   .tombolKtr { display:grid; grid-template-columns:auto 1fr; gap:10px 14px; align-items:center; font-size:18px; line-height:1.15; }
   .tombolKtr dt { display:flex; gap:7px; padding:0 2px; }
   kbd { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:28px; padding:0 7px 3px; font:inherit; font-size:18px; background:var(--putih); box-shadow:0 -2px 0 0 var(--tinta), 0 2px 0 0 var(--tinta), -2px 0 0 0 var(--tinta), 2px 0 0 0 var(--tinta), inset 0 -3px 0 0 var(--kertasGelap); }
@@ -455,10 +455,18 @@
         </div>
         <div class="secLbl">Spesifikasi kendaraan</div>
         <div id="spekMotor" class="spekBox" aria-label="Spesifikasi motor"></div>
-        <div class="secLbl">Outfit jaket</div>
-        <div id="tokoOutfit" class="toko" aria-label="Pilih jaket"></div>
-        <div class="secLbl">Helm kalcer</div>
+        <div class="secLbl">Preset gaya cepat (Kalcer & Wibu)</div>
+        <div id="tokoPreset" class="toko" aria-label="Pilih preset gaya"></div>
+        <div class="secLbl">Atasan / Jaket & Cosplay</div>
+        <div id="tokoOutfit" class="toko" aria-label="Pilih atasan"></div>
+        <div class="secLbl">Celana / Bawahan</div>
+        <div id="tokoCelana" class="toko" aria-label="Pilih celana"></div>
+        <div class="secLbl">Tas & Prop Punggung</div>
+        <div id="tokoTas" class="toko" aria-label="Pilih tas"></div>
+        <div class="secLbl">Helm</div>
         <div id="tokoHelm" class="toko" aria-label="Pilih helm"></div>
+        <div class="secLbl">Topi & Aksesoris Kepala</div>
+        <div id="tokoTopi" class="toko" aria-label="Pilih topi"></div>
         <div class="secLbl">Cat motor / sepeda / sepatu lari</div>
         <div id="tokoCat" class="toko" aria-label="Pilih cat kendaraan"></div>
       </div>
