@@ -238,8 +238,9 @@ function gambar(kini){
   const basah = dalamBanjir || S.rintangan.some(r => !r.bolong && Math.abs(r.m - S.m) < 1.6 && Math.abs(r.x - S.x) < r.w/2 + .2);
   bayangPemain.scale.set(isLari ? .7 : .85, isLari ? .8 : 2.3, 1);
   bayangPemain.position.set(pxDunia, yP + .03, -S.m); bayangPemain.rotation.x = -Math.PI/2 + Math.atan(miring(S.m));
-  bayangKaki.visible = !isLari && Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish && !S.ditangkap; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
-  animasi(pemain.userData.rig, {v:Math.abs(S.v), belok, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish, ditangkap:!!S.ditangkap, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:S.m, boost:S.boosting && S.jalan, pov:povAktif && mataPOV(pemain.userData.rig.pose)});
+  const fotoShowroom = typeof modeGayane !== "undefined" && modeGayane && typeof modeFotoGayane !== "undefined" && modeFotoGayane;
+  bayangKaki.visible = !isLari && Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish && !fotoShowroom && !S.ditangkap; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
+  animasi(pemain.userData.rig, {v:Math.abs(S.v), belok, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish || fotoShowroom, poseFoto:fotoShowroom ? poseFotoAktif : "santai", ditangkap:!!S.ditangkap, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:S.m, boost:S.boosting && S.jalan, pov:povAktif && mataPOV(pemain.userData.rig.pose)});
   pemain.userData.lampu.material = (tahan.rem || S.parkir) ? M.remNyala : M.rem;
 
   // Efek asap knalpot (2-tak selalu ngebul, semua motor makin ngebul saat BOOST!) & api knalpot / api ban sepeda!
@@ -483,29 +484,35 @@ function gambar(kini){
       camera.position.set(belokJalan(S.m - 5) + S.x*.72, yP*.5 + tinggi(S.m - 5)*.5 + (tegak ? 3.9 : 3.15), -S.m + (tegak ? 6 : 5.2));
       camera.lookAt(belokJalan(S.m + 14) + S.x*.82, tinggi(S.m + 8) + (tegak ? .9 : 1.15), -S.m - 8);
     }
-  } else if (typeof modeGayane !== "undefined" && modeGayane){  // Showroom 360° "Gayane": kamera memutar penuh mengelilingi karakter & kendaraan
+  } else if (typeof modeGayane !== "undefined" && modeGayane){  // Showroom 360° "Gayane" & Mode Foto Bersama Kendaraan
     camera.up.set(0, 1, 0);
     const gFov = tegak ? 54 : 46;
     if (Math.abs(camera.fov - gFov) > .1){ camera.fov = gFov; camera.updateProjectionMatrix(); }
     if (gayaneSpin && !gayaneDrag){
       const dtCam = Math.min(0.05, Math.max(0.004, (kini - (gayaneKini || kini)) / 1000));
-      gayaneSudut = (gayaneSudut + dtCam * 0.62) % (Math.PI * 2);
+      gayaneSudut = (gayaneSudut + dtCam * (modeFotoGayane ? 0.36 : 0.62)) % (Math.PI * 2);
     }
     gayaneKini = kini;
     const isLariG = !!motorAktif().lari;
-    const dist = tegak ? (isLariG ? 3.55 : 3.85) : (isLariG ? 3.15 : 3.55);
-    const camY = yP + (tegak ? 1.50 : 1.52);
-    // Offset lookAt agar karakter berada di tengah ruang kosong (atas di HP, kiri-tengah di desktop)
-    const cx = pxDunia + Math.sin(gayaneSudut) * dist;
-    const cz = Math.cos(gayaneSudut) * dist;
-    camera.position.set(cx, camY, cz);
-    if (tegak){
-      camera.lookAt(pxDunia, yP + (isLariG ? 0.34 : 0.24), 0);
+    if (modeFotoGayane){
+      const focusX = pxDunia + (isLariG ? 0 : 0.42);
+      const dist = (tegak ? (isLariG ? 3.55 : 4.25) : (isLariG ? 3.1 : 3.85)) * fotoZoom;
+      const camY = yP + (tegak ? 1.38 : 1.36);
+      camera.position.set(focusX + Math.sin(gayaneSudut) * dist, camY, Math.cos(gayaneSudut) * dist);
+      camera.lookAt(focusX, yP + (tegak ? 0.78 : 0.92), 0.05);
     } else {
-      // Geser target ke kanan relatif terhadap arah pandang kamera agar karakter tampil di sisi kiri-tengah
-      const rightX = Math.cos(gayaneSudut) * 0.72;
-      const rightZ = -Math.sin(gayaneSudut) * 0.72;
-      camera.lookAt(pxDunia + rightX, yP + 0.94, rightZ);
+      const dist = tegak ? (isLariG ? 3.55 : 3.85) : (isLariG ? 3.15 : 3.55);
+      const camY = yP + (tegak ? 1.50 : 1.52);
+      const cx = pxDunia + Math.sin(gayaneSudut) * dist;
+      const cz = Math.cos(gayaneSudut) * dist;
+      camera.position.set(cx, camY, cz);
+      if (tegak){
+        camera.lookAt(pxDunia, yP + (isLariG ? 0.34 : 0.24), 0);
+      } else {
+        const rightX = Math.cos(gayaneSudut) * 0.72;
+        const rightZ = -Math.sin(gayaneSudut) * 0.72;
+        camera.lookAt(pxDunia + rightX, yP + 0.94, rightZ);
+      }
     }
   } else {                                                    // pratinjau tokoh di menu
     camera.up.set(0, 1, 0);
@@ -1058,7 +1065,7 @@ function setVisibilitasRigPOV(rig, pov){
   if (rig.pov === pov) return;
   rig.pov = pov;
   const lengan = new Set(rig.sisi.flatMap(x => Object.values(x.lengan)));
-  rig.orang.children.forEach(o => { o.visible = !pov || lengan.has(o); });
+  rig.orang.children.forEach(o => { o.visible = !o.userData.sembunyi && (!pov || lengan.has(o)); });
 }
 function syncTombolKamera(){
   const pov = modeKamera === "pov";
@@ -1182,10 +1189,98 @@ if ($("stLanjut")) $("stLanjut").onclick = () => { level = Math.min(LEVEL.length
 if ($("stSimpan")) $("stSimpan").onclick = unduhKartuFoto;
 if ($("stLagi"))   $("stLagi").onclick   = () => mulai(null);
 if ($("stMenu"))   $("stMenu").onclick   = () => { baru(); tampilMenu(); $("hasil").classList.add("sembunyi"); $("menu").classList.remove("sembunyi"); };
-// Layar Showroom 360° "Gayane" (Kendaraan + Outfit) & Pop-up Pengaturan / Kontrol
-let modeGayane = false, gayaneSpin = true, gayaneDrag = false, gayaneSudut = 0.55, gayaneKini = 0, gayaneDragX = 0;
+// Layar Showroom 360° "Gayane" (Kendaraan + Outfit + Mode Foto 9 Pose) & Pop-up Pengaturan / Kontrol
+let modeGayane = false, modeFotoGayane = false, gayaneSpin = true, gayaneDrag = false, gayaneSudut = 0.55, gayaneKini = 0, gayaneDragX = 0, fotoZoom = 1.0;
 const GAYANE_TABS = ["kendaraan","preset","atasan","celana","tas","helm","topi","cat"];
 let gayaneTabAktif = "kendaraan";
+const POSE_FOTO_LIST = [
+  { id:"santai",  nama:"Santai Kalcer" },
+  { id:"jongkok", nama:"Jongkok Skena" },
+  { id:"wibu",    nama:"Pose Chuuni" },
+  { id:"ninja",   nama:"Lari Ninja" },
+  { id:"idol",    nama:"Idol Cute" },
+  { id:"tpose",   nama:"T-Pose Meme" },
+  { id:"dab",     nama:"Dab Flexing" },
+  { id:"joget",   nama:"Joget Dangdut" },
+  { id:"tilang",  nama:"Pasrah Ditilang" }
+];
+let poseFotoAktif = "santai";
+
+function renderPoseFoto(){
+  const w = $("fotoPoses"); if (!w) return;
+  w.innerHTML = "";
+  POSE_FOTO_LIST.forEach(p => {
+    const b = document.createElement("button");
+    b.textContent = p.nama;
+    b.classList.toggle("aktif", p.id === poseFotoAktif);
+    b.onclick = () => { poseFotoAktif = p.id; renderPoseFoto(); };
+    w.appendChild(b);
+  });
+}
+function setModeFotoGayane(aktif){
+  modeFotoGayane = !!aktif;
+  const el = $("layarGayane");
+  if (el) el.classList.toggle("fotoAktif", modeFotoGayane);
+  const bf = $("toggleFotoGayane");
+  if (bf){
+    bf.setAttribute("aria-pressed", modeFotoGayane);
+    tulisIkon(bf, modeFotoGayane ? "garasi" : "foto", modeFotoGayane ? "Ubah Gaya" : "Mode Foto");
+  }
+  if (modeFotoGayane){
+    // Hadapkan kamera ke serong depan tokoh + kendaraan dan hentikan putar otomatis agar mudah ambil foto
+    gayaneSudut = 0.28;
+    gayaneSpin = false;
+    fotoZoom = 1.0;
+    if ($("togglePutarGayane")){
+      $("togglePutarGayane").setAttribute("aria-pressed", false);
+      $("togglePutarGayane").textContent = "Diam";
+    }
+    renderPoseFoto();
+  }
+}
+function jepretFotoGayane(){
+  const fl = $("fotoFlash");
+  if (fl){ fl.classList.add("nyala"); setTimeout(() => fl.classList.remove("nyala"), 60); }
+  if (typeof bunyi === "function") bunyi(880, 0.08, "triangle", 0.07);
+  const tegak = innerHeight > innerWidth;
+  const W = tegak ? 900 : 1440, H = tegak ? 1600 : 810;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  try {
+    gambar(performance.now());
+    renderer.render(scene, camera);
+    const src = renderer.domElement, sw = src.width, sh = src.height;
+    const sc = Math.max(W / sw, H / sh), dw = sw * sc, dh = sh * sc;
+    ctx.imageSmoothingEnabled = modeGrafis !== "pixel";
+    ctx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  } catch(e){ ctx.fillStyle = "#1c2430"; ctx.fillRect(0, 0, W, H); }
+  // Watermark estetik Grand Theft Sidoarjo di sudut bawah
+  const gr = ctx.createLinearGradient(0, H - 220, 0, H);
+  gr.addColorStop(0, "rgba(20,17,16,0)"); gr.addColorStop(1, "rgba(20,17,16,0.72)");
+  ctx.fillStyle = gr; ctx.fillRect(0, H - 220, W, 220);
+  ctx.save();
+  ctx.fillStyle = "#f2c224"; ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+  ctx.font = `bold ${tegak ? 44 : 40}px 'Jersey 10', system-ui, sans-serif`;
+  ctx.fillText("GRAND THEFT SIDOARJO", 32, H - 68);
+  const poseNama = (POSE_FOTO_LIST.find(x => x.id === poseFotoAktif) || POSE_FOTO_LIST[0]).nama;
+  const namaPemain = (baca("gts.nama", "") || (pilihan === 1 ? "Pemudi Darjo" : "Pemuda Darjo"));
+  ctx.fillStyle = "#fff8e8";
+  ctx.font = `${tegak ? 28 : 26}px 'Jersey 10', system-ui, sans-serif`;
+  ctx.fillText(`${namaPemain} · ${motorAktif().nama} · ${poseNama}`, 32, H - 30);
+  ctx.restore();
+  const namaFile = `gts-foto-${poseFotoAktif}-${Date.now()}.png`;
+  if (cv.toBlob){
+    cv.toBlob(blob => {
+      if (!blob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = namaFile; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, "image/png");
+  } else {
+    const a = document.createElement("a");
+    a.href = cv.toDataURL("image/png"); a.download = namaFile; a.click();
+  }
+}
 
 function pilihTabGayane(tab){
   gayaneTabAktif = GAYANE_TABS.includes(tab) ? tab : "kendaraan";
@@ -1201,6 +1296,12 @@ function bukaGayane(tab){
   tutupModal();
   const el = $("layarGayane"); if (!el) return;
   modeGayane = true;
+  setModeFotoGayane(false);
+  gayaneSpin = true;
+  if ($("togglePutarGayane")){
+    $("togglePutarGayane").setAttribute("aria-pressed", true);
+    $("togglePutarGayane").textContent = "Putar 360°";
+  }
   gayaneKini = performance.now();
   el.classList.remove("sembunyi");
   $("menu").classList.add("tertutup");
@@ -1211,6 +1312,7 @@ function bukaGayane(tab){
 function tutupGayane(){
   const el = $("layarGayane"); if (!el || !modeGayane) return;
   modeGayane = false;
+  setModeFotoGayane(false);
   gayaneDrag = false;
   el.classList.add("sembunyi");
   $("menu").classList.remove("tertutup");
@@ -1218,6 +1320,11 @@ function tutupGayane(){
 }
 if ($("bukaGayane")) $("bukaGayane").onclick = () => bukaGayane();
 if ($("tutupGayane")) $("tutupGayane").onclick = tutupGayane;
+if ($("toggleFotoGayane")) $("toggleFotoGayane").onclick = () => setModeFotoGayane(!modeFotoGayane);
+if ($("fotoZoomIn"))  $("fotoZoomIn").onclick  = () => { fotoZoom = Math.max(0.68, +(fotoZoom - 0.14).toFixed(2)); };
+if ($("fotoZoomOut")) $("fotoZoomOut").onclick = () => { fotoZoom = Math.min(1.55, +(fotoZoom + 0.14).toFixed(2)); };
+if ($("fotoGantiGender")) $("fotoGantiGender").onclick = () => pilih(pilihan === 0 ? 1 : 0);
+if ($("btnJepretFoto")) $("btnJepretFoto").onclick = jepretFotoGayane;
 if ($("togglePutarGayane")) $("togglePutarGayane").onclick = () => {
   gayaneSpin = !gayaneSpin;
   $("togglePutarGayane").setAttribute("aria-pressed", gayaneSpin);

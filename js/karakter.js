@@ -381,10 +381,11 @@ function buatPemain(i, motorId="kalcer", kustom={}){
   const matStrip = gc.strip != null ? gaya(gc.strip, .82) : (gc.strapPaha != null ? gaya(gc.strapPaha, .35) : (gc.perban != null ? gaya(gc.perban, .88) : null));
   const lPnj = !!(ga && ga.lenganPanjang);
   const lSk = (ga && ga.lebarLengan) || 1;
+  const sembunyikan = m => { if (m){ m.visible = false; m.userData.sembunyi = true; } };
   const sisi = [-1,1].map(s => {
     const sakuSz = gc.sakuBesar ? [.065,.135,.11] : [.05,.1,.09];
     const sakuMesh = kotak(orang, gc.sakuBesar ? T.celanaGelap : T.celana, 0,0,0, sakuSz[0],sakuSz[1],sakuSz[2]);
-    if (gc.sembunyiSaku) sakuMesh.visible = false;
+    if (gc.sembunyiSaku) sembunyikan(sakuMesh);
     const kaki = {
       paha:ruas(orang, gc.kaosTinggi ? T.kulit : T.celana, rP0, rP1),
       ujungCelana:ruas(orang, matUjung, pnj ? rB1 * 1.03 : rP1 * 1.04, pnj ? rB1 * 1.02 : rP1 * 1.01),
@@ -399,8 +400,8 @@ function buatPemain(i, motorId="kalcer", kustom={}){
       sepatu:sepatu(T), L:new THREE.Vector3(), P:new THREE.Vector3(), U:new THREE.Vector3(),
       panjang:pnj, kaosTinggi:!!gc.kaosTinggi, punyaCuff:gc.cuff != null
     };
-    if (pnj){ kaki.kaus.visible = false; kaki.g1.visible = false; kaki.g2.visible = false; }
-    if (gc.kaosTinggi) kaki.ujungCelana.visible = false;
+    if (pnj){ sembunyikan(kaki.kaus); sembunyikan(kaki.g1); sembunyikan(kaki.g2); }
+    if (gc.kaosTinggi) sembunyikan(kaki.ujungCelana);
     orang.add(kaki.sepatu);
     const uv = !d.cewek && s < 0 && !lPnj;
     const matBawah = lPnj ? T.jaket : (uv ? T.uv : T.kulitLengan);
@@ -414,11 +415,11 @@ function buatPemain(i, motorId="kalcer", kustom={}){
       jam:s < 0 ? ruas(orang, M.hitam, .036, .035) : ruas(orang, T.manik, .033, .033),
       L:new THREE.Vector3(), S:new THREE.Vector3(), U:new THREE.Vector3(), lPnj
     };
-    if (lPnj) lengan.jam.visible = false;
+    if (lPnj) sembunyikan(lengan.jam);
     orang.add(lengan.tangan);
     return {s, kaki, lengan};
   });
-  akar.userData.rig = { roda, pinggul, torso, leher, muka, buntut, sisi, orang, pose, keadaan:{condong:pose.leanIdle, kakiTurun:1, toleh:0, ayun:0, putar:0, gerak:0, ninja:0} };
+  akar.userData.rig = { roda, pinggul, torso, leher, muka, buntut, sisi, orang, pose, punyaRok:(celanaId === "rok_plisket" || celanaId === "hakama"), keadaan:{condong:pose.leanIdle, kakiTurun:1, toleh:0, ayun:0, putar:0, gerak:0, ninja:0} };
   beriOutline(torso, 1.045); beriOutline(muka, 1.045);
   animasi(akar.userData.rig, {v:0, belok:0, kena:0, basah:false, miring:0, t:0, jarak:0});
   return akar;
@@ -528,36 +529,125 @@ function animasi(r, a){
     return;
   }
   if (a.foto){
-    // Pose foto finish: karakter turun berdiri santai bersampingan dengan kendaraan, menghadap kamera!
-    r.orang.position.set(p.lari ? .3 : .84, 0, 0.14);
-    r.orang.rotation.set(0, Math.PI * 0.90, 0);
-    const sway = Math.sin(a.t * 2.4) * 0.025;
-    const hy = 0.89, hz = 0;
+    // Mode Foto Bersama Kendaraan: 9 pose lucu & ikonik (santai, jongkok, wibu, ninja, idol, tpose, dab, joget, tilang)
+    const pf = a.poseFoto || "santai", t = a.t || 0;
+    const isLariP = !!p.lari;
+    r.orang.position.set(isLariP ? 0 : .86, 0, .12);
+    r.orang.rotation.set(0, Math.PI * (isLariP ? 1.0 : .92), 0);
+    r.pinggul.rotation.set(0, 0, 0);
+    const sway = Math.sin(t * 2.4) * 0.025;
+    let hy = 0.89, hz = 0, trx = 0.02, try_ = 0.08, trz = sway * 0.6;
+    let mrx = -.05, mry = -0.08, mrz = sway * .5;
+
+    if (pf === "jongkok"){
+      // Jongkok Slav / Anak Skena nongkrong di samping motor!
+      hy = 0.46 + Math.sin(t * 2.8) * 0.008; hz = 0.08;
+      trx = -0.34; try_ = 0.0; trz = Math.sin(t * 2.2) * 0.03;
+      mrx = 0.24; mry = Math.sin(t * 1.6) * 0.14; mrz = 0.08;
+    } else if (pf === "wibu"){
+      // Pose Chuunibyou / Anime lebay: 1 tangan nutup mata, 1 tangan terentang dramatis!
+      hy = 0.88; trx = 0.14; try_ = -0.28; trz = -0.12 + Math.sin(t * 2.0) * 0.02;
+      mrx = -0.08; mry = 0.26; mrz = -0.14;
+    } else if (pf === "ninja"){
+      // Pose Lari Ninja siap melesat: bungkuk rendah, kedua tangan lurus ke belakang!
+      hy = 0.68 + Math.sin(t * 5.0) * 0.015; hz = 0.06;
+      trx = -0.68; try_ = 0.0; trz = 0;
+      mrx = 0.45; mry = 0.0; mrz = 0;
+    } else if (pf === "idol"){
+      // Pose Idol Cute / Kawaii: ceria goyang-goyang + kedua tangan dekat pipi!
+      hy = 0.86 + Math.abs(Math.sin(t * 4.5)) * 0.025;
+      trx = -0.06; try_ = Math.sin(t * 3.0) * 0.12; trz = Math.sin(t * 3.0) * 0.09;
+      mrx = -0.04; mry = -Math.sin(t * 3.0) * 0.14; mrz = Math.sin(t * 3.0) * 0.16;
+    } else if (pf === "tpose"){
+      // T-Pose Meme legendaris!
+      hy = 0.94 + Math.sin(t * 2.2) * 0.018;
+      trx = 0; try_ = 0; trz = 0; mrx = 0; mry = 0; mrz = 0;
+    } else if (pf === "dab"){
+      // Pose Dab Flexing!
+      hy = 0.84; trx = -0.16; try_ = 0.34; trz = -0.16;
+      mrx = 0.42; mry = -0.52; mrz = -0.20;
+    } else if (pf === "joget"){
+      // Joget Dangdut / Goyang Heboh!
+      const beat = Math.sin(t * 8.2), beat2 = Math.cos(t * 8.2);
+      hy = 0.84 + Math.abs(beat) * 0.05;
+      trx = -0.05; try_ = beat * 0.24; trz = beat2 * 0.14;
+      r.pinggul.rotation.y = -beat * 0.26;
+      mrx = beat2 * 0.08; mry = -beat * 0.20; mrz = beat * 0.14;
+    } else if (pf === "tilang"){
+      // Pose Pasrah Ditilang PJR: kedua tangan angkat tinggi + gemetar lucu!
+      const getar = Math.sin(t * 15) * 0.022;
+      hy = 0.89; trx = -0.04; try_ = Math.sin(t * 2.5) * 0.08; trz = getar;
+      mrx = 0.12; mry = Math.sin(t * 3.4) * 0.38; mrz = getar * 1.4;
+    }
+
     r.pinggul.position.set(0, hy, hz);
     r.torso.position.set(0, hy + .02, hz);
-    r.torso.rotation.set(0.02, 0.08, sway * 0.6);
+    r.torso.rotation.set(trx, try_, trz);
     r.torso.updateMatrix();
     tengkuk.set(0, .515, 0).applyMatrix4(r.torso.matrix);
-    r.muka.position.set(tengkuk.x, tengkuk.y + .135 + Math.sin(a.t * 2.2) * .005, tengkuk.z - .02);
-    r.muka.rotation.set(-.05, -0.08, sway * .5);
+    r.muka.position.set(tengkuk.x, tengkuk.y + .135 + Math.sin(t * 2.2) * .004, tengkuk.z - .02);
+    r.muka.rotation.set(mrx, mry, mrz);
     _a.copy(tengkuk); _a.y -= .02; _b.copy(r.muka.position); _b.y -= .06; arahkan(r.leher, _a, _b);
     if (r.buntut) r.buntut.rotation.set(-0.08, 0, sway * 1.4);
+
     for (const {s, kaki, lengan} of r.sisi){
-      kaki.L.set(s * .098, hy - .02, 0);
-      kaki.U.set(s * .145, 0.085, s > 0 ? -.05 : .03);
-      tekuk(kaki.L, kaki.U, .43, .43, kutubKaki.set(s * .12, .12, -1), kaki.P);
+      kaki.L.set(s * .098, hy - .02, hz);
+      let footX = s * .145, footY = 0.085, footZ = s > 0 ? -.05 : .03, kneeX = s * .12, kneeZ = -1;
+      if (pf === "jongkok"){
+        footX = s * .22; footY = 0.085; footZ = -0.04; kneeX = s * .58; kneeZ = -1;
+      } else if (pf === "wibu"){
+        footX = s * .21; footZ = s > 0 ? -0.14 : 0.10;
+      } else if (pf === "ninja"){
+        footX = s * .18; footZ = s > 0 ? -0.22 : 0.24;
+      } else if (pf === "idol"){
+        footX = s * .12; footZ = s > 0 ? -0.06 : 0.06; kneeX = -s * .08;
+      } else if (pf === "tpose"){
+        footX = s * .10; footY = 0.12; footZ = 0; kneeX = 0;
+      } else if (pf === "dab"){
+        footX = s * .22; footZ = s > 0 ? -0.10 : 0.08;
+      } else if (pf === "joget"){
+        const jg = Math.sin(t * 8.2 + (s > 0 ? 0 : Math.PI));
+        footX = s * .17; footY = 0.085 + Math.max(0, jg) * 0.05; footZ = jg * 0.07;
+      }
+      kaki.U.set(footX, footY, footZ);
+      tekuk(kaki.L, kaki.U, .43, .43, kutubKaki.set(kneeX, .12, kneeZ), kaki.P);
       pasangKakiAksen(kaki, s);
-      kaki.sepatu.position.set(kaki.U.x, kaki.U.y - .035, kaki.U.z - .03); kaki.sepatu.rotation.set(0, s * .14, 0);
+      kaki.sepatu.position.set(kaki.U.x, kaki.U.y - .035, kaki.U.z - .03);
+      kaki.sepatu.rotation.set(0, s * (pf === "jongkok" ? .38 : .14), 0);
 
       lengan.L.set(s * (r.buntut ? .165 : .188), .43, 0).applyMatrix4(r.torso.matrix);
-      if (s > 0){
-        // Tangan kanan melambai / pose kalcer santai ke kamera
-        lengan.U.set(0.38 + Math.sin(a.t * 3.4) * .04, hy + .62 + Math.cos(a.t * 3.4) * .03, -.14);
+      let poleArm = kutubTangan.set(s * .85, -.35, .35);
+      if (pf === "jongkok"){
+        lengan.U.set(s * 0.15, hy + 0.12, -0.34);
+        poleArm.set(s * .95, -.2, -.2);
+      } else if (pf === "wibu"){
+        if (s > 0){ lengan.U.set(0.06, hy + 0.64, -0.19); poleArm.set(0.95, 0.2, -0.2); }
+        else      { lengan.U.set(-0.62, hy + 0.48 + Math.sin(t * 3.0) * 0.03, -0.18); poleArm.set(-0.4, -0.6, 0.4); }
+      } else if (pf === "ninja"){
+        lengan.U.set(s * 0.30, hy + 0.36 + Math.sin(t * 6 + s) * 0.02, 0.56);
+        poleArm.set(s * .5, .4, .6);
+      } else if (pf === "idol"){
+        lengan.U.set(s * 0.22, hy + 0.58 + Math.sin(t * 4.5 + s) * 0.04, -0.20);
+        poleArm.set(s * .9, -.4, .1);
+      } else if (pf === "tpose"){
+        lengan.U.set(s * 0.77, hy + 0.45, 0);
+        poleArm.set(0, -1, 0);
+      } else if (pf === "dab"){
+        if (s < 0){ lengan.U.set(0.14, hy + 0.55, -0.22); poleArm.set(-0.9, 0.15, -0.4); }
+        else      { lengan.U.set(0.66, hy + 0.80, -0.08); poleArm.set(0.3, -0.6, 0.4); }
+      } else if (pf === "joget"){
+        const jg = Math.sin(t * 8.2 + (s > 0 ? 0 : Math.PI));
+        lengan.U.set(s * (0.34 + jg * 0.08), hy + 0.46 + jg * 0.24, -0.22);
+        poleArm.set(s * .9, -.35, .25);
+      } else if (pf === "tilang"){
+        lengan.U.set(s * 0.34, hy + .74 + Math.sin(t * 11 + s) * .022, -.16);
+        poleArm.set(s * .95, -.25, .25);
       } else {
-        // Tangan kiri santai di pinggang / dekat jok kendaraan
-        lengan.U.set(-0.26, hy + .04, -.04);
+        // santai
+        if (s > 0){ lengan.U.set(0.38 + Math.sin(t * 3.4) * .04, hy + .62 + Math.cos(t * 3.4) * .03, -.14); }
+        else      { lengan.U.set(-0.26, hy + .04, -.04); }
       }
-      tekuk(lengan.L, lengan.U, .305, .3, kutubTangan.set(s * .85, -.35, .35), lengan.S);
+      tekuk(lengan.L, lengan.U, .305, .3, poleArm, lengan.S);
       pasangLenganAksen(lengan);
       tanganBebas(lengan);
     }
@@ -582,7 +672,8 @@ function animasi(r, a){
   const hx = -a.belok*.02 - k.kakiTurun*.035 + ayunGowes * .018 + (kecebur ? Math.sin(a.t*20)*.04 : 0);
   const hy = p.seatY + angkat + (kecebur ? Math.abs(Math.sin(a.t*14))*.08 : (p.gowes ? Math.abs(ayunGowes) * .012 : (a.v > 1 ? Math.sin(a.t*19)*.004 : 0)));
   const hz = p.seatZ - angkat;
-  r.pinggul.position.set(hx, hy, hz);
+  r.pinggul.position.set(hx, hy + (r.punyaRok ? .032 : 0), hz - (r.punyaRok ? .025 : 0));
+  r.pinggul.rotation.set(r.punyaRok ? .36 : 0, 0, 0);
   r.torso.position.set(hx, hy + .02, hz);
   r.torso.rotation.set(-k.condong + goyang*.6, k.toleh*.25, goyang + a.belok*.05 + k.kakiTurun*.04 - ayunGowes * .045 + (kecebur ? Math.sin(a.t*18)*.16 : 0));
   r.torso.updateMatrix();

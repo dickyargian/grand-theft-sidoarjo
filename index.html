@@ -150,6 +150,21 @@
   .gayaneNamaRow { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
   .gayaneNamaRow input { margin-bottom:0; flex:1; }
   #bukaGayane { --muka:var(--kuning); --bibir:var(--kuningGelap); }
+  #toggleFotoGayane { --muka:var(--kuning); --bibir:var(--kuningGelap); }
+  #layarGayane.fotoAktif .gayanePanel { display:none; }
+  #layarGayane.fotoAktif .gayaneHint { display:none; }
+  #fotoDock { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:24; pointer-events:auto; width:min(560px, calc(100% - 20px)); background:var(--kertas); color:var(--tinta); box-shadow:var(--kotak); padding:13px 11px 10px; }
+  #fotoDock::before { content:""; position:absolute; left:0; right:0; top:0; height:8px; background:repeating-linear-gradient(90deg, var(--tinta) 0 12px, var(--putih) 12px 24px); }
+  #layarGayane.fotoAktif #fotoDock { display:block; }
+  .fotoPoses { display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:6px; margin-bottom:8px; }
+  .fotoPoses::-webkit-scrollbar { display:none; }
+  .fotoPoses button { flex:0 0 auto; min-height:36px; padding:3px 10px 6px; font-size:16px; }
+  .fotoPoses button.aktif { --muka:var(--toska); --bibir:var(--toskaGelap); --huruf:#fff; }
+  .fotoAksi { display:flex; align-items:center; gap:8px; }
+  .fotoAksi button { min-height:42px; padding:4px 10px 8px; font-size:17px; }
+  #btnJepretFoto { flex:1; --muka:var(--aksen); --bibir:var(--aksenGelap); --huruf:#fff; }
+  #fotoFlash { position:fixed; inset:0; z-index:40; background:#fff; opacity:0; pointer-events:none; transition:opacity .28s ease-out; }
+  #fotoFlash.nyala { opacity:.92; transition:none; }
   .tombolKtr { display:grid; grid-template-columns:auto 1fr; gap:10px 14px; align-items:center; font-size:18px; line-height:1.15; }
   .tombolKtr dt { display:flex; gap:7px; padding:0 2px; }
   kbd { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:28px; padding:0 7px 3px; font:inherit; font-size:18px; background:var(--putih); box-shadow:0 -2px 0 0 var(--tinta), 0 2px 0 0 var(--tinta), -2px 0 0 0 var(--tinta), 2px 0 0 0 var(--tinta), inset 0 -3px 0 0 var(--kertasGelap); }
@@ -463,8 +478,19 @@
   <div class="gayaneTopBar">
     <button id="tutupGayane" type="button"><i class="ik" data-i="kiri"></i>Kembali</button>
     <button id="togglePutarGayane" type="button" class="pilih" aria-pressed="true">Putar 360°</button>
+    <button id="toggleFotoGayane" type="button" class="pilih" aria-pressed="false"><i class="ik" data-i="foto"></i>Mode Foto</button>
   </div>
   <div class="gayaneHint">Geser layar untuk putar 360°</div>
+  <div id="fotoDock" aria-label="Kontrol Mode Foto">
+    <div id="fotoPoses" class="fotoPoses" aria-label="Pilih pose foto"></div>
+    <div class="fotoAksi">
+      <button id="fotoZoomOut" type="button" aria-label="Jauhkan kamera">🔍-</button>
+      <button id="fotoZoomIn" type="button" aria-label="Dekatkan kamera">🔍+</button>
+      <button id="fotoGantiGender" type="button">Ganti Tokoh</button>
+      <button id="btnJepretFoto" type="button"><i class="ik" data-i="foto"></i>Simpan Foto</button>
+    </div>
+  </div>
+  <div id="fotoFlash"></div>
   <div class="gayanePanel">
     <div class="gayaneHead">
       <div class="gayaneTitle">GAYANE</div>
@@ -670,8 +696,8 @@
 <script src="js/pixel.js?v=53"></script>
 <script src="js/jalan.js?v=54"></script>
 <script src="js/model.js?v=54"></script>
-<script src="js/glb.js?v=58"></script>
-<script src="js/karakter.js?v=58"></script>
+<script src="js/glb.js?v=59"></script>
+<script src="js/karakter.js?v=59"></script>
 <script src="js/rambu.js?v=29"></script>
 <script src="js/prop.js?v=9"></script>
 <script src="js/landmark.js?v=18"></script>
@@ -680,7 +706,7 @@
 <script src="js/koridor.js?v=7"></script>
 <script src="js/koridor2.js?v=53"></script>
 <script src="js/horizon.js?v=9"></script>
-<script src="js/inti.js?v=58"></script>
-<script src="js/tampil.js?v=58"></script>
+<script src="js/inti.js?v=59"></script>
+<script src="js/tampil.js?v=59"></script>
 </body>
 </html>
