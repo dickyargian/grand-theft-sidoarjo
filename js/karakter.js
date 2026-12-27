@@ -341,6 +341,41 @@ Object.values(POSE_MOTOR).forEach(p => {
 const kutubKaki = new THREE.Vector3(0,.25,-1), kutubTangan = new THREE.Vector3(), bahu = new THREE.Vector3(), tengkuk = new THREE.Vector3();
 function animasi(r, a){
   const k = r.keadaan, p = r.pose || POSE_MOTOR.kalcer, halusK = a.t ? .14 : 1;
+  if (a.ditangkap){
+    // Pose pasrah ditangkap polisi PJR: turun berdiri sebelah kendaraan sambil ANGKAT KEDUA TANGAN ke atas!
+    r.orang.position.set(p.lari ? 0 : -0.78, 0, 0.08);
+    r.orang.rotation.set(0, Math.PI * 0.14, 0);
+    const getar = Math.sin(a.t * 14) * 0.018;
+    const hy = 0.89, hz = 0;
+    r.pinggul.position.set(0, hy, hz);
+    r.torso.position.set(0, hy + .02, hz);
+    r.torso.rotation.set(-0.04, Math.sin(a.t * 2.2) * 0.06, getar * 0.6);
+    r.torso.updateMatrix();
+    tengkuk.set(0, .515, 0).applyMatrix4(r.torso.matrix);
+    r.muka.position.set(tengkuk.x, tengkuk.y + .13, tengkuk.z - .02);
+    r.muka.rotation.set(.12, Math.sin(a.t * 3.1) * 0.35, getar);
+    _a.copy(tengkuk); _a.y -= .02; _b.copy(r.muka.position); _b.y -= .06; arahkan(r.leher, _a, _b);
+    if (r.buntut) r.buntut.rotation.set(0.05, 0, getar * 2);
+    for (const {s, kaki, lengan} of r.sisi){
+      kaki.L.set(s * .098, hy - .02, 0);
+      kaki.U.set(s * .135, 0.085, 0);
+      tekuk(kaki.L, kaki.U, .43, .43, kutubKaki.set(s * .08, .10, -1), kaki.P);
+      arahkan(kaki.paha, kaki.L, kaki.P, 0, .88); arahkan(kaki.ujungCelana, kaki.L, kaki.P, .86, .98);
+      kaki.saku.position.copy(kaki.L).lerp(kaki.P, .66); kaki.saku.position.x += s*.072; kaki.saku.quaternion.copy(kaki.paha.quaternion);
+      kaki.lutut.position.copy(kaki.P);
+      arahkan(kaki.betis, kaki.P, kaki.U); arahkan(kaki.kaus, kaki.P, kaki.U, .56, 1.02); arahkan(kaki.g1, kaki.P, kaki.U, .6, .64); arahkan(kaki.g2, kaki.P, kaki.U, .67, .7);
+      kaki.sepatu.position.set(kaki.U.x, kaki.U.y - .035, kaki.U.z - .03); kaki.sepatu.rotation.set(0, s * .10, 0);
+
+      lengan.L.set(s * (r.buntut ? .165 : .188), .43, 0).applyMatrix4(r.torso.matrix);
+      lengan.U.set(s * 0.34, hy + .74 + Math.sin(a.t * 9 + s) * .018, -.16);
+      tekuk(lengan.L, lengan.U, .305, .3, kutubTangan.set(s * .95, -.25, .25), lengan.S);
+      arahkan(lengan.atas, lengan.L, lengan.S, 0, .86); arahkan(lengan.manset, lengan.L, lengan.S, .8, .9);
+      lengan.siku.position.copy(lengan.S);
+      arahkan(lengan.bawah, lengan.S, lengan.U); arahkan(lengan.jam, lengan.S, lengan.U, .84, .9);
+      tanganBebas(lengan);
+    }
+    return;
+  }
   if (a.foto){
     // Pose foto finish: karakter turun berdiri santai bersampingan dengan kendaraan, menghadap kamera!
     r.orang.position.set(p.lari ? .3 : .84, 0, 0.14);

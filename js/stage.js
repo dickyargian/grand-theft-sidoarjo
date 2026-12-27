@@ -110,7 +110,17 @@ const LEVEL = [
    unlockInfo:"SELAMAT! Semua 12 Coffeeshop Sidoarjo Tamat! Bebas keliling di Mode Endless!",
    tikungan:[{dari:160,sampai:560,dx:28},{dari:680,sampai:1180,dx:-32},{dari:1360,sampai:1900,dx:26}],
    segmen:[[0,"Tanggul Lapindo"],[480,"Zona Lumpur Malam"],[980,"Rel KA Porong"],[1440,"Jl. Diponegoro"],[1820,"Finis Alun-Alun"]],
-   zona:["Tanggul Lapindo","Zona Lumpur Malam","Rel KA Porong","Jl. Diponegoro","Finis Alun-Alun"]}
+   zona:["Tanggul Lapindo","Zona Lumpur Malam","Rel KA Porong","Jl. Diponegoro","Finis Alun-Alun"]},
+
+  {kedai:"Titik Koma Pondok Candra", rute:"SPECIAL · Tol Juanda (Nge-Loss!) → Tol Layang Tambak Sumur → Exit Pondok Candra", jarak:2050, waktu:155, rapat:1.06, dobel:.28, lubang:.25, laju:6.3, latar:"kota", suasana:"sore", waktuStage:"sore",
+   khusus:"tolJuanda", special:true, tol:{ masuk:210, keluar:1520 }, lampu:[], npcTahap:4, cuacaPool:["terang"],
+   terop:[], kereta:[], pisang:[], pakOgah:[], bakso:false, pesawat:true, ontel:false,
+   jenis:["mobil","mobil","mobil","pickup","truk","bus"],
+   elevasi:[{dari:620,sampai:1160,h:6.2,jembatan:true}],
+   unlockInfo:"SPECIAL STAGE! Nge-loss bablas Tol Juanda dikejar PJR sampai Exit Pondok Candra!",
+   tikungan:[{dari:220,sampai:580,dx:-16},{dari:620,sampai:1160,dx:28},{dari:1180,sampai:1520,dx:-20},{dari:1560,sampai:1920,dx:14}],
+   segmen:[[0,"Akses Bandara Juanda"],[210,"GT Juanda · Tol Darat"],[620,"Tol Layang Tambak Sumur"],[1160,"Turunan Tol Darat"],[1520,"Exit GT Pondok Candra"],[1640,"Arteri Pondok Candra"]],
+   zona:["Akses Bandara Juanda","Tol Darat Juanda","Tol Layang Tambak Sumur","Turunan Pondok Candra","Arteri Pondok Candra"]}
 ];
 const SUASANA = {
   pagi:  {atas:0x64a8e4, bawah:0xfce8c4, sinar:0xffe4ad, kuat:1.18, hemi:.76, paparan:1.06, rumput:0x608a38, kabut:[55,215], lampu:false, hujan:false},
@@ -153,5 +163,6 @@ const PETA_STRAVA = [
   { km:8.90,  elev:15, pts:[[.36,.14],[.52,.22],[.58,.44],[.60,.66],[.56,.86]] },                      // 9: Sidokare -> Bluru -> Lingkar Timur
   { km:10.80, elev:29, pts:[[.54,.14],[.52,.34],[.42,.50],[.48,.66],[.44,.86]] },                      // 10: PG Candi -> Tanggulangin -> Porong
   { km:9.40,  elev:34, pts:[[.78,.78],[.66,.60],[.52,.44],[.36,.46],[.18,.38]] },                      // 11: Arteri Porong -> PG Tulangan
-  { km:13.50, elev:54, pts:[[.22,.76],[.48,.84],[.76,.74],[.82,.48],[.68,.24],[.42,.18],[.24,.40],[.34,.66]] } // 12: Grand Loop Lapindo -> Alun-Alun
+  { km:13.50, elev:54, pts:[[.22,.76],[.48,.84],[.76,.74],[.82,.48],[.68,.24],[.42,.18],[.24,.40],[.34,.66]] }, // 12: Grand Loop Lapindo -> Alun-Alun
+  { km:8.65,  elev:34, pts:[[.78,.86],[.66,.72],[.50,.58],[.46,.42],[.60,.28],[.42,.16]] }                        // 13: SPECIAL Tol Juanda -> Tol Layang Tambak Sumur -> Pondok Candra
 ];

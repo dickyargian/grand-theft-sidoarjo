@@ -142,7 +142,7 @@
 
   /* HUD */
   #hud { position:fixed; inset:0; pointer-events:none; color:#fff; text-shadow:var(--garisHuruf); font-size:20px; }
-  #hud button, #badgeCuaca, #spionUgal { text-shadow:none; }
+  #hud button, #badgeCuaca, #spionUgal, #teriakPJR { text-shadow:none; }
   /* Tiga kolom: --lk kiri (bar, suara, kamera, cuaca, peta), tengah (rute), --rk kanan (jeda, waktu, jarak, kecepatan) */
   #hud { --tepi:14px; --atas:calc(12px + env(safe-area-inset-top)); --kiri:calc(var(--tepi) + env(safe-area-inset-left)); --kanan:calc(var(--tepi) + env(safe-area-inset-right)); --lk:190px; --rk:92px; }
   #kiriAtas { position:absolute; left:var(--kiri); top:var(--atas); width:var(--lk); }
@@ -150,8 +150,8 @@
   .meter span { width:56px; }
   .meter i { flex:1; }
   .meter b { background:var(--kuning); }
-  #bOutfit { background:#5cd0c0; } #bBoost { background:#5aa9f0; }
-  #bMood.kritis { background:#ff6a58; } #bBoost.nyala { background:var(--kuning); }
+  #bOutfit { background:#5cd0c0; } #bBoost { background:#5aa9f0; } #bPolisi { background:linear-gradient(90deg,#ef4444,#2563eb); }
+  #bMood.kritis, #bPolisi.kritis { background:#ff453a; } #bBoost.nyala { background:var(--kuning); }
   .hudBtns { display:grid; grid-template-columns:44fr 60fr; gap:9px; margin:11px 3px 0; }
   #muteBtn, #camBtn { pointer-events:auto; min-height:44px; padding:2px 8px 6px; font-size:18px; }
   #badgeCuaca { grid-column:1 / -1; display:flex; align-items:center; justify-content:center; gap:6px; height:44px; font-size:18px; background:var(--tinta); color:#fff; box-shadow:var(--kotak); }
@@ -180,7 +180,9 @@
   #zonaProgres { color:#d3cbb8; white-space:nowrap; }
   #spionUgal { display:inline-flex; align-items:center; gap:7px; margin-top:13px; max-width:calc(100% - 6px); background:var(--merah); color:#fff; padding:6px 12px; font-size:20px; line-height:1.1; box-shadow:0 -3px 0 0 #fff, 0 3px 0 0 #fff, -3px 0 0 0 #fff, 3px 0 0 0 #fff; }
   #spionUgal .ik { flex:none; }
+  #teriakPJR { display:inline-flex; align-items:center; justify-content:center; gap:7px; margin-top:10px; max-width:calc(100% - 6px); background:#11428c; color:#fff; padding:6px 13px; font-size:20px; line-height:1.1; box-shadow:0 -3px 0 0 #ff3b30, 0 3px 0 0 #38bdf8, -3px 0 0 0 #fff, 3px 0 0 0 #fff; }
   #dimUgal { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse 46% 38% at var(--dimX,50%) 104%, rgba(255,253,238,.92) 0%, rgba(190,224,255,.46) 38%, rgba(255,255,255,0) 74%); opacity:0; transition:opacity .04s linear; }
+  #stroboPolisi { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse 92% 46% at var(--stX,50%) 105%, var(--stC, rgba(30,120,255,.55)) 0%, var(--stC2, rgba(20,90,255,.18)) 46%, rgba(0,0,0,0) 78%); opacity:0; transition:opacity .05s linear; }
   #pesan { position:absolute; left:16px; right:16px; top:28%; text-align:center; font-size:38px; line-height:1.1; color:var(--kuning); }
   #pesan .ik { width:32px; height:32px; margin-right:8px; vertical-align:-6px; }
 
@@ -362,6 +364,7 @@
     <div class="meter"><span>MOOD</span><i><b id="bMood"></b></i></div>
     <div class="meter"><span>OUTFIT</span><i><b id="bOutfit"></b></i></div>
     <div class="meter"><span>BOOST</span><i><b id="bBoost"></b></i></div>
+    <div id="barPolisi" class="meter sembunyi"><span>PJR</span><i><b id="bPolisi"></b></i></div>
     <div class="hudBtns">
       <button id="muteBtn" aria-label="Matikan suara" title="Suara"></button>
       <button id="camBtn" aria-label="Ganti sudut kamera" title="Ganti sudut kamera (C)"></button>
@@ -384,8 +387,10 @@
     <div id="zona"><span id="zonaNama"></span><span id="zonaProgres"></span></div>
     </div>
     <div id="spionUgal" class="sembunyi" role="alert"></div>
+    <div id="teriakPJR" class="sembunyi" role="alert"></div>
   </div>
   <div id="dimUgal"></div>
+  <div id="stroboPolisi"></div>
   <div id="pesan"></div>
 </div>
 
@@ -572,24 +577,24 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="js/stage.js?v=46"></script>
+<script src="js/stage.js?v=52"></script>
 <script src="js/ikon.js?v=49"></script>
-<script src="js/suara.js?v=49"></script>
+<script src="js/suara.js?v=52"></script>
 <script src="js/mesin.js?v=46"></script>
 <script src="js/pixel.js?v=46"></script>
 <script src="js/jalan.js?v=7"></script>
 <script src="js/model.js?v=38"></script>
 <script src="js/glb.js?v=51"></script>
-<script src="js/karakter.js?v=49"></script>
+<script src="js/karakter.js?v=52"></script>
 <script src="js/rambu.js?v=29"></script>
 <script src="js/prop.js?v=9"></script>
 <script src="js/landmark.js?v=18"></script>
-<script src="js/dunia.js?v=41"></script>
+<script src="js/dunia.js?v=52"></script>
 <script src="js/alam.js?v=6"></script>
 <script src="js/koridor.js?v=7"></script>
-<script src="js/koridor2.js?v=51"></script>
+<script src="js/koridor2.js?v=52"></script>
 <script src="js/horizon.js?v=9"></script>
-<script src="js/inti.js?v=50"></script>
-<script src="js/tampil.js?v=50"></script>
+<script src="js/inti.js?v=52"></script>
+<script src="js/tampil.js?v=52"></script>
 </body>
 </html>

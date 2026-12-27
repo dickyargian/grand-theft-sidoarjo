@@ -584,11 +584,79 @@ const SUARA = {
     if (!this.aktif()) return;
     [587, 880, 1175].forEach((f, i) => setTimeout(() => { try { bunyi(f, 0.11, "sine", 0.07); } catch (e) {} }, i * 75));
   },
+  sirineRig: null,
+  buatSirine() {
+    if (this.sirineRig || !ac) return;
+    try {
+      const osc = ac.createOscillator(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      osc.type = "triangle"; osc.frequency.value = 680;
+      bp.type = "bandpass"; bp.frequency.value = 920; bp.Q.value = 2.2;
+      g.gain.value = 0.0001;
+      osc.connect(bp).connect(g).connect(ac.destination);
+      osc.start();
+      this.sirineRig = { osc, bp, g, fase: 0, lastMs: performance.now() };
+    } catch (e) {}
+  },
+  updateSirine(aktif, intensitas = 0.4) {
+    if (!aktif || !this.aktif() || !ac) { this.stopSirine(); return; }
+    if (!this.sirineRig) this.buatSirine();
+    const sr = this.sirineRig;
+    if (!sr) return;
+    const now = performance.now();
+    const dt = Math.min(0.06, Math.max(0, (now - sr.lastMs) / 1000)); sr.lastMs = now;
+    const k = Math.max(0, Math.min(1, intensitas));
+    const speed = 1.35 + k * 2.1;
+    sr.fase = (sr.fase + dt * speed) % 1;
+    // Pola wail/yelp PJR lembut (tidak menenggelamkan knalpot)
+    const sweep = 0.5 - 0.5 * Math.cos(sr.fase * Math.PI * 2);
+    const freq = 610 + sweep * (340 + k * 140);
+    const t = ac.currentTime;
+    sr.osc.frequency.setTargetAtTime(freq, t, 0.03);
+    sr.g.gain.setTargetAtTime(0.028 + k * 0.065, t, 0.06);
+  },
+  stopSirine() {
+    const sr = this.sirineRig;
+    if (!sr || !ac) return;
+    try { sr.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05); } catch (e) {}
+  },
+  tabrakPalang() {
+    if (!this.aktif() || !ac) return;
+    try {
+      const t = ac.currentTime;
+      const src = ac.createBufferSource(); src.buffer = this.ambilPink();
+      const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(980, t); bp.Q.value = 1.4;
+      const g = ac.createGain(); g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      src.connect(bp).connect(g).connect(ac.destination); src.start(t); src.stop(t + 0.30);
+      bunyi(160, 0.16, "sawtooth", 0.14);
+      setTimeout(() => { try { bunyi(420, 0.12, "square", 0.09); } catch (e) {} }, 55);
+    } catch (e) {}
+  },
+  megafon() {
+    if (!this.aktif() || !ac) return;
+    try {
+      bunyi(1240, 0.07, "square", 0.045);
+      setTimeout(() => { try { bunyi(860, 0.09, "square", 0.04); } catch (e) {} }, 85);
+    } catch (e) {}
+  },
+  ditangkapPolisi() {
+    if (!this.aktif() || !ac) return;
+    try {
+      const t = ac.currentTime;
+      const src = ac.createBufferSource(); src.buffer = this.ambilPink();
+      const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(1600, t); bp.frequency.exponentialRampToValueAtTime(620, t + 0.55);
+      const g = ac.createGain(); g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.60);
+      src.connect(bp).connect(g).connect(ac.destination); src.start(t); src.stop(t + 0.62);
+      [[960, 0, .14], [640, 160, .14], [960, 340, .18], [640, 540, .24]].forEach(([f, ms, d]) => {
+        setTimeout(() => { try { bunyi(f, d, "triangle", 0.09); } catch (e) {} }, ms);
+      });
+    } catch (e) {}
+  },
   toggle() {
     this.bisu = !this.bisu;
     tulis("gts.bisu", this.bisu ? "1" : "0");
     if (this.rig && ac) this.rig.master.gain.setTargetAtTime(this.bisu ? 0.0001 : 0.025, ac.currentTime, 0.05);
     if (this.dieselRig && ac) this.dieselRig.master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
+    if (this.sirineRig && ac) this.sirineRig.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
     return this.bisu;
   }
 };

@@ -34,6 +34,18 @@ const ASAP_DIESEL = Array.from({length:24}, (_, i) => {
 // Sorot lampu dim (high-beam) 3D dari belakang + 2 berkas cahaya lurus di atas aspal pada lajur yang akan dilewati mobil ugal!
 const lampuDimUgal = new THREE.PointLight(0xeef7ff, 0, 24, 1.4);
 scene.add(lampuDimUgal);
+// Lampu & unit 3D Mobil Polisi PJR + Petugas untuk Special Stage Tol Juanda
+const lampuPolisi = new THREE.PointLight(0x2075ff, 0, 28, 1.3);
+scene.add(lampuPolisi);
+let POLISI_PJR = null;
+function pastikanPolisiPJR(){
+  if (POLISI_PJR || typeof mobilPolisiPJR !== "function") return POLISI_PJR;
+  const mobil = mobilPolisiPJR(), petugas = petugasPJR();
+  mobil.visible = false; petugas.visible = false;
+  scene.add(mobil); scene.add(petugas);
+  POLISI_PJR = { mobil, petugas };
+  return POLISI_PJR;
+}
 const texSorotDim = tekstur(256, 512, (x, w, h) => {
   // 2 berkas lampu tembak kembar (kiri & kanan mobil) memanjang lurus ke depan, terang di belakang -> memudar ke depan
   [-0.27, 0.27].forEach(ox => {
@@ -205,29 +217,29 @@ function gambar(kini){
   }
   for (const r of S.rintangan) { r.obj.position.set(r.x + belokJalan(r.m), tinggi(r.m), -r.m); r.obj.rotation.set(Math.atan(miring(r.m)), -sudutJalan(r.m), 0, "YXZ"); }
 
-  const belok = S.parkir ? (S.v > 0.6 ? -0.55 : 0) : S.kecebur ? 0 : ((tahan.kanan?1:0) - (tahan.kiri?1:0));
+  const belok = S.parkir ? (S.v > 0.6 ? -0.55 : 0) : (S.kecebur || S.ditangkap) ? 0 : ((tahan.kanan?1:0) - (tahan.kiri?1:0));
   const bpx = belokJalan(S.m), sp = sudutJalan(S.m), pxDunia = S.x + bpx;
   const turunKecebur = S.kecebur === "banjir" ? -Math.min(.26, S.keceburT * .5) : 0;
-  const isLari = !!motorAktif().lari, lompat = isLari ? (S.wheelie || 0) : 0;            // lari: tombol STAND menjadi lompat-lompat
+  const isLari = !!motorAktif().lari, lompat = (isLari && !S.kecebur && !S.fotoFinish && !S.ditangkap) ? (S.wheelie || 0) : 0;
   pemain.position.set(pxDunia, yP + turunKecebur + lompat*Math.abs(Math.sin(kini/210))*.55, -S.m);
   pemain.rotation.order = "YXZ";
-  pemain.rotation.x = (S.kecebur === "salju" ? -Math.min(.35, S.keceburT * .8) : Math.atan(miring(S.m))) + (isLari ? 0 : (S.wheelie || 0) * 0.48);
+  pemain.rotation.x = (S.kecebur === "salju" ? -Math.min(.35, S.keceburT * .8) : Math.atan(miring(S.m))) + (isLari || S.ditangkap ? 0 : (S.wheelie || 0) * 0.48);
   if (S.kecebur === "banjir"){
     pemain.rotation.z = Math.min(.48, S.keceburT * 1.1) + Math.sin(kini/90) * .08;
   } else {
     pemain.rotation.z += (-belok*.2 - pemain.rotation.z) * .15;
   }
-  const targetYaw = S.fotoFinish ? (-sp + 0.35) : S.parkir ? (-sp + 0.55) : (-sp - belok*.08);
+  const targetYaw = S.fotoFinish ? (-sp + 0.35) : S.ditangkap ? (-sp - 0.12) : S.parkir ? (-sp + 0.55) : (-sp - belok*.08);
   pemain.rotation.y += (targetYaw - pemain.rotation.y) * (S.fotoFinish ? 1 : .15);
-  const povAktif = (modeKamera === "pov") && (S.jalan || S.m > 0) && !S.fotoFinish && !S.parkir && !S.kecebur;
+  const povAktif = (modeKamera === "pov") && (S.jalan || S.m > 0) && !S.fotoFinish && !S.parkir && !S.kecebur && !S.ditangkap;
   pemain.visible = povAktif ? true : !(S.kebal > 1.2 && Math.floor(S.t*12) % 2);
   setVisibilitasRigPOV(pemain.userData.rig, povAktif);
   const dalamBanjir = typeof BANJIR !== "undefined" && BANJIR.some(b => S.m >= b.dari && S.m <= b.sampai);
   const basah = dalamBanjir || S.rintangan.some(r => !r.bolong && Math.abs(r.m - S.m) < 1.6 && Math.abs(r.x - S.x) < r.w/2 + .2);
   bayangPemain.scale.set(isLari ? .7 : .85, isLari ? .8 : 2.3, 1);
   bayangPemain.position.set(pxDunia, yP + .03, -S.m); bayangPemain.rotation.x = -Math.PI/2 + Math.atan(miring(S.m));
-  bayangKaki.visible = !isLari && Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
-  animasi(pemain.userData.rig, {v:Math.abs(S.v), belok, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:S.m, boost:S.boosting && S.jalan, pov:povAktif && mataPOV(pemain.userData.rig.pose)});
+  bayangKaki.visible = !isLari && Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish && !S.ditangkap; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
+  animasi(pemain.userData.rig, {v:Math.abs(S.v), belok, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish, ditangkap:!!S.ditangkap, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:S.m, boost:S.boosting && S.jalan, pov:povAktif && mataPOV(pemain.userData.rig.pose)});
   pemain.userData.lampu.material = (tahan.rem || S.parkir) ? M.remNyala : M.rem;
 
   // Efek asap knalpot (2-tak selalu ngebul, semua motor makin ngebul saat BOOST!) & api knalpot / api ban sepeda!
@@ -355,7 +367,83 @@ function gambar(kini){
     c.m.scale.setScalar(sk);
   }
 
-  if (S.fotoFinish){
+  // Animasi palang tol patah terpental (Special Stage Tol Juanda!)
+  if (typeof GARDU_TOL !== "undefined" && GARDU_TOL.length){
+    for (const g of GARDU_TOL){
+      const pls = g.obj && g.obj.userData && g.obj.userData.palang;
+      if (!pls) continue;
+      for (let i = 0; i < pls.length; i++){
+        const bar = pls[i];
+        if (!g.jebol) continue;
+        const t = Math.min(2.2, g.tJebol || 0);
+        bar.position.z = 1.55 - t * (10 + i * 1.4);
+        bar.position.y = Math.max(0.08, 1.08 + t * 5.2 - 5.8 * t * t);
+        bar.rotation.z = t * (i % 2 ? 7.5 : -6.8);
+        bar.rotation.y = t * 4.2;
+      }
+    }
+  }
+  // Efek strobo biru-merah samar dari belakang, sirine PJR, mobil PJR mengejar, & adegan ditangkap!
+  const stroboEl = $("stroboPolisi");
+  const pjrAktif = S.jalan && !S.jeda && (S.kejarPolisi || S.ditangkap);
+  const pjrObj = (S.kejarPolisi || S.ditangkap) ? pastikanPolisiPJR() : POLISI_PJR;
+  if (pjrAktif){
+    const dekatPJR = S.ditangkap ? 1.0 : Math.max(0, Math.min(1, 1 - (S.jarakPolisi || 0) / 100));
+    const faseSt = Math.floor(kini / (S.ditangkap ? 130 : (220 - dekatPJR * 95))) % 2;
+    const biruNyala = faseSt === 0;
+    if (stroboEl){
+      stroboEl.style.setProperty("--stC", biruNyala ? "rgba(24,118,255,.54)" : "rgba(255,40,48,.42)");
+      stroboEl.style.setProperty("--stC2", biruNyala ? "rgba(20,90,255,.16)" : "rgba(255,40,48,.12)");
+      stroboEl.style.setProperty("--stX", biruNyala ? "34%" : "66%");
+      stroboEl.style.opacity = (S.ditangkap ? 0.52 : (0.18 + dekatPJR * 0.48)).toFixed(2);
+    }
+    lampuPolisi.color.setHex(biruNyala ? 0x1e78ff : 0xff2830);
+    lampuPolisi.position.set(pxDunia + (biruNyala ? -1.4 : 1.4), yP + 2.1, -S.m + (S.ditangkap ? -2.2 : 3.2));
+    lampuPolisi.intensity = S.ditangkap ? 4.2 : (1.2 + dekatPJR * 3.8);
+    if (typeof SUARA !== "undefined" && SUARA.updateSirine){
+      SUARA.updateSirine(S.kejarPolisi && !S.ditangkap, dekatPJR);
+    }
+    if (pjrObj){
+      pjrObj.mobil.visible = true;
+      const sb = pjrObj.mobil.userData.stroboB, sm = pjrObj.mobil.userData.stroboM;
+      if (sb && sb.material) sb.material.emissiveIntensity = biruNyala ? 3.2 : 0.2;
+      if (sm && sm.material) sm.material.emissiveIntensity = biruNyala ? 0.2 : 3.2;
+      if (S.ditangkap){
+        // Mobil PJR menyalip lewat lajur sebelah (tanpa menyenggol motor!) lalu memepet menyerong di depan pemain
+        const ease = 1 - Math.pow(1 - Math.min(1, S.ditangkapT / 0.85), 3);
+        const sisiPol = S.x > 1.2 ? -1 : 1;
+        const mPol = S.m - 4.5 + ease * 8.4;
+        const xPol = S.x + sisiPol * (2.35 - 0.85 * ease);
+        pjrObj.mobil.position.set(xPol + belokJalan(mPol), tinggi(mPol), -mPol);
+        pjrObj.mobil.rotation.set(Math.atan(miring(mPol)), -sudutJalan(mPol) - sisiPol * 0.44 * ease, 0, "YXZ");
+        pjrObj.petugas.visible = S.ditangkapT > 0.35;
+        const mPet = S.m + 1.85, xPet = S.x + sisiPol * 1.25;
+        pjrObj.petugas.position.set(xPet + belokJalan(mPet), tinggi(mPet), -mPet);
+        pjrObj.petugas.rotation.y = Math.atan2((pxDunia - (xPet + belokJalan(mPet))), (-S.m - (-mPet))) + Math.PI;
+      } else {
+        const distBel = 5.2 + (S.jarakPolisi / 100) * 26;
+        const mPol = Math.max(0, S.m - distBel);
+        const xPol = S.x * 0.72 + Math.sin(kini / 750) * 0.65;
+        pjrObj.mobil.position.set(xPol + belokJalan(mPol), tinggi(mPol), -mPol);
+        pjrObj.mobil.rotation.set(Math.atan(miring(mPol)), -sudutJalan(mPol), 0, "YXZ");
+        pjrObj.petugas.visible = false;
+      }
+    }
+  } else {
+    if (stroboEl) stroboEl.style.opacity = "0";
+    lampuPolisi.intensity = 0;
+    if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
+    if (pjrObj){ pjrObj.mobil.visible = false; pjrObj.petugas.visible = false; }
+  }
+
+  if (S.ditangkap){
+    camera.up.set(0, 1, 0);
+    const dFov = tegak ? 64 : 52;
+    if (Math.abs(camera.fov - dFov) > .1){ camera.fov = dFov; camera.updateProjectionMatrix(); }
+    const tC = Math.min(1, S.ditangkapT / 1.4);
+    camera.position.set(pxDunia - 2.6 - tC * 1.1, yP + 2.15, -S.m + 4.4 - tC * 0.6);
+    camera.lookAt(pxDunia + 0.5, yP + 1.15, -S.m - 1.6);
+  } else if (S.fotoFinish){
     camera.up.set(0, 1, 0);
     // Kamera potret rendah estetik: pemain berdiri bersampingan dengan kendaraan di bagian bawah, coffeeshop di belakang, dan langit luas di atas untuk overlay Strava!
     const fFov = tegak ? 64 : 52;
@@ -417,6 +505,13 @@ function hud(){
     $("bBoost").style.width = Math.max(0, Math.min(100, S.boost || 0)) + "%";
     $("bBoost").classList.toggle("nyala", !!S.boosting);
   }
+  if ($("barPolisi")){
+    $("barPolisi").classList.toggle("sembunyi", !S.kejarPolisi);
+    if (S.kejarPolisi && $("bPolisi")){
+      $("bPolisi").style.width = Math.max(0, Math.min(100, S.jarakPolisi || 0)) + "%";
+      $("bPolisi").classList.toggle("kritis", (S.jarakPolisi || 0) < 35);
+    }
+  }
   const tempuh = totalJarakEndless + Math.round(S.m);
   $("detik").textContent = !modeEndless ? Math.max(0, Math.ceil(S.waktu)) + " dtk" : tempuh < 10000 ? tempuh + " m" : (tempuh/1000).toFixed(1).replace(".", ",") + " km";
   $("detik").classList.toggle("panjang", modeEndless);
@@ -444,6 +539,14 @@ function hud(){
       tulisIkon($("spionUgal"), "waspada", `${S.ugalPeringatan.nama || "PAJERO UGAL"} DARI BELAKANG, LAJUR ${S.ugalPeringatan.lajur || "TENGAH"}!`);
     } else {
       $("spionUgal").classList.add("sembunyi");
+    }
+  }
+  if ($("teriakPJR")){
+    if (S.teriakSisa > 0 && S.teriakPolisi){
+      $("teriakPJR").classList.remove("sembunyi");
+      $("teriakPJR").textContent = "PJR: \"" + S.teriakPolisi + "\"";
+    } else {
+      $("teriakPJR").classList.add("sembunyi");
     }
   }
   gambarMinimap();
@@ -617,6 +720,7 @@ function toggleJeda(paksa){
   if (mp) mp.classList.toggle("sembunyi", !S.jeda);
   if (S.jeda) $("lanjutPause").focus({preventScroll:true});
   if (S.jeda){
+    if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
     const pct = Math.min(100, Math.round(S.m / L.jarak * 100));
     if ($("infoPause")) $("infoPause").textContent = `Stage ${level+1}/${LEVEL.length}: ${L.kedai} · ${pct}% (${Math.max(0, Math.ceil(L.jarak - S.m))} m lagi)`;
   } else {
@@ -626,7 +730,7 @@ function toggleJeda(paksa){
 let _sedangMulai = false, _timerMuatMotor = 0;
 function mulai(dariSesi = null){
   if (_sedangMulai) return;
-  if (!dariSesi && !modeEndless && level > terbuka) return;      // stage terkunci tidak bisa dimulai lewat jalan mana pun
+  if (!dariSesi && stageTerkunci(level)) return;      // stage terkunci tidak bisa dimulai lewat jalan mana pun
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){}
   clearTimeout(_timerMuatMotor); _timerMuatMotor = 0;
   const targetId = (dariSesi && dariSesi.motor) ? dariSesi.motor : motorAktif().id;
@@ -637,8 +741,8 @@ function mulai(dariSesi = null){
     if (btnM){ btnM.disabled = true; tulisIkon(btnM, "", "MEMUAT MODEL..."); }
     Promise.race([window.muatSatuMotorPemain(mpTarget.id), new Promise(r => setTimeout(r, 8000))]).then(() => {
       _sedangMulai = false;
-      const terkunci = !modeEndless && level > terbuka;
-      if (btnM){ btnM.disabled = terkunci; tulisIkon(btnM, terkunci ? "gembok" : "", terkunci ? "TERKUNCI" : "BERANGKAT!"); }
+      const terkunci = stageTerkunci(level);
+      if (btnM){ btnM.disabled = terkunci; tulisIkon(btnM, terkunci ? "gembok" : "", terkunci ? "TERKUNCI" : (LEVEL[level] && LEVEL[level].special ? "NGE-LOSS TOL!" : "BERANGKAT!")); }
       mulaiSekarang(dariSesi);
     });
     return;
@@ -646,7 +750,7 @@ function mulai(dariSesi = null){
   mulaiSekarang(dariSesi);
 }
 function mulaiSekarang(dariSesi = null){
-  if (!dariSesi && !modeEndless && level > terbuka) return;
+  if (!dariSesi && stageTerkunci(level)) return;
   tutupModal();
   tulis("gts.nama", $("nama").value.trim());
   if (modeEndless) totalJarakEndless = 0;
@@ -699,13 +803,14 @@ function renderRoutePins(){
   });
 }
 function tampilMenu(){
-  const l = LEVEL[level], terkunci = !modeEndless && level > terbuka;
+  const l = LEVEL[level], terkunci = stageTerkunci(level);
   const bintangLv = (typeof bacaBintang === "function" ? bacaBintang()[level] : 0) || 0;
-  $("infoLevel").innerHTML = `<span class="nomor">Stage ${level+1}/${LEVEL.length} · ${labelSuasana()}</span><b>${l.kedai}</b>`
+  const tagStage = l.special ? `SPECIAL · ${labelSuasana()}` : `Stage ${level+1}/${LEVEL.length} · ${labelSuasana()}`;
+  $("infoLevel").innerHTML = `<span class="nomor">${tagStage}</span><b>${l.kedai}</b>`
     + (terkunci ? `Selesaikan Stage ${level} dulu untuk membuka` : l.rute) + (bintangLv > 0 ? `<br>${bintangIkon(bintangLv)}` : "");
-  $("lvKurang").disabled = level === 0; $("lvTambah").disabled = level >= LEVEL.length - 1;
+  $("lvKurang").disabled = false; $("lvTambah").disabled = false;
   $("mulai").disabled = terkunci;
-  tulisIkon($("mulai"), terkunci ? "gembok" : "", terkunci ? "TERKUNCI" : "BERANGKAT!");
+  tulisIkon($("mulai"), terkunci ? "gembok" : "", terkunci ? "TERKUNCI" : (l.special ? "NGE-LOSS TOL!" : "BERANGKAT!"));
   const sesi = typeof bacaSesi === "function" ? bacaSesi() : null;
   if ($("lanjutSesi")){
     if (sesi){
@@ -928,8 +1033,8 @@ function syncTombolSuara(bisu){
 }
 syncTombolSuara(typeof SUARA !== "undefined" && !!SUARA.bisu);
 function gantiLevel(n){
-  level = Math.max(0, Math.min(LEVEL.length - 1, n));
-  if (level <= terbuka){
+  level = (n + LEVEL.length) % LEVEL.length;
+  if (!stageTerkunci(level)){
     tulis("gts.level", level);
     try { baru(); } catch(e){ console.warn("[Stage] fallback preview:", e); }
   }

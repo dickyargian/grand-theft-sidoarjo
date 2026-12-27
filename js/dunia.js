@@ -238,7 +238,7 @@ function isiLatarPadat(L, malam){
 // ---------- susun dunia per level ----------
 let dunia = new THREE.Group(); scene.add(dunia);
 let pemandangan = [], hujan = null, salju = null, lampuDepan = null, LAMPU = [], BANJIR = [], BAHAYA_CUACA = [];
-let TEROP = [], KERETA = [], PISANG = [], PAK_OGAH = [], PICKUP_JALAN = [], PESAWAT_OBJ = null;
+let TEROP = [], KERETA = [], PISANG = [], PAK_OGAH = [], PICKUP_JALAN = [], GARDU_TOL = [], PESAWAT_OBJ = null;
 function taruh(obj, x, m, putar=0){
   // Lindungi koridor perlintasan kereta api dari bangunan/lapak/pohon yang ditaruh oleh koridor khusus
   if (!obj.userData.sendiri && typeof L !== "undefined" && L && zonaRelKA(L, m, 11.5) && Math.abs(x) >= 3.5) return obj;
@@ -367,7 +367,7 @@ function terapkanCuacaDinamis(cId, mulaiM){
 }
 function susun(L){
   bersihkan(dunia); dunia = new THREE.Group(); scene.add(dunia); pemandangan = []; BANJIR = []; BAHAYA_CUACA = [];
-  TEROP = []; KERETA = []; PISANG = []; PAK_OGAH = []; PICKUP_JALAN = []; PESAWAT_OBJ = null;
+  TEROP = []; KERETA = []; PISANG = []; PAK_OGAH = []; PICKUP_JALAN = []; GARDU_TOL = []; PESAWAT_OBJ = null;
   const wId = waktuEfektif(L);
   const pool = L.cuacaPool || ["terang"];
   const cId = pool[0];

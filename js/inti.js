@@ -13,8 +13,18 @@ function bunyi(frek, lama, tipe="square", keras=.08){
 // ---------- keadaan ----------
 const acak = a => a[Math.random()*a.length|0];
 let pilihan = +baca("gts.tokoh", 0) === 1 ? 1 : 0;
-let terbuka = Math.min(LEVEL.length - 1, Math.max(0, +baca("gts.terbuka", 0) || 0)); // progresi berurutan: rumah Kahuripan → coffeeshop 1..6
-let level = Math.min(terbuka, Math.max(0, +baca("gts.level", 0) || 0));
+let terbuka = Math.min(LEVEL.length - 1, Math.max(0, +baca("gts.terbuka", 0) || 0)); // progresi berurutan: rumah Kahuripan → coffeeshop 1..12
+const stageTerkunci = lv => { const l = LEVEL[lv]; return !modeEndless && !(l && l.special) && lv > terbuka; };
+let level = (() => { const s = Math.max(0, Math.min(LEVEL.length - 1, +baca("gts.level", 0) || 0)); return (LEVEL[s] && LEVEL[s].special) || s <= terbuka ? s : terbuka; })();
+const TERIAKAN_PJR = [
+  "MAS BERHENTI MAS!!",
+  "COK MANDEKO IKI TOL!!",
+  "CONGOK WONG IKI!!",
+  "HEH MOTOR GAK OLEH MLEBU TOL!!",
+  "MINGGIR MAS! KENA TILANG KON!!",
+  "STOP MAS!! RODA EMPAT TOK IKI!!",
+  "WADUH NEKAT BABLAS TOL JUANDA!!"
+];
 let modeEndless = false, totalJarakEndless = 0;
 let modeKamera = baca("gts.kamera", "3p") === "pov" ? "pov" : "3p";
 const MOTOR_PEMAIN = [
@@ -73,6 +83,7 @@ function baru(){
   const df = diffAktif();
   const faktorGowes = motorAktif().lari ? 1.42 : motorAktif().gowes ? 1.35 : 1; // Bonus waktu +35% untuk mode sepeda gowes agar semua 12 Stage adil & bisa tamat!
   S = { jalan:false, jeda:false, parkir:false, parkirT:0, fotoFinish:false, kecebur:null, keceburT:0, ciprat:0, saljuSapa:false, blokCuaca:0,
+        kejarPolisi:false, jarakPolisi:100, teriakT:0, teriakIdx:0, teriakPolisi:"", teriakSisa:0, ditangkap:false, ditangkapT:0,
         wheelie:0, wheelieT:0, wheeliePoin:0, boost:100, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{},
         m:0, x:-1, v:0, waktu:Math.round(L.waktu * df.waktu * faktorGowes), mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
         kendaraan:[], rintangan:[], barisBerikut:35, rintBerikut:70, antre:[...(L.awalKendaraan || [])], ontelBerikut:L.ontel ? 30 : Infinity, baksoBerikut:L.bakso ? 165 : Infinity, pesanSisa:0, t:0, pantul:0 };
@@ -137,28 +148,33 @@ function isiJalan(){
     const z = ZONA_ISI[indeksZona(S.barisBerikut)];
     const isi = Math.min(2, z.isi + (Math.random() < Math.min(.9, L.dobel * df.dobel) ? 1 : 0));
     let adaTruk = false;
-    [...LAJUR].sort(() => Math.random() - .5).slice(0, isi).forEach(lx => {
-      let jenis = S.antre.shift() || acak(L.jenis || z.jenis);
-      if (L.tanpaTruk && jenis === "truk") jenis = "mobil";
-      if (BESAR[jenis]){ if (adaTruk) jenis = "mobil"; adaTruk = true; }
-      const b = BENTUK[jenis], geser = jenis === "motor" ? Math.random()*1.2 - .6 : Math.random()*.3 - .15;
-      const obj = b.buat(); scene.add(obj);
-      const vBase = L.laju * df.laju;
-      // Mode DARJO NYEL / Stage 5-6: emak-emak sein kiri belok kanan & motor lawan arah!
-      const lawanArah = (df.id === "darjo" || (L.npcTahap || 1) >= 6) && jenis === "motor" && S.barisBerikut > 110 && Math.random() < (df.id === "darjo" ? 0.22 : 0.14);
-      const emak = !lawanArah && jenis === "motor" && ((df.id === "darjo" && Math.random() < 0.32) || ((L.npcTahap || 1) >= 5 && Math.random() < 0.22) || (df.id === "umume" && Math.random() < 0.08));
-      if (emak){
-        // Lampu sein kiri kuning menyala sebagai petunjuk visual!
-        const sn = bola(obj, M.sein, -0.32, 0.85, 0.25, 0.09);
-        sn.userData.sein = true;
-      }
-      if (lawanArah){
-        // Lampu depan putih terang pada motor lawan arah!
-        bola(obj, bahan(0xffffff, .1, 0, {emissive:0xfff6d0, emissiveIntensity:1.4}), 0, 0.92, -0.95, 0.13);
-      }
-      const xAwal = emak ? Math.min(-0.8, lx + geser) : (lx + geser);
-      S.kendaraan.push({ jenis, obj, m:S.barisBerikut + Math.random()*3, x:xAwal, tx:xAwal, w:b.w, p:b.panjang, v:lawanArah ? -10.5 : vBase, laju:lawanArah ? -10.5 : vBase*(BESAR[jenis] ? 1.3 : .75 + Math.random()*.6), henti:0, lewat:false, emak, emakBelok:false, lawanArah, sapaLawan:false });
-    });
+    const diRuasTol = !!(L.tol && S.barisBerikut >= L.tol.masuk - 18 && S.barisBerikut <= L.tol.keluar + 18);
+    const dekatGardu = typeof GARDU_TOL !== "undefined" && GARDU_TOL.some(g => Math.abs(S.barisBerikut - g.m) < 18);
+    if (!dekatGardu){
+      [...LAJUR].sort(() => Math.random() - .5).slice(0, isi).forEach(lx => {
+        let jenis = S.antre.shift() || acak(L.jenis || z.jenis);
+        if (diRuasTol && (jenis === "motor" || jenis === "angkot")) jenis = acak(["mobil","mobil","pickup","truk"]);
+        if (L.tanpaTruk && jenis === "truk") jenis = "mobil";
+        if (BESAR[jenis]){ if (adaTruk) jenis = "mobil"; adaTruk = true; }
+        const b = BENTUK[jenis], geser = jenis === "motor" ? Math.random()*1.2 - .6 : Math.random()*.3 - .15;
+        const obj = b.buat(); scene.add(obj);
+        const vBase = L.laju * df.laju;
+        // Mode DARJO NYEL / Stage 5-6: emak-emak sein kiri belok kanan & motor lawan arah (tidak muncul di jalan tol!)
+        const lawanArah = !diRuasTol && (df.id === "darjo" || (L.npcTahap || 1) >= 6) && jenis === "motor" && S.barisBerikut > 110 && Math.random() < (df.id === "darjo" ? 0.22 : 0.14);
+        const emak = !diRuasTol && !lawanArah && jenis === "motor" && ((df.id === "darjo" && Math.random() < 0.32) || ((L.npcTahap || 1) >= 5 && Math.random() < 0.22) || (df.id === "umume" && Math.random() < 0.08));
+        if (emak){
+          // Lampu sein kiri kuning menyala sebagai petunjuk visual!
+          const sn = bola(obj, M.sein, -0.32, 0.85, 0.25, 0.09);
+          sn.userData.sein = true;
+        }
+        if (lawanArah){
+          // Lampu depan putih terang pada motor lawan arah!
+          bola(obj, bahan(0xffffff, .1, 0, {emissive:0xfff6d0, emissiveIntensity:1.4}), 0, 0.92, -0.95, 0.13);
+        }
+        const xAwal = emak ? Math.min(-0.8, lx + geser) : (lx + geser);
+        S.kendaraan.push({ jenis, obj, m:S.barisBerikut + Math.random()*3, x:xAwal, tx:xAwal, w:b.w, p:b.panjang, v:lawanArah ? -10.5 : vBase, laju:lawanArah ? -10.5 : vBase*(BESAR[jenis] ? 1.3 : .75 + Math.random()*.6), henti:0, lewat:false, emak, emakBelok:false, lawanArah, sapaLawan:false });
+      });
+    }
     S.barisBerikut += (z.jeda + Math.random()*5) * L.rapat * df.rapat + (adaTruk ? 11 : 0);
   }
   while (S.ontelBerikut < S.m + 150 && S.ontelBerikut < L.jarak - 60){     // sepeda ontel selalu di tepi kiri
@@ -347,9 +363,22 @@ function imporSave(kode){
 }
 
 function maju(dt){
-  S.t += dt; S.pesanSisa -= dt;
+  S.t += dt; S.pesanSisa -= dt; if (S.teriakSisa > 0) S.teriakSisa -= dt;
   _simpanSesiT += dt;
   if (_simpanSesiT >= 2.5){ _simpanSesiT = 0; simpanSesi(); }
+  // Sekuens sinematik DITANGKAP POLISI PJR saat kehabisan jarak/mood di dalam Tol Juanda!
+  if (S.ditangkap){
+    S.ditangkapT += dt;
+    S.v = Math.max(0, S.v - 34 * dt);
+    S.m += S.v * dt;
+    if (S.ditangkapT >= 2.9){
+      const ket = motorAktif().lari
+        ? "KETANGKAP PJR TOL JUANDA!\n\"Cok, lari mlebu jalan tol... khusus roda 4 mas!\""
+        : "KETANGKAP PJR TOL JUANDA!\n\"Cok, jalan tol khusus roda 4 mas... motoran kok nekat bablas!\"";
+      selesai(false, ket);
+    }
+    return;
+  }
   // Sekuens lucu mogok kecebur banjir dalam / nyungsep gunung salju -> langsung gagal setelah animasi 1.9 detik!
   if (S.kecebur){
     S.keceburT += dt;
@@ -438,9 +467,60 @@ function maju(dt){
   if (L.khusus === "stage1" && S.m > 580 && !S.celetuk.alun){ S.celetuk.alun = true; pesan("Wih Alun-Alun! Bau kupang lontong!"); }
   if (L.khusus === "stage1" && S.m > 1300 && !S.celetuk.fly){ S.celetuk.fly = true; (mp.gowes || mp.lari) ? pesan("Segmen Strava: Flyover Buduran!", "piala") : pesan("Nanjak Flyover Buduran, gas!", "jembatan"); }
   if (L.khusus === "stage6" && S.m > 1100 && !S.celetuk.lap){ S.celetuk.lap = true; pesan("Bau belerang Tanggul Lapindo, Rek!"); }
+  if (L.khusus === "tolJuanda" && S.m > 630 && !S.celetuk.tolLayang){ S.celetuk.tolLayang = true; pesan("Naik Tol Layang Tambak Sumur! Gas pol!", "jembatan"); }
+  if (L.khusus === "tolJuanda" && S.m > 1190 && !S.celetuk.tolTurun){ S.celetuk.tolTurun = true; pesan("Turunan Exit Pondok Candra di depan!"); }
 
-  // Spawn PAJERO / FORTUNER UGAL menyalip kencang dari belakang dengan peringatan spion!
-  if (S.m > S.ugalBerikut && S.m < L.jarak - 90 && !S.ugalPeringatan){
+  // Mekanik Special Stage Tol Juanda: tabrak palang gardu tol (bablas!) -> dikejar Polisi PJR -> turun tol lepas kejaran!
+  if (typeof GARDU_TOL !== "undefined" && GARDU_TOL.length){
+    for (const g of GARDU_TOL){
+      if (g.jebol) g.tJebol += dt;
+      if (!g.jebol && sebelum < g.m + 0.6 && S.m >= g.m - 1.0){
+        g.jebol = true; g.tJebol = 0;
+        S.kebal = Math.max(S.kebal, 1.25);
+        if (typeof pemicuSparkle === "function") pemicuSparkle(S.x + belokJalan(g.m), tinggi(g.m) + 1.1, -g.m, 0xffd23f);
+        if (typeof SUARA !== "undefined" && SUARA.tabrakPalang) SUARA.tabrakPalang();
+        if (g.jenis === "masuk"){
+          S.kejarPolisi = true; S.jarakPolisi = 76; S.teriakT = 3.2;
+          S.teriakPolisi = "WOY PALANG TOL DITABRAK! MAS BERHENTI MAS!!"; S.teriakSisa = 3.0;
+          pesan("BRAK!! BABLAS GARDU TOL JUANDA!!", "waspada");
+          if (typeof SUARA !== "undefined" && SUARA.megafon) SUARA.megafon();
+        } else {
+          S.kejarPolisi = false;
+          S.teriakPolisi = ""; S.teriakSisa = 0;
+          S.bonusKhas += 150; S.mood = Math.min(100, S.mood + 15);
+          if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
+          pesan("FUHH!! LOLOS TEKO PJR, REK! LANGSUNG NGOPI!", "kopi");
+        }
+      }
+    }
+  }
+  if (S.kejarPolisi){
+    // Kecepatan pengejaran PJR diskalakan adil terhadap topSpeed kendaraan pemain agar menantang tapi bisa lolos pakai gas + boost!
+    const vPJR = Math.max(8.8, mp.topSpeed * 0.84) * (df.id === "darjo" ? 1.07 : df.id === "cupu" ? 0.90 : 1.0);
+    const dJarak = (S.v - vPJR) * 2.5 * dt + (S.boosting ? 7.2 * dt : 0);
+    S.jarakPolisi = Math.max(0, Math.min(100, S.jarakPolisi + dJarak));
+    S.teriakT -= dt;
+    if (S.teriakT <= 0){
+      S.teriakPolisi = TERIAKAN_PJR[S.teriakIdx % TERIAKAN_PJR.length];
+      S.teriakIdx++;
+      S.teriakSisa = 2.7;
+      S.teriakT = (S.jarakPolisi < 38 ? 3.1 : 4.4) + Math.random() * 1.1;
+      if (typeof SUARA !== "undefined" && SUARA.megafon) SUARA.megafon();
+    }
+    if (S.jarakPolisi <= 0 || S.mood <= 0){
+      S.ditangkap = true; S.ditangkapT = 0; S.kejarPolisi = false; lepasSemua();
+      S.teriakPolisi = "BERHENTI!! TURUN MAS, KENA TILANG PJR!!"; S.teriakSisa = 3.0;
+      pesan("KETANGKAP PJR TOL JUANDA!!", "waspada");
+      if (typeof SUARA !== "undefined"){
+        if (SUARA.stopSirine) SUARA.stopSirine();
+        if (SUARA.ditangkapPolisi) SUARA.ditangkapPolisi();
+      }
+      return;
+    }
+  }
+
+  // Spawn PAJERO / FORTUNER UGAL menyalip kencang dari belakang dengan peringatan spion (tunda saat sedang dikejar PJR di tol!)
+  if (S.m > S.ugalBerikut && S.m < L.jarak - 90 && !S.ugalPeringatan && !S.kejarPolisi && !S.ditangkap && !L.tol){
     const lxUgal = acak([-2.5, 0, 2.5]);
     const jenisUgal = (typeof BENTUK !== "undefined" && BENTUK.ugal && BENTUK.ugal.buat) ? "ugal" : "mobil";
     const bU = BENTUK[jenisUgal] || BENTUK.mobil;
@@ -611,6 +691,7 @@ function maju(dt){
       if (baru){
         const jatuhW = S.wheelie > 0.35; S.wheelie = 0;
         S.mood -= Math.round((BESAR[k.jenis] ? 34 : 22) * df.dmg); S.kebal = 1.6; k.lewat = true;
+        if (S.kejarPolisi) S.jarakPolisi = Math.max(0, S.jarakPolisi - 18);
         pesan(jatuhW ? (mp.lari ? "Waduh kesandung pas lompat!" : "Waduh kepeleset standing!") : acak(["Aduh!","Matamu!","Loh loh loh!","Sabar, Rek!"])); bunyi(90,.35,"sawtooth",.15);
       }
       pisahkan(k, sebelum, mLama, baru);
@@ -778,9 +859,10 @@ function gambarJalurStrava(ctx, pts, x0, y0, w, h, tebal = 6.5){
 }
 
 function selesai(sampai, alasan){
-  S.jalan = false; S.parkir = false; S.fotoFinish = !!sampai; hapusSesi(); lepasSemua();
+  S.jalan = false; S.parkir = false; S.kejarPolisi = false; S.ditangkap = false; S.fotoFinish = !!sampai; hapusSesi(); lepasSemua();
+  if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
   ["aksiHP","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
-  const nama = baca("gts.nama", "") || "Rek", akhir = level === LEVEL.length-1;
+  const nama = baca("gts.nama", "") || "Rek", akhir = level === LEVEL.length-1 || !!L.special;
   let isi = alasan;
   const hasilEl = $("hasil");
   if (sampai){
@@ -789,8 +871,8 @@ function selesai(sampai, alasan){
     simpanBintang(level, bintang);
     const poin = Math.round((Math.round(S.waktu)*5 + S.nyelip*20 + S.wheeliePoin + (S.bonusKhas || 0) + Math.max(0, Math.round(S.mood)) + Math.round(S.outfit) + level*50) * df.poin);
     tulis("gts.poin", (+baca("gts.poin", 0) || 0) + poin);
-    const baruTerbuka = !akhir && level + 1 > terbuka;
-    if (!akhir){ terbuka = Math.max(terbuka, level+1); tulis("gts.terbuka", terbuka); tulis("gts.level", level+1); }
+    const baruTerbuka = !akhir && !L.special && level + 1 > terbuka;
+    if (!akhir && !L.special){ terbuka = Math.max(terbuka, level+1); tulis("gts.terbuka", terbuka); tulis("gts.level", level+1); }
     // Hitung metrik Strava realistis berbasis Google Maps Sidoarjo (Jarak km, Kec. Rata-rata, Waktu m:d, Kenaikan Elevasi!)
     const ps = (typeof PETA_STRAVA !== "undefined" && PETA_STRAVA[level]) || { km:5.42, elev:24, pts:[[.15,.85],[.5,.5],[.85,.15]] };
     const rasioCepat = Math.max(0.72, Math.min(1.28, (L.jarak / Math.max(25, S.t || 60)) / (mp.topSpeed * 0.72)));
