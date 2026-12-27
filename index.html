@@ -174,6 +174,24 @@
   kbd { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:28px; padding:0 7px 3px; font:inherit; font-size:18px; background:var(--putih); box-shadow:0 -2px 0 0 var(--tinta), 0 2px 0 0 var(--tinta), -2px 0 0 0 var(--tinta), 2px 0 0 0 var(--tinta), inset 0 -3px 0 0 var(--kertasGelap); }
   #modalPause .modalBox { width:min(340px,100%); padding:32px 22px 24px; text-align:center; }
   #infoPause { margin-bottom:14px; }
+  /* Pop-up Tata Cara Bermain (muncul saat baru buka game di menu awal) */
+  #modalCaraMain .modalBox { width:min(468px,100%); }
+  #modalCaraMain .modalBody { padding:12px 16px 14px; }
+  .modalJudul { display:flex; align-items:center; gap:9px; font-size:26px; line-height:1; letter-spacing:.5px; color:var(--tinta); }
+  .caraTujuan { display:flex; align-items:center; gap:10px; padding:9px 12px; margin-bottom:11px; font-size:19px; line-height:1.15; }
+  .caraTujuan .ik { width:26px; height:26px; flex:none; }
+  .caraKtrBox { background:var(--putih); padding:9px 12px; box-shadow:0 -2px 0 0 var(--tinta), 0 2px 0 0 var(--tinta), -2px 0 0 0 var(--tinta), 2px 0 0 0 var(--tinta); margin-bottom:11px; }
+  .caraKtrBaris { font-size:17px; line-height:1.45; color:var(--tinta); }
+  .caraKtrBaris + .caraKtrBaris { margin-top:7px; padding-top:7px; border-top:2px dashed var(--kertasGelap); }
+  .caraKtrLabel { display:inline-block; background:var(--tinta); color:var(--putih); padding:1px 7px 2px; margin-right:6px; font-size:16px; }
+  .caraKtrBaris kbd { min-width:22px; height:22px; padding:0 5px 2px; font-size:15px; vertical-align:1px; margin:0 3px; }
+  .caraDaftar { list-style:none; display:flex; flex-direction:column; gap:6px; }
+  .caraDaftar li { display:flex; align-items:flex-start; gap:10px; font-size:18px; line-height:1.2; color:var(--tinta); }
+  .caraDaftar li .ik { margin-top:1px; flex:none; }
+  .caraDaftar li span { color:var(--redup); }
+  .caraDaftar li b { color:var(--tinta); }
+  .modalFoot { padding:12px 18px 16px; border-top:3px solid var(--tinta); background:var(--kertas); }
+  .modalFoot .utama { min-height:48px; font-size:26px; }
 
   /* Tombol aksi HP: klakson paling sering dipakai (kuning), boost mengikuti warna bar BOOST */
   #aksiHP { position:fixed; left:calc(13px + env(safe-area-inset-left)); right:calc(13px + env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,1fr); gap:12px; z-index:8; pointer-events:none; }
@@ -185,8 +203,8 @@
 
   /* HUD */
   #hud { position:fixed; inset:0; pointer-events:none; color:#fff; text-shadow:var(--garisHuruf); font-size:20px; }
-  #hud button, #badgeCuaca, #spionUgal, #teriakPJR { text-shadow:none; }
-  /* Tiga kolom: --lk kiri (bar, suara, kamera, cuaca, peta), tengah (rute), --rk kanan (jeda, waktu, jarak, kecepatan) */
+  #hud button, #spionUgal, #teriakPJR { text-shadow:none; }
+  /* Tiga kolom: --lk kiri (bar, suara, kamera, peta + simbol cuaca), tengah (rute), --rk kanan (jeda, waktu, jarak, kecepatan) */
   #hud { --tepi:14px; --atas:calc(12px + env(safe-area-inset-top)); --kiri:calc(var(--tepi) + env(safe-area-inset-left)); --kanan:calc(var(--tepi) + env(safe-area-inset-right)); --lk:190px; --rk:92px; }
   #kiriAtas { position:absolute; left:var(--kiri); top:var(--atas); width:var(--lk); }
   .meter { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
@@ -197,7 +215,6 @@
   #bMood.kritis, #bPolisi.kritis { background:#ff453a; } #bBoost.nyala { background:var(--kuning); }
   .hudBtns { display:grid; grid-template-columns:44fr 60fr; gap:9px; margin:11px 3px 0; }
   #muteBtn, #camBtn { pointer-events:auto; min-height:44px; padding:2px 8px 6px; font-size:18px; }
-  #badgeCuaca { grid-column:1 / -1; display:flex; align-items:center; justify-content:center; gap:6px; height:44px; font-size:18px; background:var(--tinta); color:#fff; box-shadow:var(--kotak); }
   #kananAtas { position:absolute; right:var(--kanan); top:var(--atas); width:var(--rk); }
   #infoJalan { margin:9px 3px 0; padding:4px 0 6px; background:var(--tinta); box-shadow:var(--kotak); text-align:center; text-shadow:none; font-size:18px; line-height:1.15; white-space:nowrap; }
   #detik { font-size:28px; line-height:1; margin-bottom:2px; }
@@ -363,8 +380,8 @@
     #hud { --lk:142px; --rk:86px; --tepi:14px; }
     #minimapWrap, #minimapWrap.strava { position:fixed; right:calc(var(--kanan) + 3px); top:calc(154px + env(safe-area-inset-top)); margin:0; width:120px; }
     #minimap, #minimapWrap.strava #minimap { height:104px; }
-    #komboBox { position:fixed; left:calc(var(--kiri) + 3px); top:calc(212px + env(safe-area-inset-top)); width:86px; margin:0; }   /* di bawah cuaca; kanan sudah dipakai peta */
-    #kiriAtas:has(#barPolisi:not(.sembunyi)) ~ #kananAtas #komboBox { top:calc(238px + env(safe-area-inset-top)); }
+    #komboBox { position:fixed; left:calc(var(--kiri) + 3px); top:calc(158px + env(safe-area-inset-top)); width:86px; margin:0; }   /* di bawah tombol suara/kamera; kanan sudah dipakai peta */
+    #kiriAtas:has(#barPolisi:not(.sembunyi)) ~ #kananAtas #komboBox { top:calc(184px + env(safe-area-inset-top)); }
     #klaksonSisa { position:absolute; right:calc(100% + 12px); top:76px; margin:0; white-space:nowrap; }
     #pesan { left:150px; right:150px; top:calc(138px + env(safe-area-inset-top)); font-size:28px; }
     #tengah:has(#spionUgal:not(.sembunyi)):has(#teriakPJR:not(.sembunyi)) ~ #pesan { top:calc(182px + env(safe-area-inset-top)); }
@@ -384,8 +401,12 @@
     #menu .utama { min-height:46px; font-size:26px; padding:3px 12px 7px; }
     #menu .penuh, #menu .aksiGrid { margin-top:10px; }
     #menu .aksiGrid button { flex-direction:row; gap:5px; font-size:18px; padding:4px 2px 8px; }
-    #modalSetting .modalBox { max-height:calc(100dvh - 20px); }
-    #modalSetting { padding:10px 16px; }
+    #modalSetting .modalBox, #modalCaraMain .modalBox { max-height:calc(100dvh - 20px); }
+    #modalSetting, #modalCaraMain { padding:10px 16px; }
+    #modalCaraMain .modalHead { padding:10px 12px 8px; }
+    #modalCaraMain .modalBody { padding:10px 14px 12px; }
+    #modalCaraMain .modalFoot { padding:8px 14px 10px; }
+    #modalCaraMain .modalFoot .utama { min-height:42px; font-size:22px; }
     .stStats { gap:0; } .stVal { font-size:32px; } .stRow2 .stVal { font-size:26px; }
     #stravaRouteCv, .stLogo { display:none; }
     .stBottom { width:min(700px,100%); }
@@ -432,7 +453,6 @@
     <div class="hudBtns">
       <button id="muteBtn" aria-label="Matikan suara" title="Suara"></button>
       <button id="camBtn" aria-label="Ganti sudut kamera" title="Ganti sudut kamera (C)"></button>
-      <div id="badgeCuaca"></div>
     </div>
     <div id="minimapWrap"><canvas id="minimap" width="184" height="200"></canvas></div>
   </div>
@@ -589,6 +609,35 @@
   </div>
 </div>
 
+<!-- Pop-up Tata Cara Bermain (muncul sekali saat baru buka game di menu awal) -->
+<div id="modalCaraMain" class="modalBg sembunyi" role="dialog" aria-modal="true" aria-labelledby="judulCaraMain">
+  <div class="modalBox">
+    <div class="modalHead">
+      <div id="judulCaraMain" class="modalJudul"><i class="ik" data-i="kontrol"></i>Tata Cara Bermain</div>
+      <button id="tutupCaraMain" type="button" class="tutupBtn" aria-label="Tutup"><i class="ik" data-i="tutup"></i></button>
+    </div>
+    <div class="modalBody">
+      <div class="rambu caraTujuan">
+        <i class="ik" data-i="kopi"></i>
+        <span>Nyelip macet Sidoarjo dan sampai ke coffeeshop sebelum waktu atau <b>MOOD</b> habis!</span>
+      </div>
+      <div class="caraKtrBox">
+        <div class="caraKtrBaris"><span class="caraKtrLabel">HP</span>Tahan sisi <b>Kiri / Kanan</b> layar untuk belok, tahan <b>Tengah</b> untuk rem. Pakai tombol <b>BOOST</b>, <b>GEBER</b>, <b>STAND</b>, dan <b>TIN!</b> di bawah.</div>
+        <div class="caraKtrBaris"><span class="caraKtrLabel">PC</span><kbd>&larr;</kbd><kbd>&rarr;</kbd> / <kbd>A</kbd><kbd>D</kbd> belok &middot; <kbd>&uarr;</kbd> / <kbd>W</kbd> boost &middot; <kbd>&darr;</kbd> / <kbd>S</kbd> rem &middot; <kbd>Spasi</kbd> klakson &middot; <kbd>Shift</kbd> standing &middot; <kbd>G</kbd> geber &middot; <kbd>C</kbd> kamera.</div>
+      </div>
+      <ul class="caraDaftar">
+        <li><i class="ik" data-i="waspada"></i><div><b>Rem di lampu merah &amp; palang KA</b> &mdash; <span>jangan nerobos! Berhenti tertib tambah +5 Mood.</span></div></li>
+        <li><i class="ik" data-i="tin"></i><div><b>Klakson (TIN!)</b> &mdash; <span>buka jalan di terop manten, sapa pak ogah, &amp; minta bus telolet.</span></div></li>
+        <li><i class="ik" data-i="esteh"></i><div><b>Ambil Es Teh &amp; Kanebo</b> &mdash; <span>es teh isi Mood &amp; Boost; kanebo bersihkan Outfit saat hujan.</span></div></li>
+        <li><i class="ik" data-i="bintang"></i><div><b>Nyelip &amp; Standing</b> &mdash; <span>kumpulkan kombo poin untuk buka motor &amp; outfit di <b>Gayane</b>.</span></div></li>
+      </ul>
+    </div>
+    <div class="modalFoot">
+      <button id="mulaiCaraMain" type="button" class="utama">SIAP GAS!</button>
+    </div>
+  </div>
+</div>
+
 <!-- Pop-up Pengaturan & Kontrol -->
 <div id="modalSetting" class="modalBg sembunyi" role="dialog" aria-modal="true" aria-label="Pengaturan dan Kontrol">
   <div class="modalBox">
@@ -716,7 +765,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="js/stage.js?v=61"></script>
-<script src="js/ikon.js?v=49"></script>
+<script src="js/ikon.js?v=67"></script>
 <script src="js/suara.js?v=63"></script>
 <script src="js/ucapan.js?v=65"></script>
 <script src="js/mesin.js?v=54"></script>
@@ -737,6 +786,6 @@
 <script src="js/polisi.js?v=62"></script>
 <script src="js/inti.js?v=66"></script>
 <script src="js/gayaboost.js?v=62"></script>
-<script src="js/tampil.js?v=66"></script>
+<script src="js/tampil.js?v=67"></script>
 </body>
 </html>

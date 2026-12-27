@@ -640,10 +640,6 @@ function hud(){
   const namaSeg = L.segmen ? L.segmen.reduce((n, [m, nama]) => S.m >= m ? nama : n, "") : L.zona[indeksZona(S.m)];
   tulisIkon($("zonaNama"), "lokasi", namaSeg);
   $("zonaProgres").textContent = `${Math.round(pct)}% · ${namaStage(level)}`;
-  if ($("badgeCuaca")){
-    const ci = CUACA_LIST.find(x => x.id === cuacaAktif) || CUACA_LIST[0];
-    tulisIkon($("badgeCuaca"), ci.id, ci.nama);
-  }
   if ($("spionUgal")){
     if (S.ugalPeringatan){
       $("spionUgal").classList.remove("sembunyi");
@@ -757,6 +753,23 @@ function gambarMinimap(){
   ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
   ctx.restore();
 
+  // Simbol cuaca kecil di pojok kanan atas peta (mengikuti tema pixel game)
+  const wIdMap = (typeof waktuEfektif === "function" && L) ? waktuEfektif(L) : "siang";
+  const malamMap = wIdMap === "malam";
+  const ikonCuaca = cuacaAktif === "hujan" ? "hujan"
+    : cuacaAktif === "salju" ? "salju"
+    : cuacaAktif === "gerimis" ? (malamMap ? "berawanMalam" : "berawan")
+    : (malamMap ? "malam" : "terang");
+  if (KANVAS_IKON[ikonCuaca]){
+    const bx = W - 31, by = yTop + 5, bs = 26;
+    ctx.fillStyle = gowes ? "rgba(255,250,240,.92)" : "rgba(20,26,38,.86)";
+    ctx.fillRect(bx, by, bs, bs);
+    ctx.strokeStyle = gowes ? "#141a26" : "#4c5159";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx + 1, by + 1, bs - 2, bs - 2);
+    gambarIkon(ctx, ikonCuaca, bx + bs / 2, by + bs / 2, 20);
+  }
+
   if (gowes){
     // Panel 4 kotak data Cyclocomputer (SPEED | DIST | ELEV | CADENCE)
     const yD = H - 78;
@@ -801,9 +814,28 @@ function gambarMinimap(){
 }
 
 // ---------- layar muat: menu ditahan sampai langit dan aspal siap ----------
+let _caraMainSudahTampil = false;
+function bukaCaraMain(){
+  const m = $("modalCaraMain"); if (!m) return;
+  tutupModal(); tutupGayane();
+  m.classList.remove("sembunyi");
+  if ($("menu")) $("menu").classList.add("tertutup");
+  const body = m.querySelector(".modalBody"); if (body) body.scrollTop = 0;
+  if ($("mulaiCaraMain")) $("mulaiCaraMain").focus({preventScroll:true});
+}
+function tutupCaraMain(){
+  const m = $("modalCaraMain"); if (!m || m.classList.contains("sembunyi")) return;
+  m.classList.add("sembunyi");
+  if ($("menu")) $("menu").classList.remove("tertutup");
+  if ($("mulai")) $("mulai").focus({preventScroll:true});
+}
 function bukaTirai(){
   const t = $("muat"); if (!t || t.classList.contains("pudar")) return;
   gambar(performance.now()); t.classList.add("pudar"); setTimeout(() => t.remove(), 750);
+  if (!_caraMainSudahTampil && !S.jalan && $("menu") && !$("menu").classList.contains("sembunyi")){
+    _caraMainSudahTampil = true;
+    bukaCaraMain();
+  }
 }
 const bagianMuat = {aspal:0, langit:0, glb:0};                 // bobot mengikuti besar filenya
 function catatMuat(nama, n){ bagianMuat[nama] = n; majuMuat(30 + 68*(bagianMuat.aspal*.1 + bagianMuat.langit*.15 + bagianMuat.glb*.75)); }
@@ -867,7 +899,7 @@ function mulai(dariSesi = null){
 }
 function mulaiSekarang(dariSesi = null){
   if (!dariSesi && stageTerkunci(level)) return;
-  tutupModal(); tutupGayane();
+  tutupCaraMain(); tutupModal(); tutupGayane();
   tulis("gts.nama", $("nama").value.trim());
   if (modeEndless){ if (S.jalan) tutupEndless(); totalJarakEndless = poinEndless = 0; }
   if (dariSesi){
@@ -1405,11 +1437,14 @@ function tutupModal(){
   m.classList.add("sembunyi"); $("menu").classList.remove("tertutup");
   if ($("bukaSetting")) $("bukaSetting").focus({preventScroll:true});
 }
+if ($("tutupCaraMain")) $("tutupCaraMain").onclick = tutupCaraMain;
+if ($("mulaiCaraMain")) $("mulaiCaraMain").onclick = tutupCaraMain;
+if ($("modalCaraMain")) $("modalCaraMain").addEventListener("click", e => { if (e.target === $("modalCaraMain")) tutupCaraMain(); });
 if ($("bukaSetting")) $("bukaSetting").onclick = () => bukaTabModal("Setting");
 if ($("tabSetting"))  $("tabSetting").onclick  = () => bukaTabModal("Setting");
 if ($("tabKontrol"))  $("tabKontrol").onclick  = () => bukaTabModal("Kontrol");
 if ($("tutupModal"))  $("tutupModal").onclick  = tutupModal;
 if ($("modalSetting")) $("modalSetting").addEventListener("click", e => { if (e.target === $("modalSetting")) tutupModal(); });
-addEventListener("keydown", e => { if (e.key === "Escape"){ tutupModal(); tutupGayane(); } });
+addEventListener("keydown", e => { if (e.key === "Escape"){ tutupCaraMain(); tutupModal(); tutupGayane(); } });
 ukur(); baru(); pilih(pilihan); tampilMenu();
 requestAnimationFrame(putar);

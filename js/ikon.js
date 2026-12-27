@@ -54,6 +54,9 @@ const GAMBAR_IKON = {
   kanebo:`..yyyyyyyyyy|.yYyyoyyyyyy|yyyyyyyyoyyo|yyoyyyyyyyyo|yyyyyoyyyyo.|ooooooooooo.|............|..c....c....|.......c....`,
   // cuaca
   terang:`.....y.....|.y...y...y.|..y.....y..|....yyy....|...yyYyy...|yy.yYYyy.yy|...yyyyy...|....yyy....|..y.....y..|.y...y...y.|.....y.....`,
+  berawan:`.....wwww.....|...wwwwwwww...|..wwwwwwwwww..|.wwwwwwwwwwww.|wwwwwwwwwwwwwg|gggggggggggggg|.GGGGGGGGGGGG.`,
+  malam:`....yyyy......|..yyYYYY..Y...|.yyYYY........|yyYY..........|yyYY......Y...|yyYY..........|yyYYY.........|.yyYYYY..y....|..yyyyyyy.....|....yyyy......`,
+  berawanMalam:`.......yyy....|......yyYY....|....wwyyY.....|..wwwwwwww....|.wwwwwwwwww...|wwwwwwwwwwwwg.|ggggggggggggg.|.GGGGGGGGGGG..`,
   gerimis:`.......yyy...|......yyYyy..|...wwwwyyyy..|.wwwwwwwyy...|wwwwwwwwwww..|ggggggggggg..|.............|..c...c...c..|.c...c...c...`,
   hujan:`....gggg.....|..gggggggg...|.ggggggggggg.|ggggggggggggg|GGGGGGGGGGGGG|.............|..b..b..b..b.|.b..b..b..b..|.............|...b..b..b...|..b..b..b....`,
   salju:`.....c.....|...c.c.c...|....ccc....|.c...c...c.|..c.cwc.c..|ccccwwwcccc|..c.cwc.c..|.c...c...c.|....ccc....|...c.c.c...|.....c.....`
