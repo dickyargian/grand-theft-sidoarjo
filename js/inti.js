@@ -169,7 +169,7 @@ function baru(){
   const faktorGowes = motorAktif().lari ? 1.42 : motorAktif().gowes ? 1.35 : 1; // Bonus waktu +35% untuk mode sepeda gowes agar semua 12 Stage adil & bisa tamat!
   S = { jalan:false, jeda:false, parkir:false, parkirT:0, fotoFinish:false, kecebur:null, keceburT:0, ciprat:0, saljuSapa:false, blokCuaca:0,
         kejarPolisi:false, jarakPolisi:100, teriakT:0, teriakIdx:0, teriakPolisi:"", teriakSisa:0, ditangkap:false, ditangkapT:0,
-        wheelie:0, wheelieT:0, wheeliePoin:0, ...keadaanKombo(), boost: L.special ? 100 : 50, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{}, warga:null, wargaLalu:{},
+        wheelie:0, wheelieT:0, wheeliePoin:0, ...keadaanKombo(), ...keadaanPolisi(), boost: L.special ? 100 : 50, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{}, warga:null, wargaLalu:{},
         m:0, x:-1, v:0, waktu:Math.round(L.waktu * df.waktu * faktorGowes), mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
         kendaraan:[], rintangan:[], barisBerikut:35, rintBerikut:70, antre:[...(L.awalKendaraan || [])], ontelBerikut:L.ontel ? 30 : Infinity, baksoBerikut:L.bakso ? 165 : Infinity, pesanSisa:0, t:0, pantul:0 };
   gantiPemain();
@@ -512,7 +512,7 @@ function maju(dt){
     S.v = Math.max(0, S.v - 34 * dt);
     S.m += S.v * dt;
     if (S.ditangkapT >= 2.9){
-      const ket = motorAktif().lari
+      const ket = !L.tol ? "KETANGKAP POLISI!\n" + (SEBAB_POLISI[S.polisiSebab] || SEBAB_POLISI.nabrak)[1] : motorAktif().lari
         ? "KETANGKAP PJR TOL JUANDA!\n\"Cok, lari mlebu jalan tol... khusus roda 4 mas!\""
         : "KETANGKAP PJR TOL JUANDA!\n\"Cok, jalan tol khusus roda 4 mas... motoran kok nekat bablas!\"";
       selesai(false, ket);
@@ -636,7 +636,8 @@ function maju(dt){
       }
     }
   }
-  if (S.kejarPolisi){
+  if (!L.tol && majuPolisi(dt, sebelum)) return;
+  if (L.tol && S.kejarPolisi){
     // Kecepatan pengejaran PJR diskalakan adil terhadap topSpeed kendaraan pemain agar menantang tapi bisa lolos pakai gas + boost!
     const vPJR = Math.max(8.8, mp.topSpeed * 0.84) * (df.id === "darjo" ? 1.07 : df.id === "cupu" ? 0.90 : 1.0);
     const dJarak = (S.v - vPJR) * 2.5 * dt + (S.boosting ? 7.2 * dt : 0);
@@ -650,7 +651,7 @@ function maju(dt){
       if (typeof SUARA !== "undefined" && SUARA.megafon) SUARA.megafon();
     }
     if (S.jarakPolisi <= 0 || S.mood <= 0){
-      S.ditangkap = true; S.ditangkapT = 0; S.kejarPolisi = false; lepasSemua();
+      S.ditangkap = true; S.boosting = false; S.ditangkapT = 0; S.kejarPolisi = false; lepasSemua();
       S.teriakPolisi = "BERHENTI!! TURUN MAS, KENA TILANG PJR!!"; S.teriakSisa = 3.0; UCAPAN.teks(S.teriakPolisi);
       pesan("KETANGKAP PJR TOL JUANDA!!", "waspada");
       if (typeof SUARA !== "undefined"){
@@ -688,7 +689,12 @@ function maju(dt){
   for (const l of LAMPU){
     const garis = l.m - 2.6;
     const st = statusLampu(S.t, l.geser);
-    if (sebelum < garis && S.m >= garis && st.nama === "merah"){ S.mood -= Math.round(15 * df.dmg); pesan("Nerobos lampu merah!"); bunyi(120,.4,"sawtooth",.15); }
+    if (sebelum < garis && S.m >= garis && st.nama === "merah" && !S.kejarPolisi){   // buron boleh nerobos
+      const h = langgarPolisi("lampu");
+      if (h === "lama") S.mood -= Math.round(15 * df.dmg);
+      if (h !== "tegur") pesan("Nerobos lampu merah!");
+      bunyi(120,.4,"sawtooth",.15);
+    }
     // Bonus tertib berhenti di garis lampu merah hingga hijau!
     if (!l.tertib && S.m < garis && (garis - S.m) < 9 && S.v < 1.2 && st.nama === "merah") l.menunggu = true;
     if (l.menunggu && !l.tertib && st.nama === "hijau"){ l.tertib = true; S.mood = Math.min(100, S.mood + 5); pesan("Tertib lampu merah! +5 Mood"); bunyi(780,.14,"sine",.08); }
@@ -771,7 +777,7 @@ function maju(dt){
       const d = k.m - S.m, sela = Math.abs(k.x - S.x) - (k.w + .8)/2;
       if (sela < 0 && d < 1.05 && d + k.p > -.95){
         const baru = S.kebal <= 0;
-        if (baru){ hangusKombo(S); S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; pesan("Aduh! Ketabrak lawan arah!"); bunyi(85,.38,"sawtooth",.16); }
+        if (baru){ hangusKombo(S); S.mood -= Math.round(28 * df.dmg); S.kebal = 1.6; k.lewat = true; if (S.kejarPolisi && !L.tol) S.jarakPolisi -= POLISI.NABRAK; pesan("Aduh! Ketabrak lawan arah!"); bunyi(85,.38,"sawtooth",.16); }
         pisahkan(k, sebelum, mLama, baru);
       }
       continue;
@@ -833,9 +839,11 @@ function maju(dt){
       const baru = S.kebal <= 0;
       if (baru){
         const jatuhW = S.wheelie > 0.35; S.wheelie = 0; hangusKombo(S);
-        S.mood -= Math.round((BESAR[k.jenis] ? 34 : 22) * df.dmg); S.kebal = 1.6; k.lewat = true;
-        if (S.kejarPolisi) S.jarakPolisi = Math.max(0, S.jarakPolisi - 18);
-        pesan(jatuhW ? (mp.lari ? "Waduh kesandung pas lompat!" : "Waduh kepeleset standing!") : acak(["Aduh!","Matamu!","Loh loh loh!","Sabar, Rek!"])); bunyi(90,.35,"sawtooth",.15);
+        S.kebal = 1.6; k.lewat = true;
+        if (S.kejarPolisi) S.jarakPolisi = Math.max(0, S.jarakPolisi - (L.tol ? 18 : POLISI.NABRAK));
+        const h = !L.tol && !S.kejarPolisi && catatTabrak(S) ? langgarPolisi("nabrak") : "lama";
+        if (h === "lama") S.mood -= Math.round((BESAR[k.jenis] ? 34 : 22) * df.dmg);
+        if (h !== "tegur") pesan(jatuhW ? (mp.lari ? "Waduh kesandung pas lompat!" : "Waduh kepeleset standing!") : acak(["Aduh!","Matamu!","Loh loh loh!","Sabar, Rek!"])); bunyi(90,.35,"sawtooth",.15);
         if (k.emak) warga(acak(["U01","U02"]), 1, k); else if (k.jenis === "bakso") warga("U04", 1, k);
       }
       pisahkan(k, sebelum, mLama, baru);
@@ -846,6 +854,7 @@ function maju(dt){
         S.nyelip++; S.mood = Math.min(100, S.mood + (pamer ? 5 : 3));
         S.boost = Math.min(100, S.boost + 25);
         const dapat = tambahKombo(S, sela);
+        if (S.kejarPolisi && !L.tol) S.jarakPolisi += POLISI.NYELIP;
         if (pamer) S.wheeliePoin += 40;
         pesan(pamer ? (mp.lari ? "LOMPAT PAMER!! +40" : "PAMER STANDING!! +40") : `${S.komboMepet ? "MEPET!" : "Nyelip mulus!"} +${dapat}`); bunyi(pamer ? 1020 : 880, .14);
         if (k.jenis === "angkot") warga("U06", 1, k); else if (k.jenis === "ontel") warga("U10", 1, k);
@@ -934,6 +943,7 @@ function maju(dt){
       }
       if (ka.aktif){
         ka.fase += dt;
+        if (sebelum < ka.m && S.m >= ka.m && !ka.tabrak) langgarPolisi("palang");
         if (ka.fase > 1.8 && !ka.bunyi){ ka.bunyi = true; if (typeof SUARA !== "undefined" && SUARA.suaraKereta) SUARA.suaraKereta(); }
         if (ka.fase >= 4.6){ ka.aktif = false; ka.lewat = true; pesan("Sepur wis lewat, gas terus Rek!"); }
         if (d > 2 && d < 14 && S.v < 1.4 && !ka.bonus){
@@ -941,7 +951,7 @@ function maju(dt){
           pesan("Sepur lewat sek, sabar Rek! +10 Mood");
         }
         if (Math.abs(d) < 2.1 && ka.fase > 0.7 && ka.fase < 4.2 && S.kebal <= 0){
-          S.m = ka.m - 3.6; S.v = 0; S.kebal = 1.5; hangusKombo(S); S.wheelie = 0;
+          ka.tabrak = true; S.m = ka.m - 3.6; S.v = 0; S.kebal = 1.5; hangusKombo(S); S.wheelie = 0;
           S.mood -= Math.round(24 * df.dmg); S.outfit = Math.max(0, S.outfit - 12);
           pesan("Awas sepur, Rek! Ojo nerobos palang!"); warga("U09", 1.6);
           bunyi(80, .38, "sawtooth", .16);
@@ -971,19 +981,22 @@ function maju(dt){
   if (!modeEndless && S.m >= L.jarak - 18){
     S.parkir = true; S.parkirT = 0; lepasSemua();
     pesan("Sampai di " + L.kedai + "! Parkir dulu...");
+    if (S.kejarPolisi) lolosPolisi();
     return;
   }
   if (S.m >= L.jarak){
     if (modeEndless){
+      const buron = S.kejarPolisi; if (buron) lolosPolisi();
       totalJarakEndless += Math.round(L.jarak); poinEndless += poinAksi(S);
       level = (level + 1) % LEVEL.length;
-      const { kombo, komboT, komboMaks, boost, outfit } = S, mood = Math.min(100, S.mood + 18);
-      baru(); S.jalan = true; Object.assign(S, { mood, outfit, boost, kombo, komboT, komboMaks }); panaskan();
-      pesan("Lanjut → " + LEVEL[level].kedai + "!");
+      const { kombo, komboT, komboMaks, boost, outfit, polisiJeda, polisiTegur } = S, mood = Math.min(100, S.mood + 18);
+      baru(); S.jalan = true; Object.assign(S, { mood, outfit, boost, kombo, komboT, komboMaks, polisiJeda, polisiTegur }); panaskan();
+      pesan((buron ? "LOLOS TEKO POLISI! " : "") + "Lanjut → " + LEVEL[level].kedai + "!");
       return;
     }
     selesai(true, "");
   }
+  else if (S.mood <= 0 && S.kejarPolisi && !L.tol) return;            // ditangkap di frame berikutnya
   else if (S.mood <= 0) selesai(false, modeEndless ? `Endless berhenti di ${totalJarakEndless + Math.round(S.m)} m!` : "Mood habis. Pulang saja, ngopi sachet.");
   else if (!modeEndless && S.waktu <= 0) selesai(false, L.kedai + " keburu tutup.");
 }

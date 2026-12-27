@@ -71,6 +71,11 @@ const NASKAH = [
   ["J09", "PJR", "BERHENTI!! TURUN MAS, KENA TILANG PJR!!"],
   ["J10", "PJR", "Cok, jalan tol khusus roda 4 mas... motoran kok nekat bablas!"],
   ["J11", "PJR", "Cok, lari mlebu jalan tol... khusus roda 4 mas!"],
+  ["J12", "PJR", "HEH! LAMPU ABANG KOK DITEROBOS!!"],
+  ["J13", "PJR", "PALANG MUDUN KOK DITEROBOS!!"],
+  ["J14", "PJR", "HELME ENDI, MAS?!"],
+  ["J15", "PJR", "STANDING NANG NGAREPKU, WANI KON!!"],
+  ["J16", "PJR", "NABRAK TERUS KON, MANDEK!!"],
   ["W01", "Pak Ogah", "Terus Mas, losss!"],
   ["N01", "Narator", "Mood habis. Pulang saja, ngopi sachet."],
   ["N02-01", "Narator", "Kopi Delta keburu tutup."],
@@ -148,6 +153,7 @@ const UCAPAN = {
   },
   // Hanya yang dipakai di stage ini; sisanya (mis. pindah stage di Endless) diambil saat pertama kali dibutuhkan
   perlu(id){
+    if (id[0] === "J" && ["J02","J04","J06"].includes(id)) return true;      // dipakai juga oleh polisi kota
     if (id[0] === "J" || id === "N03") return !!L.tol;
     return !id.includes("-") || +id.split("-")[1] === level + 1;
   },

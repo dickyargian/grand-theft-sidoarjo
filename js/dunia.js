@@ -453,6 +453,7 @@ function susun(L){
     PICKUP_JALAN.push({ m:pm, x:px, jenis, obj, ambil:false });
   }
 
+  taruhPolisiJaga(L);
   taruh(kedai(L.kedai), -8.6, L.jarak + 4);
   kemas();
   buatCuacaVisual(cId, wId, L, 95, 920);

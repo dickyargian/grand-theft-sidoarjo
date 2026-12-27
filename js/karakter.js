@@ -518,10 +518,21 @@ function pasangLenganAksen(lengan, atas=.305){
   }
 }
 
+// Tangan menempel di grip; pergelangan mengikuti arah lengan, lalu siku dihitung dari pergelangan
+function tanganDiStang(lengan, s, p){
+  const hg = s < 0 ? p.handL : p.handR, ga = p.grip.a, gb = p.grip.b;
+  if (p.tanduk) _a.set(1, -s*.42, s*.12); else _a.set(gb[0] - ga[0], s*(gb[1] - ga[1]), s*(gb[2] - ga[2]));
+  _b.set(hg[0], hg[1], hg[2]); if (p.tanduk) _b.x += s*.014;
+  _p.subVectors(lengan.L, _b); _p.y *= .4; if (p.tanduk) _p.x *= .3;
+  lengan.tangan.position.copy(_b); putarTangan(lengan.tangan, _a, _p);
+  lengan.U.copy(_b).addScaledVector(_y, PERGELANGAN[0]).addScaledVector(_z, PERGELANGAN[1]);
+}
+
 // ---------- animasi prosedural ----------
 const kutubKaki = new THREE.Vector3(0,.25,-1), kutubTangan = new THREE.Vector3(), bahu = new THREE.Vector3(), tengkuk = new THREE.Vector3();
 function animasi(r, a){
   const k = r.keadaan, p = r.pose || POSE_MOTOR.kalcer, halusK = a.t ? .14 : 1;
+  if (r.jaran) r.jaran.visible = false;
   if (a.ditangkap){
     // Pose pasrah ditangkap polisi PJR: turun berdiri sebelah kendaraan sambil ANGKAT KEDUA TANGAN ke atas!
     r.orang.position.set(p.lari ? 0 : -0.78, 0, 0.08);
@@ -677,7 +688,7 @@ function animasi(r, a){
     }
     return;
   }
-  if (p.lari) return animasiLari(r, a);
+  if (p.lari) return animasiLari(r, a, p);
   r.orang.position.set(0, 0, 0);
   r.orang.rotation.set(0, 0, 0);
   const diam = a.v < 1 ? 1 : 0;                                  // Idle: satu kaki menapak aspal
@@ -732,13 +743,7 @@ function animasi(r, a){
       // Animasi lucu kecebur/nyungsep: kedua tangan terangkat melambai panik di udara!
       lengan.U.set(s * (.38 + Math.sin(a.t*19 + s)*.09), hy + .82 + Math.cos(a.t*17 + s)*.1, hz - .05);
     } else {
-      // Tangan menempel di grip; pergelangan mengikuti arah lengan, lalu siku dihitung dari pergelangan
-      const hg = s < 0 ? p.handL : p.handR, ga = p.grip.a, gb = p.grip.b;
-      if (p.tanduk) _a.set(1, -s*.42, s*.12); else _a.set(gb[0] - ga[0], s*(gb[1] - ga[1]), s*(gb[2] - ga[2]));
-      _b.set(hg[0], hg[1], hg[2]); if (p.tanduk) _b.x += s*.014;
-      _p.subVectors(lengan.L, _b); _p.y *= .4; if (p.tanduk) _p.x *= .3;
-      lengan.tangan.position.copy(_b); putarTangan(lengan.tangan, _a, _p);
-      lengan.U.copy(_b).addScaledVector(_y, PERGELANGAN[0]).addScaledVector(_z, PERGELANGAN[1]);
+      tanganDiStang(lengan, s, p);
     }
     const atas = a.pov ? Math.max(.305, lengan.L.distanceTo(lengan.U)*1.05 - .3) : .305;
     tekuk(lengan.L, lengan.U, atas, .3, kutubTangan.set(a.pov && a.pov.bahu < .2 ? s*.25 : s*.9, -.55, .35), lengan.S);
@@ -747,11 +752,12 @@ function animasi(r, a){
   }
   k.putar = -a.jarak / .29;
   r.roda.forEach(o => o.rotation.x = k.putar % (Math.PI*2));
+  terapkanGaya(r, a, p);                                          // js/gayaboost.js
 }
 // ---------- lari kaki: lari biasa (tangan mengayun), dan lari ninja saat BOOST (badan condong, tangan lurus ke belakang) ----------
 const LANGKAH_LARI = 3.3;                                        // meter per putaran dua langkah
 const _tuju = new THREE.Vector3();
-function animasiLari(r, a){
+function animasiLari(r, a, p){
   const k = r.keadaan, kecebur = a.kecebur, halus = a.t ? .16 : 1, lompat = a.wheelie || 0;
   r.orang.position.set(0, 0, 0); r.orang.rotation.set(0, 0, 0);
   k.gerak += (Math.min(1, a.v/4) - k.gerak) * halus;
@@ -797,5 +803,6 @@ function animasiLari(r, a){
     pasangLenganAksen(lengan);
     tanganBebas(lengan, kecebur ? null : _tuju.set(1 - g*(1 - n), -s*g*(1 - n), 0));   // berlari: kepalan tegak, jempol di atas
   }
+  terapkanGaya(r, a, p);
 }
 const PEMAIN_GAYA = [(mId, kustom) => buatPemain(0, mId, kustom), (mId, kustom) => buatPemain(1, mId, kustom)];

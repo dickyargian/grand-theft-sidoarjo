@@ -35,14 +35,14 @@ const ASAP_DIESEL = Array.from({length:24}, (_, i) => {
 const lampuDimUgal = new THREE.PointLight(0xeef7ff, 0, 26, 1.35);
 scene.add(lampuDimUgal);
 // Unit 3D Mobil Polisi PJR + Petugas untuk Special Stage Tol Juanda (berbagi 1 PointLight bersama lampuDimUgal agar hemat shader!)
-let POLISI_PJR = null;
+const UNIT_POLISI = {};                                           // satu mobil + petugas untuk tol (PJR), satu untuk kota (Satlantas)
 function pastikanPolisiPJR(){
-  if (POLISI_PJR || typeof mobilPolisiPJR !== "function") return POLISI_PJR;
-  const mobil = mobilPolisiPJR(), petugas = petugasPJR();
+  const jenis = L.tol ? "tol" : "kota";
+  if (UNIT_POLISI[jenis]) return UNIT_POLISI[jenis];
+  const mobil = mobilPolisiPJR(jenis === "kota"), petugas = petugasPJR();
   mobil.visible = false; petugas.visible = false;
   scene.add(mobil); scene.add(petugas);
-  POLISI_PJR = { mobil, petugas };
-  return POLISI_PJR;
+  return UNIT_POLISI[jenis] = { mobil, petugas };
 }
 const texSorotDim = tekstur(256, 512, (x, w, h) => {
   // 2 berkas lampu tembak kembar (kiri & kanan mobil) memanjang lurus ke depan, terang di belakang -> memudar ke depan
@@ -227,7 +227,7 @@ function gambar(kini){
   if (S.kecebur === "banjir"){
     pemain.rotation.z = Math.min(.48, S.keceburT * 1.1) + Math.sin(kini/90) * .08;
   } else {
-    pemain.rotation.z += (-belok*.2 - pemain.rotation.z) * .15;
+    pemain.rotation.z += (-belok*.2 + (pemain.userData.rig.keadaan.goyang || 0) - pemain.rotation.z) * .15;
   }
   const targetYaw = S.fotoFinish ? (-sp + 0.35) : S.ditangkap ? (-sp - 0.12) : S.parkir ? (-sp + 0.55) : (-sp - belok*.08);
   pemain.rotation.y += (targetYaw - pemain.rotation.y) * (S.fotoFinish ? 1 : .15);
@@ -240,7 +240,12 @@ function gambar(kini){
   bayangPemain.position.set(pxDunia, yP + .03, -S.m); bayangPemain.rotation.x = -Math.PI/2 + Math.atan(miring(S.m));
   const fotoShowroom = typeof modeGayane !== "undefined" && modeGayane && typeof modeFotoGayane !== "undefined" && modeFotoGayane;
   bayangKaki.visible = !isLari && Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish && !fotoShowroom && !S.ditangkap; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
-  animasi(pemain.userData.rig, {v:Math.abs(S.v), belok, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish || fotoShowroom, poseFoto:fotoShowroom ? poseFotoAktif : "santai", ditangkap:!!S.ditangkap, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:S.m, boost:S.boosting && S.jalan, pov:povAktif && mataPOV(pemain.userData.rig.pose)});
+  // Gaya Boost (js/gayaboost.js): keluar selama boost, berhenti saat nabrak, standing, kecebur, atau ditangkap; diperagakan juga di tab Gaya Boost
+  const pamerGaya = typeof modeGayane !== "undefined" && modeGayane && !fotoShowroom && gayaneTabAktif === "gaya" && !S.jalan;
+  const boostKini = S.boosting && S.jalan, gayaKini = gayaBoostKini(kelasGaya(motorAktif()), boostKini, pamerGaya ? kini : 0);
+  const bolehGaya = pamerGaya || (boostKini && !S.kecebur && !S.parkir && !S.fotoFinish && !S.ditangkap && S.kebal <= .6 && (S.wheelie || 0) < .2);
+  if (pamerGaya) bayangKaki.visible = false;
+  animasi(pemain.userData.rig, {v:pamerGaya ? 8 : Math.abs(S.v), belok, gaya:bolehGaya && !povAktif ? gayaKini : null, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish || fotoShowroom, poseFoto:fotoShowroom ? poseFotoAktif : "santai", ditangkap:!!S.ditangkap, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:pamerGaya ? kini/125 : S.m, boost:(boostKini || pamerGaya) && (povAktif || gayaKini === "ninja"), pov:povAktif && mataPOV(pemain.userData.rig.pose)});
   pemain.userData.lampu.material = (tahan.rem || S.parkir) ? M.remNyala : M.rem;
 
   // Efek asap knalpot (2-tak selalu ngebul, semua motor makin ngebul saat BOOST!) & api knalpot / api ban sepeda!
@@ -388,7 +393,7 @@ function gambar(kini){
   // Efek strobo biru-merah samar dari belakang, sirine PJR, mobil PJR mengejar, & adegan ditangkap!
   const stroboEl = $("stroboPolisi");
   const pjrAktif = S.jalan && !S.jeda && (S.kejarPolisi || S.ditangkap);
-  const pjrObj = (S.kejarPolisi || S.ditangkap) ? pastikanPolisiPJR() : POLISI_PJR;
+  const pjrObj = pjrAktif ? pastikanPolisiPJR() : null;
   if (pjrAktif){
     const dekatPJR = S.ditangkap ? 1.0 : Math.max(0, Math.min(1, 1 - (S.jarakPolisi || 0) / 100));
     const faseSt = Math.floor(kini / (S.ditangkap ? 130 : (220 - dekatPJR * 95))) % 2;
@@ -435,7 +440,7 @@ function gambar(kini){
     if (stroboEl) stroboEl.style.opacity = "0";
     if (!ugalBelakang) lampuDimUgal.intensity = 0;
     if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
-    if (pjrObj){ pjrObj.mobil.visible = false; pjrObj.petugas.visible = false; }
+    Object.values(UNIT_POLISI).forEach(u => { u.mobil.visible = u.petugas.visible = false; });
   }
 
   if (S.ditangkap){
@@ -501,17 +506,18 @@ function gambar(kini){
       camera.position.set(focusX + Math.sin(gayaneSudut) * dist, camY, Math.cos(gayaneSudut) * dist);
       camera.lookAt(focusX, yP + (tegak ? 0.78 : 0.92), 0.05);
     } else {
-      const dist = tegak ? (isLariG ? 3.55 : 3.85) : (isLariG ? 3.15 : 3.55);
-      const camY = yP + (tegak ? 1.50 : 1.52);
+      const lega = gayaneTabAktif === "gaya" ? 1 : 0;             // gaya boost ada yang berdiri di jok: kamera mundur dan naik sedikit
+      const dist = (tegak ? (isLariG ? 3.55 : 3.85) : (isLariG ? 3.15 : 3.55)) + lega*(isLariG ? .5 : 1.15);
+      const camY = yP + (tegak ? 1.50 : 1.52) + lega*.25;
       const cx = pxDunia + Math.sin(gayaneSudut) * dist;
       const cz = Math.cos(gayaneSudut) * dist;
       camera.position.set(cx, camY, cz);
       if (tegak){
-        camera.lookAt(pxDunia, yP + (isLariG ? 0.34 : 0.24), 0);
+        camera.lookAt(pxDunia, yP + (isLariG ? 0.34 : 0.24) + lega*.1, 0);
       } else {
         const rightX = Math.cos(gayaneSudut) * 0.72;
         const rightZ = -Math.sin(gayaneSudut) * 0.72;
-        camera.lookAt(pxDunia + rightX, yP + 0.94, rightZ);
+        camera.lookAt(pxDunia + rightX*(1 + lega*.3), yP + 0.94 + lega*.2, rightZ*(1 + lega*.3));
       }
     }
   } else {                                                    // pratinjau tokoh di menu
@@ -552,7 +558,7 @@ const CONTOH_CUACA = (() => {
 function panaskan(){
   if (typeof L === "undefined" || !L || !pemain) return;
   siapkanPantulanCuaca(L);
-  if (L.tol) pastikanPolisiPJR();
+  pastikanPolisiPJR();
   gambar(performance.now());
   const g = new THREE.Group(), semula = [];
   if (window.contohGLB) contohGLB(modeEndless ? null : L).forEach(o => g.add(o));
@@ -610,6 +616,7 @@ function hud(){
   }
   if ($("barPolisi")){
     $("barPolisi").classList.toggle("sembunyi", !S.kejarPolisi);
+    $("barPolisi").firstElementChild.textContent = L.tol ? "PJR" : "POLISI";
     if (S.kejarPolisi && $("bPolisi")){
       $("bPolisi").style.width = Math.max(0, Math.min(100, S.jarakPolisi || 0)) + "%";
       $("bPolisi").classList.toggle("kritis", (S.jarakPolisi || 0) < 35);
@@ -647,7 +654,7 @@ function hud(){
   if ($("teriakPJR")){
     if (S.teriakSisa > 0 && S.teriakPolisi){
       $("teriakPJR").classList.remove("sembunyi");
-      $("teriakPJR").textContent = "PJR: \"" + S.teriakPolisi + "\"";
+      $("teriakPJR").textContent = (L.tol ? "PJR" : "POLISI") + ": \"" + S.teriakPolisi + "\"";
     } else {
       $("teriakPJR").classList.add("sembunyi");
     }
@@ -944,6 +951,19 @@ function renderRekor(){                                          // rekor sesuai
   const mp = r && MOTOR_PEMAIN.find(m => m.id === r.motor);
   el.textContent = r ? `Rekor ${angka(r.poin)}${teksKombo(r.kombo)}${mp ? " · " + mp.nama : ""}` : jauh ? `Rekor Endless ${angka(jauh)} m` : "";
 }
+function renderGayaBoost(){                                      // isi tab mengikuti kendaraan: motor, gowes, atau lari
+  const w = $("tokoGaya"); if (!w) return;
+  const kelas = kelasGaya(motorAktif()), aktif = gayaPilihan[kelas];
+  $("judulGaya").textContent = "Gaya saat boost: " + (kelas === "motor" ? "motor" : kelas === "gowes" ? "sepeda" : "lari");
+  $("ketGaya").textContent = GAYA_BOOST[kelas].find(g => g.id === aktif).ket;
+  w.innerHTML = "";
+  GAYA_BOOST[kelas].forEach(g => {
+    const b = document.createElement("button");
+    b.textContent = g.nama; b.classList.toggle("aktif", g.id === aktif); b.setAttribute("aria-pressed", g.id === aktif);
+    b.onclick = () => { pilihGayaBoost(kelas, g.id); renderGayaBoost(); };
+    w.appendChild(b);
+  });
+}
 function renderGarasi(){
   const buatBaris = (wadahId, list, aktifId, kunci, setFn) => {
     const wadah = $(wadahId); if (!wadah) return;
@@ -1010,6 +1030,7 @@ if ($("wkKurang")) $("wkKurang").onclick = () => gantiWaktu(-1);
 if ($("wkTambah")) $("wkTambah").onclick = () => gantiWaktu(1);
 function renderMotor(){
   const mp = motorAktif();
+  renderGayaBoost();
   if ($("infoMotor")) $("infoMotor").textContent = mp.nama;
   const kmj = Math.round(mp.topSpeed * 3.6);
   if ($("cekSoundMenu")) tulisIkon($("cekSoundMenu"), mp.lari ? "lari" : "geber", mp.lari ? "Tes lari" : "Geber");
@@ -1209,7 +1230,7 @@ if ($("stLagi"))   $("stLagi").onclick   = () => mulai(null);
 if ($("stMenu"))   $("stMenu").onclick   = () => { baru(); tampilMenu(); $("hasil").classList.add("sembunyi"); $("menu").classList.remove("sembunyi"); };
 // Layar Showroom 360° "Gayane" (Kendaraan + Outfit + Mode Foto 9 Pose) & Pop-up Pengaturan / Kontrol
 let modeGayane = false, modeFotoGayane = false, gayaneSpin = true, gayaneDrag = false, gayaneSudut = 0.55, gayaneKini = 0, gayaneDragX = 0, fotoZoom = 1.0;
-const GAYANE_TABS = ["kendaraan","preset","atasan","celana","tas","helm","topi","cat"];
+const GAYANE_TABS = ["kendaraan","gaya","preset","atasan","celana","tas","helm","topi","cat"];
 let gayaneTabAktif = "kendaraan";
 const POSE_FOTO_LIST = [
   { id:"santai",  nama:"Santai Kalcer" },

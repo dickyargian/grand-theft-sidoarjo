@@ -1,6 +1,6 @@
 # Grand Theft Sidoarjo — Rancangan Kombo Nyelip & Buron Polisi
 
-Status: disetujui 2026-12-27. Paket 1 dirilis (v61); paket 2 belum dimulai.
+Status: disetujui 2026-12-27. Paket 1 dirilis (v61); paket 2 dirilis (v62).
 Tanggal: 2026-12-27
 Dasar: v60 (commit 9dc3db3)
 
@@ -124,6 +124,7 @@ Diukur dengan bot di v60 pada tingkat UMUME, motor Vario. Mood bot dijaga supaya
 - x5 dengan batas 4 detik: 2–7% dari semua nyelip. Langka, tapi bisa dicapai.
 - Boost tanpa isi otomatis: menyala sekitar 15–17% perjalanan (sebelumnya sekitar 40–50% di stage 1).
 - Kejaran dengan angka di atas: bot lolos 78% (kecepatan polisi 84%), 59% (92%), dan 49% (100%). Lama kejaran sampai lolos: median 12–13 detik.
+- Hasil di game setelah dibuat (60 kejaran per tingkat, mulai dari nerobos lampu, mood 80): lolos 98% CUPU, 92% UMUME, 22% DARJO NYEL, median 15–19 detik. Kejaran karena 3 kali nabrak jauh lebih sering gagal. Peluang tamat keseluruhan mirip v61.
 
 ## 6. Kriteria selesai
 

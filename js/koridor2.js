@@ -221,7 +221,7 @@ function ruasTolLayang(lampu){
   return g;
 }
 
-function mobilPolisiPJR(){
+function mobilPolisiPJR(kota = false){
   // Mobil Patroli Jalan Raya (PJR Korlantas Polri): putih-biru-merah dengan strobo biru-merah berkedip di atap!
   const g = new THREE.Group();
   const putih = W(0xf4f6fa, .35, .15), biru = W(0x12479b, .35, .2), merah = W(0xd92525, .35), gelap = W(0x1b1f27, .65);
@@ -247,8 +247,8 @@ function mobilPolisiPJR(){
     kotak(g, bahan(0xe82020, .1, 0, {emissive:0xd91c1c, emissiveIntensity:1.0}), lx, .70,  2.24, .36, .16, .06);
   });
   // Tulisan PJR POLISI di kap mesin & pintu
-  papan(g, ["POLISI · PJR"], 0, 1.0, -1.55, 1.1, .28, "#12479b", "#ffffff", 0);
-  papan(g, ["PJR TOL JUANDA"], 0, .74, 2.28, 1.25, .26, "#12479b", "#ffd23f", 0);
+  papan(g, [kota ? "POLISI" : "POLISI · PJR"], 0, 1.0, -1.55, 1.1, .28, "#12479b", "#ffffff", 0);
+  papan(g, [kota ? "SATLANTAS SIDOARJO" : "PJR TOL JUANDA"], 0, .74, 2.28, 1.25, .26, "#12479b", "#ffd23f", 0);
   // Lightbar strobo biru-merah di atas atap!
   kotak(g, gelap, 0, 1.49, .05, 1.16, .08, .28);
   const matB = bahan(0x1a75ff, .1, 0, {emissive:0x1a75ff, emissiveIntensity:2.2});
