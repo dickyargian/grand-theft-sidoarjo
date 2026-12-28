@@ -16,6 +16,7 @@ const GAMBAR_IKON = {
   lompat:`.p...ww...p...|..p.wwww.p....|...t.pp.t.....|...tttttt.....|....tttt......|....tttt......|....bbbb......|...bb..bb.....|...b....b.....|...rr...rr....|..............|..gg.gg.gg....`,
   // HUD & kontrol
   suara:`.....w........|....ww...c....|...www....c...|wwwwww..c..c..|wwwwww...c.c..|ggwwww...c.c..|ggggww..c..c..|...ggg....c...|....gg...c....|.....g........`,
+  musik:`......bbbbbbb.|......bcccccb.|......bb....b.|......bb....b.|......bb....b.|..yyyybb.yyyy.|.yyyyybb.yyyyy|.yyyyybb.yyyyy|..yyyy....yyyy`,
   bisu:`.....w........|....ww........|...www.r...r..|wwwwww..r.r...|wwwwww...r....|ggwwww..r.r...|ggggww.r...r..|...ggg........|....gg........|.....g........`,
   kamera:`.ggg..ggg.....|gGkGggGkGg....|.ggg..ggg.....|wwwwwwwwww..g.|wwwwwwwwwwggg.|wwrrwwwwwwggg.|wwrrwwwwwwggg.|gggggggggg.gg.|gggggggggg..g.`,
   pov:`.....gggg.....|....gwwwwg....|....gwrwwg....|....gwwrwg....|cc...gggg...cc|NNNgggGGgggNNN|NNN..gGGg..NNN|......GG......|......GG......`,

@@ -1,6 +1,6 @@
 "use strict";
 // ---------- suara ----------
-let ac = null;
+let ac = window._muatAc || null;
 function bunyi(frek, lama, tipe="square", keras=.08){
   if (!ac) return;
   const o = ac.createOscillator(), v = ac.createGain();
@@ -1039,6 +1039,7 @@ function gambarJalurStrava(ctx, pts, x0, y0, w, h, tebal = 6.5){
 
 function selesai(sampai, alasan){
   S.jalan = false; S.parkir = false; S.kejarPolisi = false; S.ditangkap = false; S.fotoFinish = !!sampai; hapusSesi(); lepasSemua();
+  if (typeof BGM !== "undefined"){ BGM.perbarui(false, false, false, false); BGM.fanfare(!!sampai); }
   if (!sampai) UCAPAN.kalah(alasan);
   if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
   ["aksiHP","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });

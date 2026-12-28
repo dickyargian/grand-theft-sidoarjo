@@ -852,6 +852,7 @@ let lalu = performance.now();
 function putar(kini){
   const ms = kini - lalu, dt = Math.min(.05, Math.max(0, ms/1000)); lalu = kini;
   if (S.jalan && !S.jeda && !document.hidden){ aturMutu(ms); maju(dt); hud(); }
+  if (typeof BGM !== "undefined") BGM.perbarui(S.jalan, S.jeda, S.kejarPolisi, S.boosting);
   gambar(kini);
   requestAnimationFrame(putar);
 }
@@ -929,6 +930,7 @@ function mulaiSekarang(dariSesi = null){
   if (!dariSesi && qM > 0 && qM < L.jarak) S.m = qM;
   panaskan(); lalu = performance.now();
   if (typeof SUARA !== "undefined") SUARA.mulaiMesin(motorAktif().id);
+  if (typeof BGM !== "undefined"){ BGM.jalankan(); BGM.perbarui(true, false, false, false); }
   UCAPAN.siapkan();
   if (typeof ANALITIK !== "undefined") ANALITIK.catat("mulai", {
     nama: baca("gts.nama", ""),
@@ -1168,6 +1170,13 @@ function toggleKamera(paksa){
 if ($("camBtn")) $("camBtn").onclick = () => toggleKamera();
 if ($("modeKamera")) $("modeKamera").onclick = () => toggleKamera();
 syncTombolKamera();
+function syncTombolBgm(){
+  const b = $("modeBgm"); if (!b || typeof BGM === "undefined") return;
+  tulisIkon(b, BGM.nyala ? "musik" : "bisu", BGM.nyala ? "Musik BGM: Nyala" : "Musik BGM: Mati");
+  b.setAttribute("aria-pressed", BGM.nyala);
+}
+if ($("modeBgm")) $("modeBgm").onclick = () => { if (typeof BGM !== "undefined"){ BGM.toggle(); syncTombolBgm(); } };
+syncTombolBgm();
 
 // ---------- PWA Fullscreen (Service Worker + Install Prompt) ----------
 (function initPWA(){
@@ -1453,5 +1462,6 @@ if ($("tutupModal"))  $("tutupModal").onclick  = tutupModal;
 if ($("modalSetting")) $("modalSetting").addEventListener("click", e => { if (e.target === $("modalSetting")) tutupModal(); });
 addEventListener("keydown", e => { if (e.key === "Escape"){ tutupCaraMain(); tutupModal(); tutupGayane(); } });
 ukur(); baru(); pilih(pilihan); tampilMenu();
+if (typeof BGM !== "undefined") BGM.siapkan();
 if (typeof ANALITIK !== "undefined") ANALITIK.buka();
 requestAnimationFrame(putar);

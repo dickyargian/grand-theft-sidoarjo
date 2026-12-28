@@ -824,6 +824,9 @@ const SUARA = {
     if (this.dieselRig && ac) this.dieselRig.master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
     if (this.celengDerapRig && ac) this.celengDerapRig.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
     if (this.sirineRig && ac) this.sirineRig.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05);
+    if (typeof BGM !== "undefined"){
+      if (!this.bisu && BGM.nyala) BGM.jalankan(); else BGM.perbaruiGain();
+    }
     return this.bisu;
   }
 };
