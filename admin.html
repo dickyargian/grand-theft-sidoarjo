@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan Pemain · Grand Theft Sidoarjo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="192x192" href="aset/ikon/logo-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --tinta:#141a26; --panel:#1b2333; --panel2:#222c40; --garis:#303d56;
+    --kertas:#f6ead0; --putih:#fffaf0; --redup:#9aa7bd;
+    --aksen:#cf4520; --rambu:#1d683d; --kuning:#ffc83d; --toska:#22a094; --merah:#e0483e;
+    --trotoar: repeating-linear-gradient(90deg, #141a26 0 16px, #fffaf0 16px 32px);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    min-height:100vh; background:var(--tinta); color:var(--putih);
+    font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:14px; line-height:1.45;
+  }
+  .sembunyi { display:none !important; }
+  .judulFont { font-family:"Jersey 10",system-ui,sans-serif; font-weight:400; letter-spacing:.5px; }
+
+  /* Layar kunci */
+  #layarKunci {
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .kartuKunci {
+    position:relative; width:min(400px,100%); background:var(--kertas); color:var(--tinta);
+    padding:30px 24px 24px; border:3px solid #090d14;
+    box-shadow:0 14px 40px rgba(0,0,0,.45);
+  }
+  .kartuKunci::before {
+    content:""; position:absolute; left:0; right:0; top:0; height:10px;
+    background:var(--trotoar); border-bottom:3px solid var(--tinta);
+  }
+  .kartuKunci h1 { font-size:32px; line-height:1; margin-bottom:6px; }
+  .kartuKunci p { color:#5a4a36; margin-bottom:16px; font-size:13px; }
+  .kartuKunci input {
+    width:100%; padding:11px 12px; font:inherit; font-size:15px;
+    border:2px solid var(--tinta); background:#fff; color:var(--tinta); margin-bottom:12px;
+  }
+  .kartuKunci button {
+    width:100%; padding:11px 16px; border:2px solid var(--tinta);
+    background:var(--aksen); color:#fff; font-family:"Jersey 10",sans-serif;
+    font-size:24px; letter-spacing:.5px; cursor:pointer;
+  }
+  .kartuKunci button:hover { filter:brightness(1.06); }
+  .errMsg { color:#a61d14; font-size:13px; font-weight:600; margin-top:10px; min-height:18px; }
+
+  /* Dasbor */
+  #dasbor { max-width:1200px; margin:0 auto; padding:20px 16px 48px; }
+  .atas {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    gap:12px; padding-bottom:16px; margin-bottom:18px; border-bottom:2px solid var(--garis);
+  }
+  .brand h1 { font-size:34px; line-height:1; color:var(--kuning); }
+  .brand small { color:var(--redup); font-size:12px; }
+  .kontrol { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .btn {
+    padding:7px 12px; border:1px solid var(--garis); background:var(--panel);
+    color:var(--putih); font:inherit; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .btn:hover { background:var(--panel2); }
+  .btn.aktif { background:var(--rambu); border-color:#34a866; color:#fff; }
+  .btn.keluar { border-color:#703232; color:#ffb4ae; }
+  .btn.keluar:hover { background:#3a1d22; }
+
+  /* KPI */
+  .kpiGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  .kpi {
+    background:var(--panel); border:1px solid var(--garis); padding:14px 16px;
+    border-top:3px solid var(--kuning);
+  }
+  .kpi.hijau { border-top-color:#34c759; }
+  .kpi.biru  { border-top-color:#4da6ff; }
+  .kpi.oranye { border-top-color:var(--aksen); }
+  .kpiLbl { font-size:12px; color:var(--redup); text-transform:uppercase; letter-spacing:.6px; }
+  .kpiVal { font-family:"Jersey 10",sans-serif; font-size:42px; line-height:1.05; margin:4px 0 2px; }
+  .kpiSub { font-size:12px; color:var(--redup); }
+
+  /* Baris grafik & top list */
+  .panelGrid { display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:12px; margin-bottom:18px; }
+  .kotak { background:var(--panel); border:1px solid var(--garis); padding:14px 16px; }
+  .kotak h2 { font-size:22px; margin-bottom:10px; color:var(--kertas); }
+  .chartWrap { display:flex; align-items:flex-end; gap:6px; height:128px; padding-top:14px; }
+  .barCol { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end; }
+  .barFill { width:100%; max-width:26px; background:var(--toska); min-height:2px; position:relative; }
+  .barAngka { font-size:11px; color:var(--kertas); font-weight:700; }
+  .barTgl { font-size:10px; color:var(--redup); white-space:nowrap; }
+  .topList { list-style:none; display:flex; flex-direction:column; gap:7px; }
+  .topList li { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; }
+  .topList .namaItem { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .topList .jml { font-weight:700; color:var(--kuning); flex:none; }
+
+  /* Tab & pencarian */
+  .tabBar {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    gap:10px; margin-bottom:10px;
+  }
+  .tabs { display:flex; gap:8px; }
+  .cariInput {
+    padding:8px 12px; width:min(280px,100%); border:1px solid var(--garis);
+    background:var(--panel); color:var(--putih); font:inherit; font-size:13px;
+  }
+  .cariInput::placeholder { color:var(--redup); }
+
+  /* Tabel */
+  .tabelWrap { overflow-x:auto; background:var(--panel); border:1px solid var(--garis); }
+  table { width:100%; border-collapse:collapse; font-size:13px; min-width:760px; }
+  th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--garis); vertical-align:middle; }
+  th { background:var(--panel2); color:var(--kertas); font-size:12px; text-transform:uppercase; letter-spacing:.5px; position:sticky; top:0; }
+  tr:hover td { background:rgba(255,255,255,.03); }
+  .namaPemain { font-weight:700; color:#fff; }
+  .pidTag { display:inline-block; font-size:11px; color:var(--redup); font-family:ui-monospace,monospace; margin-left:6px; }
+  .badge {
+    display:inline-block; padding:2px 7px; font-size:11px; font-weight:700; border-radius:3px;
+    background:#2a364d; color:#d7e3f7;
+  }
+  .badge.hp { background:#1c4b47; color:#7ce8dc; }
+  .badge.pc { background:#2a3554; color:#a8c5ff; }
+  .badge.finish { background:#184f2f; color:#7bf0a4; }
+  .badge.mulai  { background:#4a3b14; color:#ffd766; }
+  .badge.gagal  { background:#542121; color:#ffa6a1; }
+  .badge.buka   { background:#2b3242; color:#cbd5e1; }
+  .kosong { padding:28px; text-align:center; color:var(--redup); }
+
+  @media (max-width: 900px) {
+    .kpiGrid { grid-template-columns:repeat(2,1fr); }
+    .panelGrid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="layarKunci">
+  <form id="formKunci" class="kartuKunci">
+    <h1 class="judulFont">LAPORAN PEMAIN</h1>
+    <p>Halaman privat Grand Theft Sidoarjo. Masukkan kunci admin (<code>ADMIN_TOKEN</code>) dari Cloudflare Pages.</p>
+    <input id="inputToken" type="password" placeholder="Masukkan kunci admin..." autocomplete="current-password" required>
+    <button type="submit">BUKA LAPORAN</button>
+    <div id="errKunci" class="errMsg" role="alert"></div>
+  </form>
+</div>
+
+<div id="dasbor" class="sembunyi">
+  <div class="atas">
+    <div class="brand">
+      <h1 class="judulFont">LAPORAN PEMAIN · GRAND THEFT SIDOARJO</h1>
+      <small id="infoUpdate">Memuat data...</small>
+    </div>
+    <div class="kontrol">
+      <button type="button" class="btn" data-rentang="hari">Hari Ini</button>
+      <button type="button" class="btn" data-rentang="7h">7 Hari</button>
+      <button type="button" class="btn" data-rentang="30h">30 Hari</button>
+      <button type="button" class="btn aktif" data-rentang="semua">Semua</button>
+      <button type="button" id="btnRefresh" class="btn">Muat Ulang</button>
+      <button type="button" id="btnKeluar" class="btn keluar">Kunci</button>
+    </div>
+  </div>
+
+  <div class="kpiGrid">
+    <div class="kpi">
+      <div class="kpiLbl">Orang Unik</div>
+      <div id="kpiUnik" class="kpiVal">0</div>
+      <div id="kpiUnikSub" class="kpiSub">Hari ini: 0 · 7 hari: 0</div>
+    </div>
+    <div class="kpi oranye">
+      <div class="kpiLbl">Total Mulai Main</div>
+      <div id="kpiMain" class="kpiVal">0</div>
+      <div id="kpiMainSub" class="kpiSub">Kunjungan web: 0</div>
+    </div>
+    <div class="kpi hijau">
+      <div class="kpiLbl">Total Finish</div>
+      <div id="kpiFinish" class="kpiVal">0</div>
+      <div id="kpiFinishSub" class="kpiSub">Rasio selesai: 0%</div>
+    </div>
+    <div class="kpi biru">
+      <div class="kpiLbl">Perangkat</div>
+      <div id="kpiDevice" class="kpiVal">-</div>
+      <div id="kpiDeviceSub" class="kpiSub">HP: 0 · PC: 0</div>
+    </div>
+  </div>
+
+  <div class="panelGrid">
+    <div class="kotak">
+      <h2 class="judulFont">Pemain Unik 14 Hari Terakhir (WIB)</h2>
+      <div id="chartHarian" class="chartWrap"></div>
+    </div>
+    <div class="kotak">
+      <h2 class="judulFont">Stage Terpopuler</h2>
+      <ul id="listStage" class="topList"></ul>
+    </div>
+    <div class="kotak">
+      <h2 class="judulFont">Kendaraan Terpopuler</h2>
+      <ul id="listKendaraan" class="topList"></ul>
+    </div>
+  </div>
+
+  <div class="tabBar">
+    <div class="tabs">
+      <button type="button" id="tabPemain" class="btn aktif">Daftar Pemain</button>
+      <button type="button" id="tabAktivitas" class="btn">Log Aktivitas</button>
+    </div>
+    <input id="inputCari" class="cariInput" type="search" placeholder="Cari nama, kota, motor, stage...">
+  </div>
+
+  <div id="panelPemain" class="tabelWrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Pemain</th>
+          <th>Lokasi</th>
+          <th>Perangkat</th>
+          <th>Main / Finish</th>
+          <th>Skor Terbaik</th>
+          <th>Terakhir Main</th>
+          <th>Aktif Terakhir (WIB)</th>
+        </tr>
+      </thead>
+      <tbody id="bodyPemain"></tbody>
+    </table>
+  </div>
+
+  <div id="panelAktivitas" class="tabelWrap sembunyi">
+    <table>
+      <thead>
+        <tr>
+          <th>Waktu (WIB)</th>
+          <th>Pemain</th>
+          <th>Aksi</th>
+          <th>Stage &amp; Kendaraan</th>
+          <th>Skor / Jarak</th>
+          <th>Lokasi &amp; Perangkat</th>
+        </tr>
+      </thead>
+      <tbody id="bodyAktivitas"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const KUNCI_SESI = "gts.adminToken";
+let rentangAktif = "semua";
+let timerCari = 0;
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function fmtAngka(n) {
+  return Number(n || 0).toLocaleString("id-ID");
+}
+
+function fmtWib(iso) {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return esc(iso);
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+  }).format(d);
+}
+
+function getToken() {
+  try { return sessionStorage.getItem(KUNCI_SESI) || ""; } catch (_) { return ""; }
+}
+function setToken(t) {
+  try { t ? sessionStorage.setItem(KUNCI_SESI, t) : sessionStorage.removeItem(KUNCI_SESI); } catch (_) {}
+}
+
+function tampilKunci(pesan) {
+  $("dasbor").classList.add("sembunyi");
+  $("layarKunci").classList.remove("sembunyi");
+  $("errKunci").textContent = pesan || "";
+  $("inputToken").focus();
+}
+
+async function muatData(tokenBaru) {
+  const token = (tokenBaru != null ? tokenBaru : getToken()).trim();
+  if (!token) { tampilKunci(""); return; }
+
+  $("infoUpdate").textContent = "Memuat data...";
+  const cari = ($("inputCari").value || "").trim();
+  const qs = new URLSearchParams({ rentang: rentangAktif, limit: "150" });
+  if (cari) qs.set("cari", cari);
+
+  let res, data;
+  try {
+    res = await fetch("/api/laporan?" + qs.toString(), {
+      headers: { "X-Admin-Token": token },
+      cache: "no-store"
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (_) {
+    tampilKunci("Tidak dapat menghubungi server /api/laporan.");
+    return;
+  }
+
+  if (res.status === 401) {
+    setToken("");
+    tampilKunci(data.error || "Kunci admin salah.");
+    return;
+  }
+  if (!res.ok) {
+    tampilKunci(data.error || ("Gagal memuat laporan (HTTP " + res.status + ")."));
+    return;
+  }
+
+  setToken(token);
+  $("layarKunci").classList.add("sembunyi");
+  $("dasbor").classList.remove("sembunyi");
+  renderDasbor(data);
+}
+
+function renderDasbor(d) {
+  const r = d.ringkasan || {};
+  const pakaiRentang = d.rentang && d.rentang !== "semua";
+  const unik = pakaiRentang ? r.rentangPemainUnik : r.totalPemainUnik;
+  const mulai = pakaiRentang ? r.rentangMulai : r.totalMain;
+  const finish = pakaiRentang ? r.rentangFinish : r.totalFinish;
+
+  $("infoUpdate").textContent = "Diperbarui " + fmtWib(d.diperbarui) + " WIB";
+  $("kpiUnik").textContent = fmtAngka(unik);
+  $("kpiUnikSub").textContent = `Total sepanjang waktu: ${fmtAngka(r.totalPemainUnik)} · Hari ini: ${fmtAngka(r.aktifHariIni)} · 7 hari: ${fmtAngka(r.aktif7Hari)}`;
+  $("kpiMain").textContent = fmtAngka(mulai);
+  $("kpiMainSub").textContent = `Total buka web: ${fmtAngka(r.totalKunjungan)}`;
+  $("kpiFinish").textContent = fmtAngka(finish);
+  const rasio = mulai > 0 ? Math.round((finish / mulai) * 100) : 0;
+  $("kpiFinishSub").textContent = `Rasio sampai coffeeshop: ${rasio}%`;
+
+  const totDev = (r.jumlahHP || 0) + (r.jumlahPC || 0);
+  const pctHP = totDev > 0 ? Math.round(((r.jumlahHP || 0) / totDev) * 100) : 0;
+  $("kpiDevice").textContent = totDev > 0 ? `${pctHP}% HP` : "-";
+  $("kpiDeviceSub").textContent = `HP: ${fmtAngka(r.jumlahHP)} · PC: ${fmtAngka(r.jumlahPC)}`;
+
+  // Grafik 14 hari
+  const harian = d.harian || [];
+  const maks = Math.max(1, ...harian.map(h => Number(h.pemainUnik || 0)));
+  $("chartHarian").innerHTML = harian.length
+    ? harian.map(h => {
+        const v = Number(h.pemainUnik || 0);
+        const pct = Math.max(4, Math.round((v / maks) * 84));
+        const tgl = String(h.tanggal || "").slice(5);
+        return `<div class="barCol" title="${esc(h.tanggal)}: ${v} orang unik, ${h.mulai || 0}x main">
+          <div class="barAngka">${v}</div>
+          <div class="barFill" style="height:${pct}px"></div>
+          <div class="barTgl">${esc(tgl)}</div>
+        </div>`;
+      }).join("")
+    : `<div class="kosong" style="width:100%">Belum ada data harian.</div>`;
+
+  // Top Stage & Kendaraan
+  const renderTop = (el, list, kunci) => {
+    el.innerHTML = list && list.length
+      ? list.map(x => `<li><span class="namaItem">${esc(x[kunci] || "-")}</span><span class="jml">${fmtAngka(x.jumlah)}x</span></li>`).join("")
+      : `<li style="color:var(--redup)">Belum ada data.</li>`;
+  };
+  renderTop($("listStage"), d.topStage, "stage");
+  renderTop($("listKendaraan"), d.topKendaraan, "kendaraan");
+
+  // Tabel Pemain
+  const pemain = d.pemain || [];
+  $("bodyPemain").innerHTML = pemain.length
+    ? pemain.map(p => {
+        const nama = p.nama ? esc(p.nama) : `<span style="color:var(--redup)">Anonim</span>`;
+        const pidPendek = esc(String(p.player_id || "").slice(0, 6));
+        const lokasi = [p.kota, p.negara].filter(Boolean).join(", ") || "-";
+        const dev = p.perangkat === "HP" ? "HP" : "PC";
+        const terakhir = [p.stage_terakhir, p.kendaraan_terakhir].filter(Boolean).join(" · ") || "-";
+        return `<tr>
+          <td><span class="namaPemain">${nama}</span><span class="pidTag">#${pidPendek}</span></td>
+          <td>${esc(lokasi)}</td>
+          <td><span class="badge ${dev === "HP" ? "hp" : "pc"}">${dev}</span></td>
+          <td><b>${fmtAngka(p.total_main)}x</b> / ${fmtAngka(p.total_finish)} finish</td>
+          <td>${p.poin_terbaik > 0 ? fmtAngka(p.poin_terbaik) + " poin" : "-"}</td>
+          <td>${esc(terakhir)}</td>
+          <td>${fmtWib(p.terakhir_kali)}</td>
+        </tr>`;
+      }).join("")
+    : `<tr><td colspan="7" class="kosong">Belum ada pemain tercatat pada rentang ini.</td></tr>`;
+
+  // Tabel Aktivitas
+  const akt = d.aktivitas || [];
+  $("bodyAktivitas").innerHTML = akt.length
+    ? akt.map(a => {
+        const nama = a.nama ? esc(a.nama) : `<span style="color:var(--redup)">Anonim</span>`;
+        const pidPendek = esc(String(a.player_id || "").slice(0, 6));
+        const info = [a.stage, a.kendaraan, a.diff].filter(Boolean).join(" · ") || "-";
+        const skor = a.poin > 0 ? `${fmtAngka(a.poin)} poin` : (a.jarak > 0 ? `${fmtAngka(a.jarak)} m` : "-");
+        const lok = [a.kota, a.negara].filter(Boolean).join(", ") || "-";
+        const dev = a.perangkat === "HP" ? "HP" : "PC";
+        return `<tr>
+          <td>${fmtWib(a.dibuat_pada)}</td>
+          <td><span class="namaPemain">${nama}</span><span class="pidTag">#${pidPendek}</span></td>
+          <td><span class="badge ${esc(a.jenis)}">${esc(a.jenis.toUpperCase())}</span></td>
+          <td>${esc(info)}</td>
+          <td>${esc(skor)}</td>
+          <td>${esc(lok)} · <span class="badge ${dev === "HP" ? "hp" : "pc"}">${dev}</span></td>
+        </tr>`;
+      }).join("")
+    : `<tr><td colspan="6" class="kosong">Belum ada aktivitas tercatat pada rentang ini.</td></tr>`;
+}
+
+$("formKunci").addEventListener("submit", e => {
+  e.preventDefault();
+  $("errKunci").textContent = "";
+  muatData($("inputToken").value);
+});
+
+document.querySelectorAll("[data-rentang]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    rentangAktif = btn.dataset.rentang;
+    document.querySelectorAll("[data-rentang]").forEach(b => b.classList.toggle("aktif", b === btn));
+    muatData();
+  });
+});
+
+$("btnRefresh").addEventListener("click", () => muatData());
+$("btnKeluar").addEventListener("click", () => {
+  setToken("");
+  $("inputToken").value = "";
+  tampilKunci("");
+});
+
+$("tabPemain").addEventListener("click", () => {
+  $("tabPemain").classList.add("aktif");
+  $("tabAktivitas").classList.remove("aktif");
+  $("panelPemain").classList.remove("sembunyi");
+  $("panelAktivitas").classList.add("sembunyi");
+});
+$("tabAktivitas").addEventListener("click", () => {
+  $("tabAktivitas").classList.add("aktif");
+  $("tabPemain").classList.remove("aktif");
+  $("panelAktivitas").classList.remove("sembunyi");
+  $("panelPemain").classList.add("sembunyi");
+});
+
+$("inputCari").addEventListener("input", () => {
+  clearTimeout(timerCari);
+  timerCari = setTimeout(() => muatData(), 300);
+});
+
+if (getToken()) {
+  muatData();
+} else {
+  tampilKunci("");
+}
+</script>
+</body>
+</html>

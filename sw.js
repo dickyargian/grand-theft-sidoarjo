@@ -30,6 +30,7 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin")) return;
   if (SKIP_EXT.test(url.pathname)) return;
 
   // Network-first agar update kode/versi terbaru selalu langsung masuk saat online

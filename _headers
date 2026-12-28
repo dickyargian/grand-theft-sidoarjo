@@ -15,3 +15,11 @@
 
 /js/*
   Cache-Control: public, max-age=86400
+
+/admin*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/api/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow

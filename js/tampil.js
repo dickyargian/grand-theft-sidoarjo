@@ -930,6 +930,12 @@ function mulaiSekarang(dariSesi = null){
   panaskan(); lalu = performance.now();
   if (typeof SUARA !== "undefined") SUARA.mulaiMesin(motorAktif().id);
   UCAPAN.siapkan();
+  if (typeof ANALITIK !== "undefined") ANALITIK.catat("mulai", {
+    nama: baca("gts.nama", ""),
+    stage: `${namaStage(level)}: ${L.kedai}`,
+    kendaraan: motorAktif().nama,
+    diff: diffAktif().nama
+  });
   $("menu").classList.add("sembunyi"); $("hasil").classList.add("sembunyi"); $("hud").classList.remove("sembunyi");
   document.activeElement.blur();
   if (matchMedia("(pointer: coarse)").matches || innerWidth < 760){ if ($("aksiHP")) $("aksiHP").classList.remove("sembunyi"); }
@@ -1447,4 +1453,5 @@ if ($("tutupModal"))  $("tutupModal").onclick  = tutupModal;
 if ($("modalSetting")) $("modalSetting").addEventListener("click", e => { if (e.target === $("modalSetting")) tutupModal(); });
 addEventListener("keydown", e => { if (e.key === "Escape"){ tutupCaraMain(); tutupModal(); tutupGayane(); } });
 ukur(); baru(); pilih(pilihan); tampilMenu();
+if (typeof ANALITIK !== "undefined") ANALITIK.buka();
 requestAnimationFrame(putar);

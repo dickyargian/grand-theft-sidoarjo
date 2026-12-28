@@ -1098,6 +1098,14 @@ function selesai(sampai, alasan){
     if (!akhir) tulisIkon($("stLanjut"), baruTerbuka ? "terbuka" : "", `${tamat ? "Stage Spesial" : "Stage " + (level + 2)}: ${LEVEL[level + 1].kedai}`);
     $("hasil").classList.remove("sembunyi");
     if ($("stLanjut") && !akhir) $("stLanjut").focus();
+    if (typeof ANALITIK !== "undefined") ANALITIK.catat("finish", {
+      nama: baca("gts.nama", ""),
+      stage: `${namaStage(level)}: ${L.kedai}`,
+      kendaraan: mp.nama,
+      diff: df.nama,
+      poin,
+      jarak: Math.round(L.jarak)
+    });
   } else {
     ringkasTerakhir = null;
     if (hasilEl) hasilEl.classList.remove("stravaMode");
@@ -1105,6 +1113,14 @@ function selesai(sampai, alasan){
     $("rincian").textContent = isi;
     $("hasil").classList.remove("sembunyi");
     $("lagi").focus();
+    if (typeof ANALITIK !== "undefined") ANALITIK.catat("gagal", {
+      nama: baca("gts.nama", ""),
+      stage: `${namaStage(level)}: ${L.kedai}`,
+      kendaraan: motorAktif().nama,
+      diff: diffAktif().nama,
+      poin: endless ? endless.poin : 0,
+      jarak: Math.round(S.m)
+    });
   }
 }
 
