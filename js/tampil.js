@@ -428,17 +428,20 @@ function gambar(kini){
       if (sb && sb.material) sb.material.emissiveIntensity = biruNyala ? 3.2 : 0.2;
       if (sm && sm.material) sm.material.emissiveIntensity = biruNyala ? 0.2 : 3.2;
       if (S.ditangkap){
-        // Mobil PJR menyalip lewat lajur sebelah (tanpa menyenggol motor!) lalu memepet menyerong di depan pemain
+        // Mobil PJR menyalip lewat lajur sebelah (tanpa menyenggol motor!) lalu berhenti menyerong jauh di depan pemain
         const ease = 1 - Math.pow(1 - Math.min(1, S.ditangkapT / 0.85), 3);
         const sisiPol = S.x > 1.2 ? -1 : 1;
-        const mPol = S.m - 4.5 + ease * 8.4;
-        const xPol = S.x + sisiPol * (2.35 - 0.85 * ease);
+        const mPol = S.m - 4.5 + ease * 10.3;                      // berhenti di S.m + 5.8 (bumper belakang di ~S.m + 3.5)
+        const xPol = S.x + sisiPol * (2.35 - 1.15 * ease);
         pjrObj.mobil.position.set(xPol + belokJalan(mPol), tinggi(mPol), -mPol);
-        pjrObj.mobil.rotation.set(Math.atan(miring(mPol)), -sudutJalan(mPol) - sisiPol * 0.44 * ease, 0, "YXZ");
-        pjrObj.petugas.visible = S.ditangkapT > 0.35;
-        const mPet = S.m + 1.85, xPet = S.x + sisiPol * 1.25;
-        pjrObj.petugas.position.set(xPet + belokJalan(mPet), tinggi(mPet), -mPet);
-        pjrObj.petugas.rotation.y = Math.atan2((pxDunia - (xPet + belokJalan(mPet))), (-S.m - (-mPet))) + Math.PI;
+        pjrObj.mobil.rotation.set(Math.atan(miring(mPol)), -sudutJalan(mPol) - sisiPol * 0.46 * ease, 0, "YXZ");
+        // Petugas turun setelah mobil berhenti di depan, berdiri di aspal kosong antara motor (S.m) dan bumper mobil (~S.m + 3.5)
+        pjrObj.petugas.visible = S.ditangkapT > 0.55;
+        const mPet = S.m + 2.05;
+        const xPet = S.x > 1.8 ? (S.x - 1.45) : (S.x + 1.55);
+        const xPetDunia = xPet + belokJalan(mPet);
+        pjrObj.petugas.position.set(xPetDunia, tinggi(mPet), -mPet);
+        pjrObj.petugas.rotation.y = Math.atan2(((pxDunia - 0.65) - xPetDunia), (-S.m - (-mPet))) + Math.PI;
       } else {
         const distBel = 5.2 + (S.jarakPolisi / 100) * 26;
         const mPol = Math.max(0, S.m - distBel);
