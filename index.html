@@ -448,33 +448,36 @@
   majuMuat(3);
   document.addEventListener("load", function(e){ if (e.target.tagName === "SCRIPT") majuMuat(Math.min(30, 3 + ++skrip * 1.3)); }, true);
 
-  // SFX ketuk layar loading + buka kunci lagu intro seketika saat layar ditekan
+  // SFX ketuk ("iwak tempek") untuk layar loading & ketuk karakter di menu utama
   var sfxMuat = null, timerLoncat = 0;
-  try { sfxMuat = new Audio("aset/suara/loading_tap.mp3"); sfxMuat.preload = "auto"; sfxMuat.volume = 0.85; } catch(e){}
+  try { sfxMuat = new Audio("aset/suara/loading_tap.mp3?v=71"); sfxMuat.preload = "auto"; sfxMuat.volume = 0.92; } catch(e){}
+  window.putarSfxTap = function(){
+    var bisu = false;
+    try { bisu = localStorage.getItem("gts.bisu") === "1"; } catch(e){}
+    if (bisu) return false;
+    try {
+      if (!window._muatAc){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) window._muatAc = new AC();
+      }
+      if (window._muatAc && window._muatAc.state === "suspended") window._muatAc.resume();
+    } catch(e){}
+    if (sfxMuat){
+      try {
+        var a = sfxMuat.cloneNode(); a.volume = 0.92; a.play().catch(function(){});
+      } catch(e){
+        try { sfxMuat.currentTime = 0; sfxMuat.play().catch(function(){}); } catch(_){}
+      }
+    }
+    if (typeof BGM !== "undefined") BGM.jalankan();
+    return true;
+  };
   var elMuat = $("muat");
   if (elMuat){
     elMuat.addEventListener("pointerdown", function(){
       if (elMuat.classList.contains("pudar")) return;
       window._muatDitekan = true;
-      var bisu = false;
-      try { bisu = localStorage.getItem("gts.bisu") === "1"; } catch(e){}
-      if (!bisu){
-        try {
-          if (!window._muatAc){
-            var AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) window._muatAc = new AC();
-          }
-          if (window._muatAc && window._muatAc.state === "suspended") window._muatAc.resume();
-        } catch(e){}
-        if (sfxMuat){
-          try {
-            var a = sfxMuat.cloneNode(); a.volume = 0.85; a.play().catch(function(){});
-          } catch(e){
-            try { sfxMuat.currentTime = 0; sfxMuat.play().catch(function(){}); } catch(_){}
-          }
-        }
-        if (typeof BGM !== "undefined") BGM.jalankan();
-      }
+      window.putarSfxTap();
       var motor = elMuat.querySelector(".mMotor");
       if (motor){
         motor.classList.add("loncat");
@@ -834,6 +837,6 @@
 <script src="js/analitik.js?v=68"></script>
 <script src="js/inti.js?v=70"></script>
 <script src="js/gayaboost.js?v=62"></script>
-<script src="js/tampil.js?v=69"></script>
+<script src="js/tampil.js?v=71"></script>
 </body>
 </html>

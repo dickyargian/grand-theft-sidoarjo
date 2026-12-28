@@ -221,7 +221,10 @@ function gambar(kini){
   const bpx = belokJalan(S.m), sp = sudutJalan(S.m), pxDunia = S.x + bpx;
   const turunKecebur = S.kecebur === "banjir" ? -Math.min(.26, S.keceburT * .5) : 0;
   const isLari = !!motorAktif().lari, lompat = (isLari && !S.kecebur && !S.fotoFinish && !S.ditangkap) ? (S.wheelie || 0) : 0;
-  pemain.position.set(pxDunia, yP + turunKecebur + lompat*Math.abs(Math.sin(kini/210))*.55, -S.m);
+  const sapaT = (!S.jalan && _sapaLoncat > 0) ? Math.max(0, 1 - (kini - _sapaLoncat) / 280) : 0;
+  if (_sapaLoncat > 0 && sapaT <= 0) _sapaLoncat = 0;
+  const loncatSapa = sapaT > 0 ? Math.sin(sapaT * Math.PI) * 0.24 : 0;
+  pemain.position.set(pxDunia, yP + turunKecebur + lompat*Math.abs(Math.sin(kini/210))*.55 + loncatSapa, -S.m);
   pemain.rotation.order = "YXZ";
   pemain.rotation.x = (S.kecebur === "salju" ? -Math.min(.35, S.keceburT * .8) : Math.atan(miring(S.m))) + (isLari || S.ditangkap ? 0 : (S.wheelie || 0) * 0.48);
   if (S.kecebur === "banjir"){
@@ -1461,6 +1464,38 @@ if ($("tabKontrol"))  $("tabKontrol").onclick  = () => bukaTabModal("Kontrol");
 if ($("tutupModal"))  $("tutupModal").onclick  = tutupModal;
 if ($("modalSetting")) $("modalSetting").addEventListener("click", e => { if (e.target === $("modalSetting")) tutupModal(); });
 addEventListener("keydown", e => { if (e.key === "Escape"){ tutupCaraMain(); tutupModal(); tutupGayane(); } });
+// Ketuk karakter 3D di menu utama -> bunyi SFX "iwak tempek" + animasi loncat kecil
+let _sapaLoncat = 0;
+const _rayMenu = new THREE.Raycaster(), _ndcMenu = new THREE.Vector2(), _boxPemain = new THREE.Box3();
+function kenaKarakterMenu(clientX, clientY){
+  if (S.jalan || modeGayane || !pemain || !camera) return false;
+  const menuEl = $("menu");
+  if (!menuEl || menuEl.classList.contains("sembunyi") || menuEl.classList.contains("tertutup")) return false;
+  const rect = renderer.domElement.getBoundingClientRect();
+  if (!rect.width || !rect.height) return false;
+  _ndcMenu.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  _ndcMenu.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  pemain.updateMatrixWorld(true);
+  _rayMenu.setFromCamera(_ndcMenu, camera);
+  if (_rayMenu.intersectObject(pemain, true).length > 0) return true;
+  _boxPemain.setFromObject(pemain);
+  return _rayMenu.ray.intersectsBox(_boxPemain);
+}
+if ($("menu")){
+  $("menu").addEventListener("pointerdown", e => {
+    if (e.target.closest(".kartu, h1, button, input")) return;
+    if (kenaKarakterMenu(e.clientX, e.clientY)){
+      _sapaLoncat = performance.now();
+      if (typeof window.putarSfxTap === "function") window.putarSfxTap();
+    }
+  });
+  $("menu").addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    const atasUI = !!e.target.closest(".kartu, h1, button, input");
+    $("menu").style.cursor = (!atasUI && kenaKarakterMenu(e.clientX, e.clientY)) ? "pointer" : "";
+  });
+}
+
 ukur(); baru(); pilih(pilihan); tampilMenu();
 if (typeof BGM !== "undefined") BGM.siapkan();
 if (typeof ANALITIK !== "undefined") ANALITIK.buka();
