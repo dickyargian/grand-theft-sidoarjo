@@ -103,6 +103,20 @@ function buatWave(ctx, namaSpek) {
   return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
 }
 
+// Daftar pilihan suara klakson (tab Klakson di menu Gayane)
+const KLAKSON_LIST = [
+  { id:"bawaan",     nama:"Bawaan Kendaraan", ket:"Suara klakson asli tiap kendaraan (motor, bel sepeda, peluit, selis, celeng).", pesan:"" },
+  { id:"iwaktempek", nama:"Iwak Tempek!",     ket:"Rekaman viral 'Iwak tempek!' — bikin satu jalanan langsung noleh.", pesan:"IWAK TEMPEK!!" },
+  { id:"hihu",       nama:"Hihu!",            ket:"Suara klakson nyentrik 'Hihu!' andalan warga Sidoarjo.", pesan:"HIHUUU!!" },
+  { id:"telolet",    nama:"Telolet Basuri",   ket:"Klakson bus Basuri 6 nada, bikin bocil pinggir jalan sorak!", pesan:"TELOLET BASURI!! Om, telolet Om!" },
+  { id:"bebek",      nama:"Bebek Karet",      ket:"Kwek-kwek! Klakson bebek karet mainan yang imut tapi bikin kaget.", pesan:"KWEK KWEK! Misi, Rek!" },
+  { id:"ayam",       nama:"Ayam Karet",       ket:"Suara mainan ayam karet melengking turun paling nyebelin.", pesan:"KUUU-AAAK!! Minggir, Rek!" },
+  { id:"sapi",       nama:"Klakson Sapi",     ket:"Mooooo! Klakson truk pantura bersuara sapi melenguh.", pesan:"MOOOOO!! Awas lewat!" },
+  { id:"badut",      nama:"Terompet Badut",   ket:"Honk-honk! Dua tiupan terompet badut kocak.", pesan:"HONK-HONK! Permisi!" },
+  { id:"strobo",     nama:"Tot-Wuk Patwal",   ket:"Klakson strobo mobil ugal — balas nge-dim di jalanan!", pesan:"TOT-WUK!! Minggir semua!" },
+  { id:"oink",       nama:"Babi Ngamuk",      ket:"Ngrok oink ala CB Celeng, bisa dipasang di kendaraan apa saja!", pesan:"NGROK!! OINK!! Awas minggir!" }
+];
+
 const SUARA = {
   bisu: baca("gts.bisu", "0") === "1",
   motorId: "vario",
@@ -686,6 +700,142 @@ const SUARA = {
     g.gain.value = 0.22;
     src.connect(g).connect(keluaran());
     src.start();
+  },
+  klaksonCache: {},
+  putarBerkasKlakson(url, vol = 0.65) {
+    if (!this.aktif() || !ac) return;
+    const hit = this.klaksonCache[url];
+    if (hit && hit.buf) {
+      try {
+        const src = ac.createBufferSource(), g = ac.createGain();
+        src.buffer = hit.buf;
+        g.gain.value = vol;
+        src.connect(g).connect(keluaran());
+        src.start();
+        return;
+      } catch (e) {}
+    }
+    // Putar langsung lewat HTMLAudio pada klik pertama selagi buffer didecode agar langsung berbunyi
+    try { const a = new Audio(url); a.volume = Math.min(1, vol + 0.2); a.play().catch(() => {}); } catch (e) {}
+    if (!hit) {
+      this.klaksonCache[url] = { muat: true, buf: null };
+      fetch(url)
+        .then(r => r.ok ? r.arrayBuffer() : null)
+        .then(ab => ab && ac ? ac.decodeAudioData(ab).catch(() => null) : null)
+        .then(buf => { if (buf) this.klaksonCache[url].buf = buf; })
+        .catch(() => {});
+    }
+  },
+  klaksonBebek() {
+    if (!this.aktif() || !ac) return;
+    [0, 0.19].forEach(dt => {
+      const t = ac.currentTime + dt;
+      const o = ac.createOscillator(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(520, t);
+      o.frequency.exponentialRampToValueAtTime(340, t + 0.13);
+      bp.type = "bandpass"; bp.Q.value = 5.5;
+      bp.frequency.setValueAtTime(1650, t);
+      bp.frequency.exponentialRampToValueAtTime(880, t + 0.13);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.32, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      o.connect(bp).connect(g).connect(keluaran());
+      o.start(t); o.stop(t + 0.16);
+    });
+  },
+  klaksonAyam() {
+    if (!this.aktif() || !ac) return;
+    const t = ac.currentTime;
+    const o = ac.createOscillator(), lfo = ac.createOscillator(), lfoG = ac.createGain();
+    const bp = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(760, t);
+    o.frequency.linearRampToValueAtTime(980, t + 0.12);
+    o.frequency.exponentialRampToValueAtTime(290, t + 0.72);
+    lfo.frequency.value = 28; lfoG.gain.value = 32;
+    lfo.connect(lfoG).connect(o.frequency);
+    bp.type = "bandpass"; bp.Q.value = 3.8;
+    bp.frequency.setValueAtTime(1850, t);
+    bp.frequency.exponentialRampToValueAtTime(720, t + 0.72);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.28, t + 0.05);
+    g.gain.setValueAtTime(0.25, t + 0.50);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.76);
+    o.connect(bp).connect(g).connect(keluaran());
+    o.start(t); lfo.start(t); o.stop(t + 0.78); lfo.stop(t + 0.78);
+  },
+  klaksonSapi() {
+    if (!this.aktif() || !ac) return;
+    const t = ac.currentTime;
+    const o = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(145, t);
+    o.frequency.linearRampToValueAtTime(168, t + 0.22);
+    o.frequency.exponentialRampToValueAtTime(108, t + 0.82);
+    lp.type = "bandpass"; lp.Q.value = 3.2;
+    lp.frequency.setValueAtTime(340, t);
+    lp.frequency.linearRampToValueAtTime(680, t + 0.25);
+    lp.frequency.exponentialRampToValueAtTime(310, t + 0.82);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.38, t + 0.08);
+    g.gain.setValueAtTime(0.32, t + 0.58);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+    o.connect(lp).connect(g).connect(keluaran());
+    o.start(t); o.stop(t + 0.88);
+  },
+  klaksonBadut() {
+    if (!this.aktif() || !ac) return;
+    [[0, 466, 0.14], [0.18, 523, 0.20]].forEach(([dt, f, dur]) => {
+      const t = ac.currentTime + dt;
+      [1, 1.49, 2.02].forEach((mul, idx) => {
+        const o = ac.createOscillator(), bp = ac.createBiquadFilter(), g = ac.createGain();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(f * mul * 0.96, t);
+        o.frequency.linearRampToValueAtTime(f * mul, t + 0.04);
+        bp.type = "bandpass"; bp.frequency.value = 1250; bp.Q.value = 2.4;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.16 / (idx + 1), t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(bp).connect(g).connect(keluaran());
+        o.start(t); o.stop(t + dur + 0.02);
+      });
+    });
+  },
+  klaksonBasuri() {
+    if (!this.aktif() || !ac) return;
+    // Melodi klakson Basuri 6 nada khas bus pariwisata Jawa Timur
+    const nada = [[587,0,.11],[659,.11,.11],[784,.22,.14],[659,.37,.11],[784,.48,.12],[880,.60,.24]];
+    nada.forEach(([f, dt, dur]) => {
+      const t = ac.currentTime + dt;
+      const o1 = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
+      o1.type = "sawtooth"; o2.type = "square";
+      o1.frequency.setValueAtTime(f, t); o2.frequency.setValueAtTime(f * 1.006, t);
+      lp.type = "lowpass"; lp.frequency.value = 2200;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o1.connect(lp); o2.connect(lp); lp.connect(g).connect(keluaran());
+      o1.start(t); o2.start(t); o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+    });
+  },
+  klaksonPilihan(id, mp) {
+    if (!this.aktif()) return;
+    if (id === "iwaktempek") { this.putarBerkasKlakson("aset/suara/loading_tap.mp3?v=71", 0.72); return; }
+    if (id === "hihu")       { this.putarBerkasKlakson("aset/suara/klakson_hihu.mp3?v=72", 0.72); return; }
+    if (id === "telolet")    { this.klaksonBasuri(); return; }
+    if (id === "bebek")      { this.klaksonBebek(); return; }
+    if (id === "ayam")       { this.klaksonAyam(); return; }
+    if (id === "sapi")       { this.klaksonSapi(); return; }
+    if (id === "badut")      { this.klaksonBadut(); return; }
+    if (id === "strobo")     { this.totWuk(); return; }
+    if (id === "oink")       { this.putarBerkasKlakson("aset/suara/celeng_oink.mp3", 0.68); return; }
+    // Bawaan kendaraan
+    if (mp && mp.lari)         { this.peluit(); return; }
+    if (mp && mp.celeng)       { this.suaraBabi(0.48, 1.0); return; }
+    if (mp && mp.listrik)      { this.klaksonSelis(); return; }
+    if (mp && mp.gowes)        { this.belSepeda(); return; }
+    this.tin();
   },
   klaksonUgalAktif: null,
   stopTotWuk() {

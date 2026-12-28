@@ -18,6 +18,7 @@ const BGM = (() => {
   let noiseBuf = null;
   let boostAktif = false;
   let jedaAktif = false;
+  let finishAktif = false;
 
   const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -233,16 +234,19 @@ const BGM = (() => {
     if (!bus || !ac) return;
     const t = ac.currentTime;
     const bisuTotal = (typeof SUARA !== "undefined" && SUARA.bisu) || !nyala || document.hidden;
-    const base = mode === "menu" ? 0.155 : mode === "kejar" ? 0.165 : 0.145;
-    const targetVol = bisuTotal ? 0.0001 : (jedaAktif ? base * 0.32 : base);
+    const base = finishAktif ? 0.54
+      : mode === "menu" ? 0.46
+      : mode === "kejar" ? 0.33
+      : 0.28;
+    const targetVol = bisuTotal ? 0.0001 : (jedaAktif ? base * 0.34 : base);
     bus.vol.gain.setTargetAtTime(targetVol, t, bisuTotal ? 0.04 : 0.12);
 
     // Auto-ducking lembut saat ada suara omongan tokoh (UCAPAN)
     const adaSuara = typeof UCAPAN !== "undefined" && (UCAPAN.bicara("dekat") || UCAPAN.bicara("warga"));
-    bus.duck.gain.setTargetAtTime(adaSuara ? 0.38 : 1.0, t, adaSuara ? 0.05 : 0.18);
+    bus.duck.gain.setTargetAtTime(adaSuara ? 0.30 : 1.0, t, adaSuara ? 0.05 : 0.18);
 
-    // Filter sedikit lebih terbuka saat BOOST atau kejaran polisi
-    const cutoff = mode === "kejar" ? 3600 : (mode === "jalan" && boostAktif ? 3400 : mode === "menu" ? 2100 : 2800);
+    // Filter sedikit lebih terbuka saat BOOST, finish, atau kejaran polisi
+    const cutoff = mode === "kejar" ? 3800 : finishAktif ? 3200 : (mode === "jalan" && boostAktif ? 3500 : mode === "menu" ? 2600 : 2900);
     bus.lp.frequency.setTargetAtTime(cutoff, t, 0.15);
   }
 
@@ -292,25 +296,26 @@ const BGM = (() => {
     if (!pastikanBus()) return;
     const t = ac.currentTime + 0.04;
     if (menang) {
-      // Fanfare 16-bit ceria saat sampai coffeeshop
-      [[60,0,.14],[64,.11,.14],[67,.22,.14],[72,.34,.42],[76,.34,.42]].forEach(([m, dt, d]) => {
-        nada(t + dt, midiHz(m), d, "square", 0.09);
-        nada(t + dt, midiHz(m), d + 0.05, "triangle", 0.10);
+      // Fanfare 16-bit ceria & lantang saat sampai coffeeshop
+      [[60,0,.16],[64,.11,.16],[67,.22,.16],[72,.34,.48],[76,.34,.48]].forEach(([m, dt, d]) => {
+        nada(t + dt, midiHz(m), d, "square", 0.16);
+        nada(t + dt, midiHz(m), d + 0.05, "triangle", 0.18);
       });
     } else {
       // Kadens turun singkat saat gagal ngopi
-      [[62,0,.16],[60,.16,.16],[57,.32,.36]].forEach(([m, dt, d]) => {
-        nada(t + dt, midiHz(m), d, "triangle", 0.11);
+      [[62,0,.18],[60,.16,.18],[57,.32,.40]].forEach(([m, dt, d]) => {
+        nada(t + dt, midiHz(m), d, "triangle", 0.16);
       });
     }
   }
 
-  function perbarui(jalan, jeda, kejar, boost) {
-    const j = !!jeda, b = !!boost;
+  function perbarui(jalan, jeda, kejar, boost, finish) {
+    const j = !!jeda, b = !!boost, f = !!finish;
     const target = !jalan ? "menu" : (kejar ? "kejar" : "jalan");
-    const berubah = (j !== jedaAktif) || (b !== boostAktif) || (target !== mode);
+    const berubah = (j !== jedaAktif) || (b !== boostAktif) || (f !== finishAktif) || (target !== mode);
     jedaAktif = j;
     boostAktif = b;
+    finishAktif = f;
     if (target !== mode) setMode(target);
     else if (berubah) perbaruiGain();
   }

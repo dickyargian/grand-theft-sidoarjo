@@ -264,25 +264,38 @@
   #minimap { display:block; width:100%; height:186px; }
   #minimapWrap.strava #minimap { height:200px; }
 
-  /* Layar finish: foto di depan coffeeshop + ringkasan perjalanan */
-  #hasil.stravaMode { padding:0; pointer-events:none; }
-  #hasil.stravaMode .kartu { display:none; }
-  #stravaOverlay { display:none; width:100%; height:100%; flex-direction:column; justify-content:space-between; align-items:center; padding:calc(22px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); text-align:center; color:#fff; pointer-events:none; }
+  /* Layar finish & layar gagal ala GTA (APESSS / KECEKEL PAKPOL): tanpa kotak pop-up, karakter terlihat penuh, tombol di bawah */
+  #hasil.stravaMode, #hasil.gtaMode { padding:0; pointer-events:none; overflow:hidden; }
+  #hasil.stravaMode #gtaOverlay, #hasil.gtaMode #stravaOverlay { display:none; }
+  #gtaOverlay { display:none; width:100%; height:100%; flex-direction:column; justify-content:space-between; align-items:center; padding:calc(28px + env(safe-area-inset-top)) 0 calc(16px + env(safe-area-inset-bottom)); text-align:center; pointer-events:none; }
+  #hasil.gtaMode #gtaOverlay { display:flex; }
+  #hasil.gtaMode.apesss { background:radial-gradient(ellipse at 50% 52%, transparent 38%, rgba(28,8,10,.55) 100%); }
+  #hasil.gtaMode.kecekel { background:radial-gradient(ellipse at 50% 52%, transparent 38%, rgba(10,18,38,.56) 100%); }
+  .gtaBanner { width:100%; padding:14px 16px 16px; background:linear-gradient(90deg, rgba(12,16,24,.35), rgba(12,16,24,.82) 18%, rgba(12,16,24,.82) 82%, rgba(12,16,24,.35)); border-top:3px solid rgba(255,66,56,.78); border-bottom:3px solid rgba(255,66,56,.78); animation:gtaMasuk .36s cubic-bezier(.16,1,.3,1) both; }
+  #hasil.kecekel .gtaBanner { border-top-color:rgba(76,181,255,.88); border-bottom-color:rgba(255,66,56,.85); }
+  @keyframes gtaMasuk { from { transform:scale(1.24); opacity:0; } to { transform:scale(1); opacity:1; } }
+  #judul { font-size:clamp(54px, 13vw, 102px); line-height:.92; letter-spacing:4px; color:#ff4238; text-shadow:0 4px 0 var(--tinta), var(--garisHuruf), 0 0 26px rgba(255,55,45,.55); margin:0; }
+  #hasil.kecekel #judul { font-size:clamp(40px, 10vw, 84px); letter-spacing:3px; color:#4cb5ff; text-shadow:0 4px 0 var(--tinta), var(--garisHuruf), 0 0 26px rgba(56,163,255,.65); }
+  #rincian { margin:8px auto 0; max-width:min(540px, calc(100% - 28px)); font-size:clamp(18px, 4.2vw, 24px); line-height:1.18; color:var(--putih); text-shadow:var(--garisHuruf); white-space:pre-line; }
+  .gtaBottom { pointer-events:auto; width:min(460px, calc(100% - 28px)); display:grid; grid-template-columns:1.35fr 1fr; gap:12px; }
+  .gtaBottom .utama { min-height:48px; font-size:24px; }
+  .gtaBottom .gtaSub { min-height:48px; font-size:22px; margin-top:0; }
+  #stravaOverlay { display:none; width:100%; height:100%; flex-direction:column; justify-content:space-between; align-items:center; padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); text-align:center; color:#fff; pointer-events:none; }
   #hasil.stravaMode #stravaOverlay { display:flex; }
-  .stStats { display:flex; flex-direction:column; align-items:center; gap:6px; text-shadow:var(--garisHuruf); }
-  .stLbl { font-size:20px; }
-  .stVal { font-size:46px; line-height:1; margin-bottom:2px; }
-  .stRow2 { display:flex; gap:26px; justify-content:center; margin-top:2px; }
-  .stRow2 .stVal { font-size:32px; }
-  #stravaRouteCv { display:block; margin:4px auto 0; image-rendering:pixelated; }
-  .stLogo { font-size:30px; letter-spacing:3px; }
-  .stSide { position:fixed; right:calc(8px + env(safe-area-inset-right)); top:calc(70px + env(safe-area-inset-top)); writing-mode:vertical-rl; pointer-events:none; font-size:20px; color:#fff; text-shadow:var(--garisHuruf); max-height:calc(100dvh - 250px); overflow:hidden; white-space:nowrap; padding:4px; }
+  .stStats { display:flex; flex-direction:column; align-items:center; gap:2px; text-shadow:var(--garisHuruf); }
+  .stLbl { font-size:17px; }
+  .stVal { font-size:36px; line-height:1; margin-bottom:1px; }
+  .stRow2 { display:flex; gap:22px; justify-content:center; margin-top:1px; }
+  .stRow2 .stVal { font-size:26px; }
+  #stravaRouteCv { display:block; margin:2px auto 0; width:136px; height:76px; image-rendering:pixelated; }
+  .stLogo { font-size:24px; letter-spacing:3px; }
+  .stSide { position:fixed; right:calc(8px + env(safe-area-inset-right)); top:calc(70px + env(safe-area-inset-top)); writing-mode:vertical-rl; pointer-events:none; font-size:18px; color:#fff; text-shadow:var(--garisHuruf); max-height:calc(100dvh - 230px); overflow:hidden; white-space:nowrap; padding:4px; }
   .stBottom { pointer-events:auto; width:min(540px,100%); }
-  #stRekor { margin-bottom:12px; font-size:22px; line-height:1.1; text-shadow:var(--garisHuruf); }
+  #stRekor { margin-bottom:8px; font-size:20px; line-height:1.1; text-shadow:var(--garisHuruf); }
   #stRekor.baru { color:var(--kuning); }
-  .stBtns { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; width:100%; }
-  .stBtns .utama { width:auto; flex:1 1 100%; }
-  .stBtns .stSub { flex:1; }
+  .stBtns { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; width:100%; }
+  .stBtns .utama { width:auto; flex:1 1 100%; min-height:46px; font-size:24px; }
+  .stBtns .stSub { flex:1; min-height:42px; font-size:18px; }
 
   /* Layar muat: naik motor melewati senja Sidoarjo. Semua gerak memakai transform agar tetap mulus saat mesin 3D disiapkan.
      --u = ukuran satu pixel gambar, --kaki = tinggi bidang bar di bawah jalan. Gambar dibuat oleh alat/logo.py */
@@ -586,6 +599,7 @@
     </div>
     <div class="gayaneTabs" role="tablist" aria-label="Kategori Gayane">
       <button id="gtab_kendaraan" type="button" role="tab" aria-selected="true">Kendaraan</button>
+      <button id="gtab_klakson"   type="button" role="tab" aria-selected="false">Klakson</button>
       <button id="gtab_gaya"      type="button" role="tab" aria-selected="false">Gaya Boost</button>
       <button id="gtab_preset"    type="button" role="tab" aria-selected="false">Preset</button>
       <button id="gtab_atasan"    type="button" role="tab" aria-selected="false">Atasan</button>
@@ -609,6 +623,15 @@
           <input id="nama" maxlength="12" placeholder="Tulis namamu" autocomplete="off" aria-label="Nama tokoh">
         </div>
         <div id="spekMotor" class="spekBox" aria-label="Spesifikasi motor"></div>
+      </div>
+
+      <div id="gpan_klakson" class="sembunyi">
+        <div class="pickLbl kecil">
+          <span>Suara klakson (TIN!)</span>
+          <button id="tesKlaksonBtn" type="button" class="miniAct"><i class="ik" data-i="tin"></i>Tes Bunyi</button>
+        </div>
+        <div id="tokoKlakson" class="toko" aria-label="Pilih suara klakson"></div>
+        <p id="ketKlakson" aria-live="polite" style="margin-top:8px"></p>
       </div>
 
       <div id="gpan_gaya" class="sembunyi">
@@ -779,11 +802,15 @@
 </div>
 
 <div id="hasil" class="layar sembunyi">
-  <div class="kartu">
-    <h2 id="judul"></h2>
-    <p id="rincian" style="white-space:pre-line;margin-bottom:14px"></p>
-    <button id="lagi" class="utama"><i class="ik" data-i="ulang"></i>Ulangi stage ini</button>
-    <button id="keMenu" class="penuh"><i class="ik" data-i="rumah"></i>Ke menu</button>
+  <div id="gtaOverlay">
+    <div class="gtaBanner">
+      <h2 id="judul"></h2>
+      <p id="rincian"></p>
+    </div>
+    <div class="gtaBottom">
+      <button id="lagi" class="utama"><i class="ik" data-i="ulang"></i>Ulangi</button>
+      <button id="keMenu" class="gtaSub"><i class="ik" data-i="rumah"></i>Menu</button>
+    </div>
   </div>
   <div id="stravaOverlay">
     <div class="stStats">
@@ -815,15 +842,15 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="js/stage.js?v=61"></script>
 <script src="js/ikon.js?v=69"></script>
-<script src="js/suara.js?v=69"></script>
+<script src="js/suara.js?v=72"></script>
 <script src="js/ucapan.js?v=65"></script>
-<script src="js/bgm.js?v=70"></script>
+<script src="js/bgm.js?v=72"></script>
 <script src="js/mesin.js?v=54"></script>
 <script src="js/pixel.js?v=53"></script>
 <script src="js/jalan.js?v=54"></script>
 <script src="js/model.js?v=54"></script>
 <script src="js/glb.js?v=63"></script>
-<script src="js/karakter.js?v=65"></script>
+<script src="js/karakter.js?v=72"></script>
 <script src="js/rambu.js?v=29"></script>
 <script src="js/prop.js?v=9"></script>
 <script src="js/landmark.js?v=18"></script>
@@ -835,8 +862,8 @@
 <script src="js/kombo.js?v=61"></script>
 <script src="js/polisi.js?v=62"></script>
 <script src="js/analitik.js?v=68"></script>
-<script src="js/inti.js?v=70"></script>
+<script src="js/inti.js?v=72"></script>
 <script src="js/gayaboost.js?v=62"></script>
-<script src="js/tampil.js?v=71"></script>
+<script src="js/tampil.js?v=72"></script>
 </body>
 </html>

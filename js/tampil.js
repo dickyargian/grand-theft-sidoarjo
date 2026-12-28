@@ -196,11 +196,16 @@ function gambar(kini){
   const jarakK = (modeGrafis === "ringan" ? 100 : IS_HP ? 108 : 128)*mutu.jarak;
   scene.fog.near = scene.userData.kabut[0]*mutu.jarak; scene.fog.far = scene.userData.kabut[1]*mutu.jarak;
   for (const p of pemandangan){ const d = p.m - S.m; p.obj.visible = !p.obj.userData.hilang && d + (p.panjang || 0) > -16 && d < jarakP; }
+  const adeganAkhir = !!(S.fotoFinish || S.gagalMode || S.ditangkap);
   for (const k of S.kendaraan){
-    const bkx = belokJalan(k.m), sk = sudutJalan(k.m);
-    k.obj.position.set(k.x + bkx, tinggi(k.m), -k.m);
+    const bkx = belokJalan(k.m), sk = sudutJalan(k.m), dKm = k.m - S.m;
+    // Saat finish / kecelakaan APESSS / ditangkap PJR, kendaraan NPC minggir jauh agar tidak menghalangi kamera & karakter
+    const dekatAkhir = adeganAkhir && Math.abs(dKm) < 42;
+    const xTampil = dekatAkhir ? ((k.x >= S.x ? 1 : -1) * Math.max(Math.abs(k.x), 6.8)) : k.x;
+    k.obj.position.set(xTampil + bkx, tinggi(k.m), -k.m);
     k.obj.rotation.set(k.lawanArah ? -Math.atan(miring(k.m + 1)) : Math.atan(miring(k.m + 1)), -sk + (k.lawanArah ? Math.PI : 0), 0, "YXZ");
-    k.obj.visible = k.m + k.p - S.m > -.9 && k.m - S.m < jarakK; // yang sudah lewat atau tertelan kabut tidak digambar
+    const halangiAdegan = adeganAkhir && Math.abs(dKm) < 26;
+    k.obj.visible = !halangiAdegan && dKm + k.p > -.9 && dKm < jarakK; // yang menghalangi adegan akhir / tertelan kabut disembunyikan
     if (k.emak){
       const kedip = Math.floor(kini / 220) % 2 === 0;
       k.obj.traverse(o => { if (o.userData && o.userData.sein) o.visible = kedip; });
@@ -217,38 +222,41 @@ function gambar(kini){
   }
   for (const r of S.rintangan) { r.obj.position.set(r.x + belokJalan(r.m), tinggi(r.m), -r.m); r.obj.rotation.set(Math.atan(miring(r.m)), -sudutJalan(r.m), 0, "YXZ"); }
 
-  const belok = S.parkir ? (S.v > 0.6 ? -0.55 : 0) : (S.kecebur || S.ditangkap) ? 0 : ((tahan.kanan?1:0) - (tahan.kiri?1:0));
+  const ndlosorAktif = S.gagalMode === "apesss";
+  const belok = S.parkir ? (S.v > 0.6 ? -0.55 : 0) : (S.kecebur || S.ditangkap || ndlosorAktif) ? 0 : ((tahan.kanan?1:0) - (tahan.kiri?1:0));
   const bpx = belokJalan(S.m), sp = sudutJalan(S.m), pxDunia = S.x + bpx;
   const turunKecebur = S.kecebur === "banjir" ? -Math.min(.26, S.keceburT * .5) : 0;
-  const isLari = !!motorAktif().lari, lompat = (isLari && !S.kecebur && !S.fotoFinish && !S.ditangkap) ? (S.wheelie || 0) : 0;
+  const isLari = !!motorAktif().lari, lompat = (isLari && !S.kecebur && !S.fotoFinish && !S.ditangkap && !ndlosorAktif) ? (S.wheelie || 0) : 0;
   const sapaT = (!S.jalan && _sapaLoncat > 0) ? Math.max(0, 1 - (kini - _sapaLoncat) / 280) : 0;
   if (_sapaLoncat > 0 && sapaT <= 0) _sapaLoncat = 0;
   const loncatSapa = sapaT > 0 ? Math.sin(sapaT * Math.PI) * 0.24 : 0;
   pemain.position.set(pxDunia, yP + turunKecebur + lompat*Math.abs(Math.sin(kini/210))*.55 + loncatSapa, -S.m);
   pemain.rotation.order = "YXZ";
-  pemain.rotation.x = (S.kecebur === "salju" ? -Math.min(.35, S.keceburT * .8) : Math.atan(miring(S.m))) + (isLari || S.ditangkap ? 0 : (S.wheelie || 0) * 0.48);
-  if (S.kecebur === "banjir"){
+  pemain.rotation.x = ndlosorAktif ? Math.atan(miring(S.m)) : ((S.kecebur === "salju" ? -Math.min(.35, S.keceburT * .8) : Math.atan(miring(S.m))) + (isLari || S.ditangkap ? 0 : (S.wheelie || 0) * 0.48));
+  if (ndlosorAktif){
+    pemain.rotation.z = 0;
+  } else if (S.kecebur === "banjir"){
     pemain.rotation.z = Math.min(.48, S.keceburT * 1.1) + Math.sin(kini/90) * .08;
   } else {
     pemain.rotation.z += (-belok*.2 + (pemain.userData.rig.keadaan.goyang || 0) - pemain.rotation.z) * .15;
   }
-  const targetYaw = S.fotoFinish ? (-sp + 0.35) : S.ditangkap ? (-sp - 0.12) : S.parkir ? (-sp + 0.55) : (-sp - belok*.08);
-  pemain.rotation.y += (targetYaw - pemain.rotation.y) * (S.fotoFinish ? 1 : .15);
-  const povAktif = (modeKamera === "pov") && (S.jalan || S.m > 0) && !S.fotoFinish && !S.parkir && !S.kecebur && !S.ditangkap;
-  pemain.visible = povAktif ? true : !(S.kebal > 1.2 && Math.floor(S.t*12) % 2);
+  const targetYaw = S.fotoFinish ? (-sp + 0.35) : S.ditangkap ? (-sp - 0.12) : ndlosorAktif ? (-sp + 0.18) : S.parkir ? (-sp + 0.55) : (-sp - belok*.08);
+  pemain.rotation.y += (targetYaw - pemain.rotation.y) * (S.fotoFinish || ndlosorAktif ? 1 : .15);
+  const povAktif = (modeKamera === "pov") && (S.jalan || S.m > 0) && !S.fotoFinish && !S.parkir && !S.kecebur && !S.ditangkap && !ndlosorAktif;
+  pemain.visible = (povAktif || ndlosorAktif || S.ditangkap || S.fotoFinish) ? true : !(S.kebal > 1.2 && Math.floor(S.t*12) % 2);
   setVisibilitasRigPOV(pemain.userData.rig, povAktif);
   const dalamBanjir = typeof BANJIR !== "undefined" && BANJIR.some(b => S.m >= b.dari && S.m <= b.sampai);
   const basah = dalamBanjir || S.rintangan.some(r => !r.bolong && Math.abs(r.m - S.m) < 1.6 && Math.abs(r.x - S.x) < r.w/2 + .2);
   bayangPemain.scale.set(isLari ? .7 : .85, isLari ? .8 : 2.3, 1);
   bayangPemain.position.set(pxDunia, yP + .03, -S.m); bayangPemain.rotation.x = -Math.PI/2 + Math.atan(miring(S.m));
   const fotoShowroom = typeof modeGayane !== "undefined" && modeGayane && typeof modeFotoGayane !== "undefined" && modeFotoGayane;
-  bayangKaki.visible = !isLari && Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish && !fotoShowroom && !S.ditangkap; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
+  bayangKaki.visible = !isLari && Math.abs(S.v) < 1 && !S.kecebur && !S.fotoFinish && !fotoShowroom && !S.ditangkap && !ndlosorAktif; bayangKaki.position.set(pxDunia - .36, yP + .032, -S.m - .02);
   // Gaya Boost (js/gayaboost.js): keluar selama boost, berhenti saat nabrak, standing, kecebur, atau ditangkap; diperagakan juga di tab Gaya Boost
   const pamerGaya = typeof modeGayane !== "undefined" && modeGayane && !fotoShowroom && gayaneTabAktif === "gaya" && !S.jalan;
   const boostKini = S.boosting && S.jalan, gayaKini = gayaBoostKini(kelasGaya(motorAktif()), boostKini, pamerGaya ? kini : 0);
-  const bolehGaya = pamerGaya || (boostKini && !S.kecebur && !S.parkir && !S.fotoFinish && !S.ditangkap && S.kebal <= .6 && (S.wheelie || 0) < .2);
+  const bolehGaya = pamerGaya || (boostKini && !S.kecebur && !S.parkir && !S.fotoFinish && !S.ditangkap && !ndlosorAktif && S.kebal <= .6 && (S.wheelie || 0) < .2);
   if (pamerGaya) bayangKaki.visible = false;
-  animasi(pemain.userData.rig, {v:pamerGaya ? 8 : Math.abs(S.v), belok, gaya:bolehGaya && !povAktif ? gayaKini : null, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, foto:S.fotoFinish || fotoShowroom, poseFoto:fotoShowroom ? poseFotoAktif : "santai", ditangkap:!!S.ditangkap, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:pamerGaya ? kini/125 : S.m, boost:(boostKini || pamerGaya) && (povAktif || gayaKini === "ninja"), pov:povAktif && mataPOV(pemain.userData.rig.pose)});
+  animasi(pemain.userData.rig, {v:pamerGaya ? 8 : Math.abs(S.v), belok, gaya:bolehGaya && !povAktif ? gayaKini : null, kena:S.kebal > .6 ? S.kebal - .6 : 0, basah, kecebur:S.kecebur, ndlosor:ndlosorAktif, gagalT:S.gagalT || 0, foto:S.fotoFinish || fotoShowroom, poseFoto:fotoShowroom ? poseFotoAktif : "santai", ditangkap:!!S.ditangkap, wheelie:S.wheelie || 0, miring:miring(S.m), t:kini/1000, jarak:pamerGaya ? kini/125 : S.m, boost:(boostKini || pamerGaya) && (povAktif || gayaKini === "ninja"), pov:povAktif && mataPOV(pemain.userData.rig.pose)});
   pemain.userData.lampu.material = (tahan.rem || S.parkir) ? M.remNyala : M.rem;
 
   // Efek asap knalpot (2-tak selalu ngebul, semua motor makin ngebul saat BOOST!) & api knalpot / api ban sepeda!
@@ -396,7 +404,7 @@ function gambar(kini){
   }
   // Efek strobo biru-merah samar dari belakang, sirine PJR, mobil PJR mengejar, & adegan ditangkap!
   const stroboEl = $("stroboPolisi");
-  const pjrAktif = S.jalan && !S.jeda && (S.kejarPolisi || S.ditangkap);
+  const pjrAktif = ((S.jalan && !S.jeda) || S.gagalMode === "kecekel") && (S.kejarPolisi || S.ditangkap);
   const pjrObj = pjrAktif ? pastikanPolisiPJR() : null;
   if (pjrAktif){
     const dekatPJR = S.ditangkap ? 1.0 : Math.max(0, Math.min(1, 1 - (S.jarakPolisi || 0) / 100));
@@ -412,7 +420,7 @@ function gambar(kini){
     lampuDimUgal.position.set(pxDunia + (biruNyala ? -1.4 : 1.4), yP + 2.1, -S.m + (S.ditangkap ? -2.2 : 3.2));
     lampuDimUgal.intensity = S.ditangkap ? 4.2 : (1.2 + dekatPJR * 3.8);
     if (typeof SUARA !== "undefined" && SUARA.updateSirine){
-      SUARA.updateSirine(S.kejarPolisi && !S.ditangkap, dekatPJR);
+      SUARA.updateSirine(S.jalan && S.kejarPolisi && !S.ditangkap, dekatPJR);
     }
     if (pjrObj){
       pjrObj.mobil.visible = true;
@@ -447,20 +455,31 @@ function gambar(kini){
     Object.values(UNIT_POLISI).forEach(u => { u.mobil.visible = u.petugas.visible = false; });
   }
 
-  if (S.ditangkap){
+  if (S.gagalMode === "apesss"){
+    // Kamera sinematik GTA WASTED: pelan mengorbit & agak naik menyorot karakter ndlosor + motor jatuh di aspal
     camera.up.set(0, 1, 0);
-    const dFov = tegak ? 64 : 52;
+    const wFov = tegak ? 60 : 50;
+    if (Math.abs(camera.fov - wFov) > .1){ camera.fov = wFov; camera.updateProjectionMatrix(); }
+    const gt = S.gagalT || 0;
+    const ang = -0.58 + Math.min(0.65, gt * 0.14);
+    const rad = tegak ? 4.35 : 3.85;
+    camera.position.set(pxDunia + Math.sin(ang) * rad, yP + 2.25 + Math.min(0.95, gt * 0.22), -S.m + Math.cos(ang) * rad);
+    camera.lookAt(pxDunia - 0.18, yP + 0.48, -S.m + 0.05);
+  } else if (S.ditangkap || S.gagalMode === "kecekel"){
+    camera.up.set(0, 1, 0);
+    const dFov = tegak ? 62 : 50;
     if (Math.abs(camera.fov - dFov) > .1){ camera.fov = dFov; camera.updateProjectionMatrix(); }
-    const tC = Math.min(1, S.ditangkapT / 1.4);
-    camera.position.set(pxDunia - 2.6 - tC * 1.1, yP + 2.15, -S.m + 4.4 - tC * 0.6);
-    camera.lookAt(pxDunia + 0.5, yP + 1.15, -S.m - 1.6);
+    const tC = Math.min(1, (S.ditangkapT || 1.4) / 1.4);
+    const orbitK = S.gagalMode === "kecekel" ? Math.sin((S.gagalT || 0) * 0.35) * 0.45 : 0;
+    camera.position.set(pxDunia - 2.6 - tC * 1.1 + orbitK, yP + 2.1, -S.m + 4.5 - tC * 0.5);
+    camera.lookAt(pxDunia + 0.35, yP + 1.05, -S.m - 1.2);
   } else if (S.fotoFinish){
     camera.up.set(0, 1, 0);
-    // Kamera potret rendah estetik: pemain berdiri bersampingan dengan kendaraan di bagian bawah, coffeeshop di belakang, dan langit luas di atas untuk overlay Strava!
-    const fFov = tegak ? 64 : 52;
+    // Kamera potret lapang: karakter & kendaraan tampil penuh di tengah layar di depan coffeeshop!
+    const fFov = tegak ? 60 : 50;
     if (Math.abs(camera.fov - fFov) > .1){ camera.fov = fFov; camera.updateProjectionMatrix(); }
-    camera.position.set(pxDunia + 3.6, yP + 1.38, -S.m + 4.1);
-    camera.lookAt(pxDunia - 0.8, yP + 2.35, -S.m - 1.4);
+    camera.position.set(pxDunia + 3.55, yP + 1.42, -S.m + 4.35);
+    camera.lookAt(pxDunia - 0.55, yP + (tegak ? 1.55 : 1.42), -S.m - 0.7);
   } else if (S.parkir){
     camera.up.set(0, 1, 0);
     // Sudut kamera cozy memperlihatkan pemain parkir di depan coffeeshop samping jalan!
@@ -855,7 +874,8 @@ let lalu = performance.now();
 function putar(kini){
   const ms = kini - lalu, dt = Math.min(.05, Math.max(0, ms/1000)); lalu = kini;
   if (S.jalan && !S.jeda && !document.hidden){ aturMutu(ms); maju(dt); hud(); }
-  if (typeof BGM !== "undefined") BGM.perbarui(S.jalan, S.jeda, S.kejarPolisi, S.boosting);
+  else if (S.gagalMode && !document.hidden){ S.gagalT = (S.gagalT || 0) + dt; }
+  if (typeof BGM !== "undefined") BGM.perbarui(S.jalan, S.jeda, S.kejarPolisi, S.boosting, S.fotoFinish);
   gambar(kini);
   requestAnimationFrame(putar);
 }
@@ -1042,7 +1062,31 @@ function renderGarasi(){
   buatBaris("tokoHelm",   HELM_LIST.filter(h => h.grup !== "topi"), helmAktif, "gts.helm", v => helmAktif = v);
   buatBaris("tokoTopi",   HELM_LIST.filter(h => h.grup === "topi"), helmAktif, "gts.helm", v => helmAktif = v);
   buatBaris("tokoCat",    CAT_LIST,    catAktif,    "gts.cat",    v => catAktif = v);
+  renderKlakson();
 }
+function renderKlakson(){
+  const w = $("tokoKlakson"); if (!w || typeof KLAKSON_LIST === "undefined") return;
+  const info = KLAKSON_LIST.find(k => k.id === klaksonAktif) || KLAKSON_LIST[0];
+  klaksonAktif = info.id;
+  if ($("ketKlakson")) $("ketKlakson").textContent = info.ket;
+  w.innerHTML = "";
+  KLAKSON_LIST.forEach(k => {
+    const b = document.createElement("button");
+    b.textContent = k.nama;
+    b.classList.toggle("aktif", k.id === klaksonAktif);
+    b.setAttribute("aria-pressed", k.id === klaksonAktif);
+    b.onclick = () => {
+      klaksonAktif = k.id;
+      tulis("gts.klakson", k.id);
+      renderKlakson();
+      if (typeof SUARA !== "undefined" && SUARA.klaksonPilihan) SUARA.klaksonPilihan(k.id, motorAktif());
+    };
+    w.appendChild(b);
+  });
+}
+if ($("tesKlaksonBtn")) $("tesKlaksonBtn").onclick = () => {
+  if (typeof SUARA !== "undefined" && SUARA.klaksonPilihan) SUARA.klaksonPilihan(klaksonAktif, motorAktif());
+};
 function labelSuasana(){                                        // tingkat kesulitan & waktu yang akan dimainkan
   const w = WAKTU_LIST.find(x => x.id === waktuPilihan) || WAKTU_LIST[0], nama = w.id === "auto" ? (LEVEL[level].waktuStage || "siang") : w.nama;
   return `${diffAktif().nama} · ${nama.charAt(0).toUpperCase() + nama.slice(1)}`;
@@ -1281,7 +1325,7 @@ if ($("stLagi"))   $("stLagi").onclick   = () => mulai(null);
 if ($("stMenu"))   $("stMenu").onclick   = () => { baru(); tampilMenu(); $("hasil").classList.add("sembunyi"); $("menu").classList.remove("sembunyi"); };
 // Layar Showroom 360° "Gayane" (Kendaraan + Outfit + Mode Foto 9 Pose) & Pop-up Pengaturan / Kontrol
 let modeGayane = false, modeFotoGayane = false, gayaneSpin = true, gayaneDrag = false, gayaneSudut = 0.55, gayaneKini = 0, gayaneDragX = 0, fotoZoom = 1.0;
-const GAYANE_TABS = ["kendaraan","gaya","preset","atasan","celana","tas","helm","topi","cat"];
+const GAYANE_TABS = ["kendaraan","klakson","gaya","preset","atasan","celana","tas","helm","topi","cat"];
 let gayaneTabAktif = "kendaraan";
 const POSE_FOTO_LIST = [
   { id:"santai",  nama:"Santai Kalcer" },

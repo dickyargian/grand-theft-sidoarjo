@@ -342,6 +342,8 @@ function buatPemain(i, motorId="kalcer", kustom={}){
     tas:gaya(d.tas,.8), uv:gaya(0x36383d,.75), manik:gaya(0xc2593f,.5), gantungan:gaya(0xd1a33a,.4,.5), kanvas:gaya(0x5e5346,.92), sadel:gaya(d.sadel,.65),
     aksenMat:gaya(d.aksen,.35,.5), helmTopi:null, cewek:d.cewek, outfitId, tasId, atasanGLB, atasanPakaiCewe:!!atasanCeweGLB, tasGLB };
   const akar = new THREE.Group();
+  const kendaraanGrup = new THREE.Group();
+  akar.add(kendaraanGrup);
   const roda = [], lari = motorId === "lari";
   if (lari && kustom.catWarna != null) T.sepatu = gaya(kustom.catWarna,.7);              // tanpa kendaraan: warna cat jadi warna sepatu
   const glbMotor = motorId && motorId !== "kalcer" && window.MOTOR_PEMAIN_GLB && window.MOTOR_PEMAIN_GLB[motorId];
@@ -371,7 +373,7 @@ function buatPemain(i, motorId="kalcer", kustom={}){
         if (lum > 0.14){ o.material = o.material.clone(); o.material.color.lerp(catCol, 0.72); }
       }
     });
-    akar.add(m);
+    kendaraanGrup.add(m);
     akar.userData.lampu = lampuGlb || { material: M.rem };
   } else if (lari){
     akar.userData.lampu = { material: M.rem };
@@ -382,7 +384,7 @@ function buatPemain(i, motorId="kalcer", kustom={}){
     m.traverse(o => { if (o.userData.roda) roda.push(o); if (o.name === "lampu") akar.userData.lampu = o; });
     const dinding = gaya(0xc9b28a,.8), geoDinding = new THREE.TorusGeometry(.215,.018,5,24);
     roda.forEach(r => { [-1,1].forEach(s => { const c = pasang(r, geoDinding, dinding, s*.074,0,0); c.rotation.y = Math.PI/2; }); });
-    m.scale.x = 1.12; akar.add(m); aksesorisMotor(T, akar);                        // motor sedikit lebih gemuk
+    m.scale.x = 1.12; kendaraanGrup.add(m); aksesorisMotor(T, kendaraanGrup);                        // motor sedikit lebih gemuk
   }
 
   const orang = new THREE.Group();
@@ -450,7 +452,7 @@ function buatPemain(i, motorId="kalcer", kustom={}){
     orang.add(lengan.tangan);
     return {s, kaki, lengan};
   });
-  akar.userData.rig = { roda, pinggul, torso, leher, muka, buntut, sisi, orang, pose, motorMesh:motorMeshRef, kakiCeleng, punyaRok:(celanaId === "rok_plisket" || celanaId === "hakama"), keadaan:{condong:pose.leanIdle, kakiTurun:1, toleh:0, ayun:0, putar:0, gerak:0, ninja:0} };
+  akar.userData.rig = { roda, kendaraan:kendaraanGrup, pinggul, torso, leher, muka, buntut, sisi, orang, pose, motorMesh:motorMeshRef, kakiCeleng, punyaRok:(celanaId === "rok_plisket" || celanaId === "hakama"), keadaan:{condong:pose.leanIdle, kakiTurun:1, toleh:0, ayun:0, putar:0, gerak:0, ninja:0} };
   beriOutline(torso, 1.045); beriOutline(muka, 1.045);
   animasi(akar.userData.rig, {v:0, belok:0, kena:0, basah:false, miring:0, t:0, jarak:0});
   return akar;
@@ -549,6 +551,48 @@ const kutubKaki = new THREE.Vector3(0,.25,-1), kutubTangan = new THREE.Vector3()
 function animasi(r, a){
   const k = r.keadaan, p = r.pose || POSE_MOTOR.kalcer, halusK = a.t ? .14 : 1;
   if (r.jaran) r.jaran.visible = false;
+  // Reset transform kendaraan kecuali saat kecelakaan (ndlosor)
+  if (r.kendaraan && !a.ndlosor){
+    r.kendaraan.position.set(0, 0, 0);
+    r.kendaraan.rotation.set(0, 0, 0);
+  }
+  if (a.ndlosor){
+    // Adegan APESSS (GTA WASTED): motor rebah jatuh ke samping di aspal, karakter terpental ndlosor tengkurap!
+    const e = 1 - Math.pow(1 - Math.min(1, (a.gagalT || 0) / 0.42), 3);
+    if (r.kendaraan && !p.lari){
+      r.kendaraan.position.set(0.46 * e, 0.24 * e, -0.35 * e);
+      r.kendaraan.rotation.set(0.06 * e, 0.36 * e, -1.36 * e);
+    }
+    const kedut = Math.sin((a.t || 0) * 5.2) * 0.025;
+    r.orang.position.set(p.lari ? 0 : (-0.88 * e), 0.16 + 0.16 * (1 - e), 0.38 * e);
+    r.orang.rotation.set(-Math.PI * 0.48 * e, 0.38 * e, 0.22 * e);
+    r.pinggul.rotation.set(0, 0, 0);
+    const hy = 0.88, hz = 0;
+    r.pinggul.position.set(0, hy, hz);
+    r.torso.position.set(0, hy + .02, hz);
+    r.torso.rotation.set(-0.08, 0.12, kedut);
+    r.torso.updateMatrix();
+    tengkuk.set(0, .515, 0).applyMatrix4(r.torso.matrix);
+    r.muka.position.set(tengkuk.x, tengkuk.y + .12, tengkuk.z - .02);
+    r.muka.rotation.set(0.22, 0.55 + kedut * 2, 0.28);
+    _a.copy(tengkuk); _a.y -= .02; _b.copy(r.muka.position); _b.y -= .06; arahkan(r.leher, _a, _b);
+    if (r.buntut) r.buntut.rotation.set(0.25, 0, kedut * 3);
+    for (const {s, kaki, lengan} of r.sisi){
+      kaki.L.set(s * .10, hy - .02, 0);
+      kaki.U.set(s * (s > 0 ? .32 : .18), 0.12 + (s > 0 ? 0.06 : 0), s > 0 ? 0.14 : -0.10);
+      tekuk(kaki.L, kaki.U, .43, .43, kutubKaki.set(s * .35, .15, -1), kaki.P);
+      pasangKakiAksen(kaki, s);
+      kaki.sepatu.position.set(kaki.U.x, kaki.U.y - .03, kaki.U.z);
+      kaki.sepatu.rotation.set(0.65, s * .4, s * .25);
+
+      lengan.L.set(s * (r.buntut ? .165 : .188), .43, 0).applyMatrix4(r.torso.matrix);
+      lengan.U.set(s * (s > 0 ? .58 : .42), hy + (s > 0 ? .56 : .34) + kedut, s > 0 ? -.12 : .08);
+      tekuk(lengan.L, lengan.U, .305, .3, kutubTangan.set(s * .85, .25, .45), lengan.S);
+      pasangLenganAksen(lengan);
+      tanganBebas(lengan);
+    }
+    return;
+  }
   if (a.ditangkap){
     // Pose pasrah ditangkap polisi PJR: turun berdiri sebelah kendaraan sambil ANGKAT KEDUA TANGAN ke atas!
     r.orang.position.set(p.lari ? 0 : -0.78, 0, 0.08);

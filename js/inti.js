@@ -59,6 +59,7 @@ const batasX = () => 3.95 - lebarPemain()/2;                    // sisi badan be
 let waktuPilihan = baca("gts.waktu", "auto");
 let cuacaAktif = "terang";
 let diffPilihan = baca("gts.diff", "umume");
+let klaksonAktif = baca("gts.klakson", "bawaan");
 const diffAktif = () => DIFF_LIST.find(d => d.id === diffPilihan) || DIFF_LIST[1];
 
 // Semua outfit 3D modular (Atasan, Celana, Tas/Prop, Helm, Topi) & cat gratis, langsung terbuka semua.
@@ -178,7 +179,7 @@ function baru(){
   susun(L);
   const df = diffAktif();
   const faktorWaktu = motorAktif().waktu || (motorAktif().lari ? 1.42 : motorAktif().gowes ? 1.35 : 1); // Bonus waktu untuk kendaraan pelan agar semua 12 Stage adil & bisa tamat!
-  S = { jalan:false, jeda:false, parkir:false, parkirT:0, fotoFinish:false, kecebur:null, keceburT:0, ciprat:0, saljuSapa:false, blokCuaca:0,
+  S = { jalan:false, jeda:false, parkir:false, parkirT:0, fotoFinish:false, gagalMode:null, gagalT:0, kecebur:null, keceburT:0, ciprat:0, saljuSapa:false, blokCuaca:0,
         kejarPolisi:false, jarakPolisi:100, teriakT:0, teriakIdx:0, teriakPolisi:"", teriakSisa:0, ditangkap:false, ditangkapT:0,
         wheelie:0, wheelieT:0, wheeliePoin:0, ...keadaanKombo(), ...keadaanPolisi(), boost: L.special ? 100 : 50, boosting:false, bonusKhas:0, elevGain:0, mElevLalu:0, ugalBerikut:85, ugalPeringatan:null, celetuk:{}, warga:null, wargaLalu:{},
         m:0, x:-1, v:0, waktu:Math.round(L.waktu * df.waktu * faktorWaktu), mood:100, outfit:100, nyelip:0, kebal:0, klakson:0,
@@ -401,16 +402,21 @@ function geberKnalpot(){
 function klakson(){
   if (!S.jalan || S.klakson > 0) return;
   S.klakson = 2.6;
-  if (motorAktif().lari){
+  const mp = motorAktif();
+  if (klaksonAktif && klaksonAktif !== "bawaan" && typeof SUARA !== "undefined" && SUARA.klaksonPilihan){
+    SUARA.klaksonPilihan(klaksonAktif, mp);
+    const infoK = (typeof KLAKSON_LIST !== "undefined" && KLAKSON_LIST.find(x => x.id === klaksonAktif)) || null;
+    if (infoK && infoK.pesan) pesan(infoK.pesan);
+  } else if (mp.lari){
     if (typeof SUARA !== "undefined" && SUARA.peluit) SUARA.peluit();
     pesan("PRIIIT! Misi, Rek, orang lari!");
-  } else if (motorAktif().celeng){
+  } else if (mp.celeng){
     if (typeof SUARA !== "undefined" && SUARA.suaraBabi) SUARA.suaraBabi(0.48, 1.0);
     pesan("NGROK!! OINK!! Awas CB Celeng ngamuk, Rek!");
-  } else if (motorAktif().listrik){
+  } else if (mp.listrik){
     if (typeof SUARA !== "undefined" && SUARA.klaksonSelis) SUARA.klaksonSelis();
     pesan("TIIT-TIIT! Misi, Bu, sepeda listrik lewat!");
-  } else if (motorAktif().gowes){
+  } else if (mp.gowes){
     if (typeof SUARA !== "undefined" && SUARA.belSepeda) SUARA.belSepeda();
     else bunyi(1900,.14,"sine",.08);
   } else {
@@ -534,7 +540,7 @@ function maju(dt){
       const ket = !L.tol ? "KETANGKAP POLISI!\n" + (SEBAB_POLISI[S.polisiSebab] || SEBAB_POLISI.nabrak)[1] : motorAktif().lari
         ? "KETANGKAP PJR TOL JUANDA!\n\"Cok, lari mlebu jalan tol... khusus roda 4 mas!\""
         : "KETANGKAP PJR TOL JUANDA!\n\"Cok, jalan tol khusus roda 4 mas... motoran kok nekat bablas!\"";
-      selesai(false, ket);
+      selesai(false, ket, "kecekel");
     }
     return;
   }
@@ -1037,11 +1043,27 @@ function gambarJalurStrava(ctx, pts, x0, y0, w, h, tebal = 6.5){
   ctx.restore();
 }
 
-function selesai(sampai, alasan){
-  S.jalan = false; S.parkir = false; S.kejarPolisi = false; S.ditangkap = false; S.fotoFinish = !!sampai; hapusSesi(); lepasSemua();
-  if (typeof BGM !== "undefined"){ BGM.perbarui(false, false, false, false); BGM.fanfare(!!sampai); }
+function selesai(sampai, alasan, tipeGagal = "apesss"){
+  const modeKalah = sampai ? null : (tipeGagal === "kecekel" ? "kecekel" : "apesss");
+  S.jalan = false; S.parkir = false; S.kejarPolisi = false;
+  S.ditangkap = modeKalah === "kecekel";
+  if (S.ditangkap) S.ditangkapT = Math.max(S.ditangkapT || 0, 1.5);
+  S.fotoFinish = !!sampai;
+  S.gagalMode = modeKalah;
+  S.gagalT = 0;
+  hapusSesi(); lepasSemua();
+  if (typeof BGM !== "undefined"){ BGM.perbarui(false, false, false, false, !!sampai); BGM.fanfare(!!sampai); }
   if (!sampai) UCAPAN.kalah(alasan);
   if (typeof SUARA !== "undefined" && SUARA.stopSirine) SUARA.stopSirine();
+  // Minggirkan NPC di sekitar pemain supaya karakter (finish / ndlosor / kecekel pakpol) terlihat penuh
+  if (S.kendaraan && S.kendaraan.length){
+    S.kendaraan.forEach(k => {
+      if (Math.abs(k.m - S.m) < 42){
+        const sisi = k.x >= S.x ? 1 : -1;
+        k.x = sisi * 6.8; k.tx = k.x;
+      }
+    });
+  }
   ["aksiHP","hud"].forEach(i => { if ($(i)) $(i).classList.add("sembunyi"); });
   const nama = baca("gts.nama", "") || "Rek", akhir = !!L.special, tamat = level === JUMLAH_STAGE - 1;
   const endless = tutupEndless();
@@ -1080,7 +1102,7 @@ function selesai(sampai, alasan){
     // Posisikan kendaraan & pemain rapi di depan coffeeshop untuk sesi foto Strava!
     S.m = L.jarak + 2.8; S.x = -4.6; S.v = 0;
 
-    if (hasilEl) hasilEl.classList.add("stravaMode");
+    if (hasilEl){ hasilEl.classList.remove("gtaMode","apesss","kecekel"); hasilEl.classList.add("stravaMode"); }
     if ($("stJarak")) $("stJarak").textContent = jarakTxt;
     if ($("stWaktu")) $("stWaktu").textContent = waktuTxt;
     if ($("stAvg"))   $("stAvg").textContent   = avgTxt;
@@ -1109,8 +1131,11 @@ function selesai(sampai, alasan){
     });
   } else {
     ringkasTerakhir = null;
-    if (hasilEl) hasilEl.classList.remove("stravaMode");
-    $("judul").textContent = "Gagal ngopi";
+    if (hasilEl){
+      hasilEl.classList.remove("stravaMode","apesss","kecekel");
+      hasilEl.classList.add("gtaMode", modeKalah);
+    }
+    $("judul").textContent = modeKalah === "kecekel" ? "KECEKEL PAKPOL" : "APESSS";
     $("rincian").textContent = isi;
     $("hasil").classList.remove("sembunyi");
     $("lagi").focus();
