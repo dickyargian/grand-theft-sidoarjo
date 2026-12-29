@@ -223,7 +223,7 @@ function gambar(kini){
   for (const r of S.rintangan) { r.obj.position.set(r.x + belokJalan(r.m), tinggi(r.m), -r.m); r.obj.rotation.set(Math.atan(miring(r.m)), -sudutJalan(r.m), 0, "YXZ"); }
 
   const ndlosorAktif = S.gagalMode === "apesss";
-  const belok = S.parkir ? (S.v > 0.6 ? -0.55 : 0) : (S.kecebur || S.ditangkap || ndlosorAktif) ? 0 : ((tahan.kanan?1:0) - (tahan.kiri?1:0));
+  const belok = S.parkir ? (S.v > 0.6 ? -0.55 : 0) : (S.kecebur || S.ditangkap || ndlosorAktif) ? 0 : nilaiBelok();
   const bpx = belokJalan(S.m), sp = sudutJalan(S.m), pxDunia = S.x + bpx;
   const turunKecebur = S.kecebur === "banjir" ? -Math.min(.26, S.keceburT * .5) : 0;
   const isLari = !!motorAktif().lari, lompat = (isLari && !S.kecebur && !S.fotoFinish && !S.ditangkap && !ndlosorAktif) ? (S.wheelie || 0) : 0;
@@ -967,6 +967,7 @@ function mulaiSekarang(dariSesi = null){
   $("menu").classList.add("sembunyi"); $("hasil").classList.add("sembunyi"); $("hud").classList.remove("sembunyi");
   document.activeElement.blur();
   if (matchMedia("(pointer: coarse)").matches || innerWidth < 760){ if ($("aksiHP")) $("aksiHP").classList.remove("sembunyi"); }
+  terapkanLayoutKontrolHP();
   pesan(dariSesi ? `Lanjut dari ${Math.round(S.m)} m, Gas!` : "Budal, " + (baca("gts.nama","") || "Rek") + "!"); hud();
 }
 function pilih(i){
@@ -1272,6 +1273,7 @@ function syncTombolGrafis(){
 syncTombolGrafis();
 if ($("pauseBtn")) $("pauseBtn").onclick = () => toggleJeda(true);
 if ($("lanjutPause")) $("lanjutPause").onclick = () => toggleJeda(false);
+if ($("kontrolPause")) $("kontrolPause").onclick = () => bukaTabModal("Kontrol", true);
 if ($("ulangiPause")) $("ulangiPause").onclick = () => { toggleJeda(false); mulai(); };
 if ($("menuPause")) $("menuPause").onclick = () => {
   tutupEndless();
@@ -1484,11 +1486,124 @@ if (_gStage){
   _gStage.addEventListener("pointercancel", endDrag);
 }
 
-function bukaTabModal(tab){
+let modalDariPause = false;
+function syncPengaturanKontrol(){
+  KONTROL_HP_LIST.forEach(m => { const b = $("kh_" + m); if (b) b.setAttribute("aria-pressed", m === kontrolHP); });
+  if ($("infoKontrolHP")) $("infoKontrolHP").textContent = {
+    zona: "Tahan sisi kiri/kanan layar untuk belok, tengah untuk rem. Layar bersih tanpa tombol arah.",
+    joystick: "Thumbstick virtual di pojok bawah — geser halus kiri/kanan untuk belok, tarik ke bawah untuk rem.",
+    panah: "Tombol panah ◀ ▶ terpisah dan tombol REM khusus merah di samping tombol aksi."
+  }[kontrolHP];
+
+  if ($("secKidal")) $("secKidal").classList.toggle("sembunyi", kontrolHP === "zona");
+  if ($("modeKidal")){
+    $("modeKidal").setAttribute("aria-pressed", kontrolKidal);
+    tulisIkon($("modeKidal"), "kontrol", kontrolKidal ? "Mode Kidal (Aksi kiri, Kemudi kanan)" : "Normal (Kemudi kiri, Aksi kanan)");
+  }
+
+  KONTROL_PC_LIST.forEach(m => { const b = $("kp_" + m); if (b) b.setAttribute("aria-pressed", m === kontrolPC); });
+  if ($("infoKontrolPC")) $("infoKontrolPC").textContent = {
+    standar: "Bawaan: panah atau WASD untuk gerak, Spasi klakson, G geber, Shift standing.",
+    arcade: "Gaya 2 tangan: tangan kiri W/A/S/D, tangan kanan J (klakson), K (geber), L (standing).",
+    satutangan: "Praktis 1 tangan: kiri (WASD + Q/E/Spasi) atau kanan (Panah + Ctrl/Shift/Titik)."
+  }[kontrolPC];
+
+  const dlPC = $("daftarKtrPC");
+  if (dlPC){
+    const barisPC = {
+      standar: [
+        ["<kbd>&larr;</kbd><kbd>&rarr;</kbd>", "Belok kiri dan kanan (atau A / D)"],
+        ["<kbd>&uarr;</kbd><kbd>W</kbd>", "BOOST, tambahan kecepatan selama bar masih ada"],
+        ["<kbd>&darr;</kbd><kbd>S</kbd>", "Rem, wajib di palang KA dan lampu merah"],
+        ["<kbd>Spasi</kbd>", "Klakson: bus telolet, terop manten, pak ogah"],
+        ["<kbd>G</kbd>", "Geber knalpot, bisa diulang-ulang"],
+        ["<kbd>Shift</kbd>", "Standing / wheelie"],
+        ["<kbd>C</kbd>", "Ganti kamera: belakang atau POV stang"],
+        ["<kbd>Esc</kbd><kbd>P</kbd>", "Jeda permainan"]
+      ],
+      arcade: [
+        ["<kbd>A</kbd><kbd>D</kbd>", "Belok kiri dan kanan (panah &larr;/&rarr; juga aktif)"],
+        ["<kbd>W</kbd><kbd>S</kbd>", "BOOST (W) dan Rem (S)"],
+        ["<kbd>J</kbd><kbd>Spasi</kbd>", "Klakson: bus telolet, terop manten, pak ogah"],
+        ["<kbd>K</kbd><kbd>G</kbd>", "Geber knalpot, bisa diulang-ulang"],
+        ["<kbd>L</kbd><kbd>Shift</kbd>", "Standing / wheelie"],
+        ["<kbd>C</kbd>", "Ganti kamera: belakang atau POV stang"],
+        ["<kbd>Esc</kbd><kbd>P</kbd>", "Jeda permainan"]
+      ],
+      satutangan: [
+        ["<kbd>A</kbd><kbd>D</kbd>", "Belok kiri/kanan (atau &larr;/&rarr; untuk tangan kanan)"],
+        ["<kbd>W</kbd><kbd>S</kbd>", "BOOST (W/&uarr;) dan Rem (S/&darr;)"],
+        ["<kbd>Spasi</kbd><kbd>Ctrl</kbd>", "Klakson (tangan kiri: Spasi, tangan kanan: Ctrl kanan / M)"],
+        ["<kbd>E</kbd><kbd>.</kbd>", "Geber knalpot (tangan kiri: E, tangan kanan: . atau /)"],
+        ["<kbd>Q</kbd><kbd>Shift</kbd>", "Standing / wheelie"],
+        ["<kbd>C</kbd>", "Ganti kamera: belakang atau POV stang"],
+        ["<kbd>Esc</kbd><kbd>P</kbd>", "Jeda permainan"]
+      ]
+    }[kontrolPC];
+    dlPC.innerHTML = barisPC.map(([k, d]) => `<dt>${k}</dt><dd>${d}</dd>`).join("");
+  }
+
+  const dlHP = $("daftarKtrHP");
+  if (dlHP){
+    const sisiKemudi = kontrolKidal ? "kanan bawah" : "kiri bawah";
+    const barisKemudi = {
+      zona: [
+        ["<kbd>Kiri</kbd>", "Tahan sisi kiri layar untuk belok kiri"],
+        ["<kbd>Tengah</kbd>", "Tahan tengah layar untuk rem"],
+        ["<kbd>Kanan</kbd>", "Tahan sisi kanan layar untuk belok kanan"]
+      ],
+      joystick: [
+        ["<kbd>&#9664; &#9654;</kbd>", `Geser joystick di ${sisiKemudi} untuk belok halus proporsional`],
+        ["<kbd>&#9660; REM</kbd>", "Tarik joystick ke bawah untuk mengerem"]
+      ],
+      panah: [
+        ["<kbd>&#9664;</kbd><kbd>&#9654;</kbd>", `Tahan tombol panah di ${sisiKemudi} untuk belok kiri / kanan`],
+        ["<kbd>REM</kbd>", "Tahan tombol merah REM untuk berhenti di lampu merah &amp; palang KA"]
+      ]
+    }[kontrolHP];
+    const barisAksi = [
+      [ikon("boost"), "BOOST, tahan untuk menambah kecepatan. Isi lagi dengan nyelip, standing, atau es teh"],
+      [ikon("geber"), "GEBER knalpot (lari: pemanasan)"],
+      [ikon("stand"), "STAND, tahan untuk wheelie (lari: lompat)"],
+      [ikon("tin"), "TIN! alias klakson"],
+      [ikon("kamera"), "Ganti kamera, di kiri atas"]
+    ];
+    dlHP.innerHTML = [...barisKemudi, ...barisAksi].map(([k, d]) => `<dt>${k}</dt><dd>${d}</dd>`).join("");
+  }
+
+  terapkanLayoutKontrolHP();
+}
+KONTROL_HP_LIST.forEach(m => {
+  const b = $("kh_" + m);
+  if (b) b.onclick = () => { kontrolHP = m; tulis("gts.kontrolHP", m); lepasSemua(); syncPengaturanKontrol(); };
+});
+if ($("modeKidal")) $("modeKidal").onclick = () => {
+  kontrolKidal = !kontrolKidal;
+  tulis("gts.kontrolKidal", kontrolKidal ? "1" : "0");
+  syncPengaturanKontrol();
+};
+KONTROL_PC_LIST.forEach(m => {
+  const b = $("kp_" + m);
+  if (b) b.onclick = () => { kontrolPC = m; tulis("gts.kontrolPC", m); lepasSemua(); syncPengaturanKontrol(); };
+});
+syncPengaturanKontrol();
+addEventListener("resize", () => {
+  if (!S || !S.jalan || !$("aksiHP")) return;
+  const tampilHP = matchMedia("(pointer: coarse)").matches || innerWidth < 760;
+  $("aksiHP").classList.toggle("sembunyi", !tampilHP);
+});
+
+function bukaTabModal(tab, dariPause = false){
   tutupGayane();
   const m = $("modalSetting"); if (!m) return;
   const baruDibuka = m.classList.contains("sembunyi");
-  m.classList.remove("sembunyi"); $("menu").classList.add("tertutup");
+  modalDariPause = !!dariPause;
+  if (modalDariPause){
+    if ($("modalPause")) $("modalPause").classList.add("sembunyi");
+  } else {
+    $("menu").classList.add("tertutup");
+  }
+  m.classList.remove("sembunyi");
   [["Setting","tabSetting","panelSetting"],["Kontrol","tabKontrol","panelKontrol"]].forEach(([k, tb, pn]) => {
     const aktif = k === tab;
     if ($(tb)) $(tb).setAttribute("aria-selected", aktif);
@@ -1499,8 +1614,17 @@ function bukaTabModal(tab){
 }
 function tutupModal(){
   const m = $("modalSetting"); if (!m || m.classList.contains("sembunyi")) return;
-  m.classList.add("sembunyi"); $("menu").classList.remove("tertutup");
-  if ($("bukaSetting")) $("bukaSetting").focus({preventScroll:true});
+  m.classList.add("sembunyi");
+  if (modalDariPause){
+    modalDariPause = false;
+    if ($("modalPause") && S && S.jalan && S.jeda){
+      $("modalPause").classList.remove("sembunyi");
+      if ($("lanjutPause")) $("lanjutPause").focus({preventScroll:true});
+    }
+  } else {
+    $("menu").classList.remove("tertutup");
+    if ($("bukaSetting")) $("bukaSetting").focus({preventScroll:true});
+  }
 }
 if ($("tutupCaraMain")) $("tutupCaraMain").onclick = tutupCaraMain;
 if ($("mulaiCaraMain")) $("mulaiCaraMain").onclick = tutupCaraMain;

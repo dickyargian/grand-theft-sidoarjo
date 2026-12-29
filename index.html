@@ -25,7 +25,7 @@
   :root {
     --tinta:#141a26; --kertas:#f6ead0; --kertasGelap:#d9c39a; --putih:#fffaf0; --redup:#5a4a36;
     --aksen:#cf4520; --aksenGelap:#8a2a12; --kuning:#ffc83d; --kuningGelap:#c28a1a; --toska:#17736b; --toskaGelap:#0e4a45;
-    --rambu:#1d683d; --rambuGelap:#114327; --biru:#2f6fc0; --biruGelap:#1c4580; --merah:#b3281e;
+    --rambu:#1d683d; --rambuGelap:#114327; --biru:#2f6fc0; --biruGelap:#1c4580; --merah:#b3281e; --merahGelap:#781812;
     --garisHuruf: 2px 0 0 var(--tinta), -2px 0 0 var(--tinta), 0 2px 0 var(--tinta), 0 -2px 0 var(--tinta), 2px 2px 0 var(--tinta), -2px 2px 0 var(--tinta), 2px -2px 0 var(--tinta), -2px -2px 0 var(--tinta);
     --kotak: 0 -3px 0 0 var(--tinta), 0 3px 0 0 var(--tinta), -3px 0 0 0 var(--tinta), 3px 0 0 0 var(--tinta);
     --trotoar: repeating-linear-gradient(90deg, var(--tinta) 0 18px, var(--putih) 18px 36px);
@@ -196,11 +196,49 @@
 
   /* Tombol aksi HP: klakson paling sering dipakai (kuning), boost mengikuti warna bar BOOST */
   #aksiHP { position:fixed; left:calc(13px + env(safe-area-inset-left)); right:calc(13px + env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,1fr); gap:12px; z-index:8; pointer-events:none; }
+  #aksiHP #kemudiHP { display:none; }
+  #aksiHP #aksiGridHP { display:contents; }
+  #aksiHP #remBtn { display:none; --muka:var(--merah); --bibir:var(--merahGelap); --huruf:#fff; }
   #aksiHP button { pointer-events:auto; height:62px; flex-direction:column; gap:1px; padding:3px 2px 8px; font-size:18px; }
   #aksiHP button:active { padding:7px 2px 4px; }
   #aksiHP .ik { width:32px; height:32px; }
   #bst { --muka:var(--biru); --bibir:var(--biruGelap); --huruf:#fff; }
   #tin { --muka:var(--kuning); --bibir:var(--kuningGelap); }
+
+  /* Mode Kontrol HP: Joystick Virtual & Tombol Panah */
+  #aksiHP.mode-joystick, #aksiHP.mode-panah { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; }
+  #aksiHP.mode-joystick.kidal, #aksiHP.mode-panah.kidal { flex-direction:row-reverse; }
+  #aksiHP.mode-joystick #kemudiHP, #aksiHP.mode-panah #kemudiHP { display:flex; align-items:center; justify-content:center; flex:none; pointer-events:none; }
+  #aksiHP.mode-joystick #joyWrap { display:block; }
+  #aksiHP.mode-joystick #panahWrap { display:none; }
+  #aksiHP.mode-panah #joyWrap { display:none; }
+  #aksiHP.mode-panah #panahWrap { display:flex; gap:10px; }
+
+  #joyWrap { position:relative; width:126px; height:126px; pointer-events:auto; touch-action:none; }
+  #joyBase { position:relative; width:100%; height:100%; border-radius:50%; background:rgba(24,28,36,.52); border:3px solid var(--tinta); box-shadow:0 4px 0 0 rgba(20,22,28,.65), inset 0 0 0 3px rgba(255,248,232,.22); display:flex; align-items:center; justify-content:center; touch-action:none; }
+  #joyBase.remAktif { border-color:var(--merah); box-shadow:0 4px 0 0 rgba(20,22,28,.65), inset 0 0 0 3px rgba(255,66,56,.45); }
+  #joyBase .joyHint { position:absolute; font-size:14px; line-height:1; color:rgba(255,248,232,.72); pointer-events:none; text-shadow:var(--garisHuruf); }
+  #joyBase .joyL { left:9px; top:50%; transform:translateY(-50%); }
+  #joyBase .joyR { right:9px; top:50%; transform:translateY(-50%); }
+  #joyBase .joyD { bottom:7px; left:50%; transform:translateX(-50%); font-size:13px; color:#ff9e96; }
+  #joyKnob { width:54px; height:54px; border-radius:50%; background:var(--kuning); border:3px solid var(--tinta); box-shadow:inset 0 -4px 0 0 var(--kuningGelap), 0 3px 0 0 rgba(20,22,28,.55); pointer-events:none; will-change:transform; transition:background .08s; }
+  #joyBase.remAktif #joyKnob { background:var(--merah); box-shadow:inset 0 -4px 0 0 var(--merahGelap), 0 3px 0 0 rgba(20,22,28,.55); }
+
+  #panahWrap button { width:66px; height:66px; padding:0 0 5px; font-size:28px; --muka:var(--kertas); --bibir:var(--kertasGelap); }
+  #panahWrap button:active, #panahWrap button.aktif { padding:4px 0 1px; background:var(--kuning); --muka:var(--kuning); --bibir:var(--kuningGelap); }
+
+  #aksiHP.mode-joystick #aksiGridHP { display:grid; grid-template-columns:repeat(2, minmax(72px, 90px)); gap:9px; pointer-events:none; }
+  #aksiHP.mode-joystick #aksiGridHP button { height:56px; font-size:16px; }
+  #aksiHP.mode-joystick #aksiGridHP .ik { width:24px; height:24px; }
+
+  #aksiHP.mode-panah #aksiGridHP { display:grid; grid-template-columns:repeat(3, minmax(54px, 68px)); gap:8px; pointer-events:none; }
+  #aksiHP.mode-panah #aksiGridHP button { height:54px; font-size:15px; }
+  #aksiHP.mode-panah #aksiGridHP .ik { width:22px; height:22px; }
+  #aksiHP.mode-panah #remBtn { display:flex; grid-column:span 2; }
+  #aksiHP.mode-panah #tin { grid-column:3; }
+
+  .ktrInfo { margin:6px 0 10px; font-size:16px; color:var(--redup); line-height:1.25; }
+  #modalPause button + button { margin-top:8px; }
 
   /* HUD */
   #hud { position:fixed; inset:0; pointer-events:none; color:#fff; text-shadow:var(--garisHuruf); font-size:20px; }
@@ -389,11 +427,18 @@
   }
   /* HP mendatar: tombol dibagi ke pojok kiri & kanan supaya motor di tengah tetap terlihat */
   @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
-    #aksiHP { grid-template-columns:76px 76px 1fr 76px 76px; }
-    #aksiHP button { height:54px; }
-    #aksiHP .ik { width:24px; height:24px; }
-    #aksiHP button:nth-child(3) { grid-column:4; }
-    #aksiHP button:nth-child(4) { grid-column:5; }
+    #aksiHP.mode-zona { grid-template-columns:76px 76px 1fr 76px 76px; }
+    #aksiHP.mode-zona button { height:54px; }
+    #aksiHP.mode-zona .ik { width:24px; height:24px; }
+    #aksiHP.mode-zona #whl { grid-column:4; }
+    #aksiHP.mode-zona #tin { grid-column:5; }
+    #aksiHP.mode-joystick #joyWrap { width:112px; height:112px; }
+    #aksiHP.mode-joystick #joyKnob { width:48px; height:48px; }
+    #aksiHP.mode-joystick #aksiGridHP { grid-template-columns:repeat(2, 74px); gap:8px; }
+    #aksiHP.mode-joystick #aksiGridHP button { height:48px; font-size:15px; }
+    #aksiHP.mode-panah #panahWrap button { width:60px; height:60px; }
+    #aksiHP.mode-panah #aksiGridHP { grid-template-columns:repeat(3, 62px); gap:7px; }
+    #aksiHP.mode-panah #aksiGridHP button { height:48px; font-size:14px; }
     #hud { --lk:142px; --rk:86px; --tepi:14px; }
     #minimapWrap, #minimapWrap.strava { position:fixed; right:calc(var(--kanan) + 3px); top:calc(154px + env(safe-area-inset-top)); margin:0; width:120px; }
     #minimap, #minimapWrap.strava #minimap { height:104px; }
@@ -538,11 +583,28 @@
   <div id="pesan"></div>
 </div>
 
-<div id="aksiHP" class="sembunyi">
-  <button id="bst"><i class="ik" data-i="boost"></i>BOOST</button>
-  <button id="gbr"><i class="ik" data-i="geber"></i>GEBER</button>
-  <button id="whl"><i class="ik" data-i="stand"></i>STAND</button>
-  <button id="tin"><i class="ik" data-i="tin"></i>TIN!</button>
+<div id="aksiHP" class="sembunyi mode-zona">
+  <div id="kemudiHP">
+    <div id="joyWrap" aria-label="Joystick kemudi">
+      <div id="joyBase">
+        <span class="joyHint joyL">&#9664;</span>
+        <span class="joyHint joyR">&#9654;</span>
+        <span class="joyHint joyD">REM</span>
+        <div id="joyKnob"></div>
+      </div>
+    </div>
+    <div id="panahWrap" aria-label="Tombol arah">
+      <button id="btnKiri" type="button" aria-label="Belok kiri">&#9664;</button>
+      <button id="btnKanan" type="button" aria-label="Belok kanan">&#9654;</button>
+    </div>
+  </div>
+  <div id="aksiGridHP">
+    <button id="bst" type="button"><i class="ik" data-i="boost"></i>BOOST</button>
+    <button id="gbr" type="button"><i class="ik" data-i="geber"></i>GEBER</button>
+    <button id="whl" type="button"><i class="ik" data-i="stand"></i>STAND</button>
+    <button id="remBtn" type="button">REM</button>
+    <button id="tin" type="button"><i class="ik" data-i="tin"></i>TIN!</button>
+  </div>
 </div>
 
 <div id="menu" class="layar">
@@ -764,28 +826,32 @@
       </div>
 
       <div id="panelKontrol" class="sembunyi">
-        <div class="secLbl">Laptop / keyboard</div>
-        <dl class="tombolKtr">
-          <dt><kbd>&larr;</kbd><kbd>&rarr;</kbd></dt><dd>Belok kiri dan kanan (atau A / D)</dd>
-          <dt><kbd>&uarr;</kbd><kbd>W</kbd></dt><dd>BOOST, tambahan kecepatan selama bar masih ada</dd>
-          <dt><kbd>&darr;</kbd><kbd>S</kbd></dt><dd>Rem, wajib di palang KA dan lampu merah</dd>
-          <dt><kbd>Spasi</kbd></dt><dd>Klakson: bus telolet, terop manten, pak ogah</dd>
-          <dt><kbd>G</kbd></dt><dd>Geber knalpot, bisa diulang-ulang</dd>
-          <dt><kbd>Shift</kbd></dt><dd>Standing / wheelie</dd>
-          <dt><kbd>C</kbd></dt><dd>Ganti kamera: belakang atau POV stang</dd>
-          <dt><kbd>Esc</kbd><kbd>P</kbd></dt><dd>Jeda permainan</dd>
-        </dl>
-        <div class="secLbl">HP / layar sentuh</div>
-        <dl class="tombolKtr">
-          <dt><kbd>Kiri</kbd></dt><dd>Tahan sisi kiri layar untuk belok kiri</dd>
-          <dt><kbd>Tengah</kbd></dt><dd>Tahan tengah layar untuk rem</dd>
-          <dt><kbd>Kanan</kbd></dt><dd>Tahan sisi kanan layar untuk belok kanan</dd>
-          <dt><i class="ik" data-i="boost"></i></dt><dd>BOOST, tahan untuk menambah kecepatan. Isi lagi dengan nyelip, standing, atau es teh</dd>
-          <dt><i class="ik" data-i="geber"></i></dt><dd>GEBER knalpot (lari: pemanasan)</dd>
-          <dt><i class="ik" data-i="stand"></i></dt><dd>STAND, tahan untuk wheelie (lari: lompat)</dd>
-          <dt><i class="ik" data-i="tin"></i></dt><dd>TIN! alias klakson</dd>
-          <dt><i class="ik" data-i="kamera"></i></dt><dd>Ganti kamera, di kiri atas</dd>
-        </dl>
+        <div class="secLbl">Model kontrol HP / layar sentuh</div>
+        <div class="baris" role="group" aria-label="Model kontrol HP">
+          <button id="kh_zona" type="button" class="pilih" aria-pressed="true">Zona Layar</button>
+          <button id="kh_joystick" type="button" class="pilih" aria-pressed="false">Joystick</button>
+          <button id="kh_panah" type="button" class="pilih" aria-pressed="false">Tombol Panah</button>
+        </div>
+        <p id="infoKontrolHP" class="ktrInfo"></p>
+
+        <div id="secKidal">
+          <div class="secLbl">Tata letak HP (kiri / kanan)</div>
+          <button id="modeKidal" type="button" class="modeBtn" aria-pressed="false"></button>
+        </div>
+
+        <div class="secLbl">Model kontrol PC / keyboard</div>
+        <div class="baris" role="group" aria-label="Model kontrol PC">
+          <button id="kp_standar" type="button" class="pilih" aria-pressed="true">Standar</button>
+          <button id="kp_arcade" type="button" class="pilih" aria-pressed="false">WASD + JKL</button>
+          <button id="kp_satutangan" type="button" class="pilih" aria-pressed="false">Satu Tangan</button>
+        </div>
+        <p id="infoKontrolPC" class="ktrInfo"></p>
+
+        <div class="secLbl">Panduan PC / keyboard</div>
+        <dl id="daftarKtrPC" class="tombolKtr"></dl>
+
+        <div class="secLbl">Panduan HP / layar sentuh</div>
+        <dl id="daftarKtrHP" class="tombolKtr"></dl>
       </div>
     </div>
   </div>
@@ -796,6 +862,7 @@
     <h2>Dijeda</h2>
     <p id="infoPause"></p>
     <button id="lanjutPause" class="utama"><i class="ik" data-i="lanjut"></i>Lanjutkan</button>
+    <button id="kontrolPause" class="penuh"><i class="ik" data-i="kontrol"></i>Atur kontrol</button>
     <button id="ulangiPause" class="penuh"><i class="ik" data-i="ulang"></i>Ulangi stage</button>
     <button id="menuPause" class="penuh"><i class="ik" data-i="rumah"></i>Kembali ke menu</button>
   </div>
@@ -862,8 +929,8 @@
 <script src="js/kombo.js?v=61"></script>
 <script src="js/polisi.js?v=62"></script>
 <script src="js/analitik.js?v=68"></script>
-<script src="js/inti.js?v=72"></script>
+<script src="js/inti.js?v=74"></script>
 <script src="js/gayaboost.js?v=62"></script>
-<script src="js/tampil.js?v=73"></script>
+<script src="js/tampil.js?v=74"></script>
 </body>
 </html>

@@ -335,53 +335,184 @@ function isiJalan(){
 }
 
 // ---------- kendali ----------
-const tahan = { kiri:false, kanan:false, rem:false, boost:false, wheelie:false };
+const KONTROL_HP_LIST = ["zona", "joystick", "panah"];
+const KONTROL_PC_LIST = ["standar", "arcade", "satutangan"];
+let kontrolHP = baca("gts.kontrolHP", "zona");
+if (!KONTROL_HP_LIST.includes(kontrolHP)) kontrolHP = "zona";
+let kontrolPC = baca("gts.kontrolPC", "standar");
+if (!KONTROL_PC_LIST.includes(kontrolPC)) kontrolPC = "standar";
+let kontrolKidal = baca("gts.kontrolKidal", "0") === "1";
+
+const tahan = { kiri:false, kanan:false, rem:false, boost:false, wheelie:false, belokAnalog:0, aktifAnalog:false };
+const kunciKey = { kiri:false, kanan:false, rem:false, boost:false, wheelie:false };
+const kunciSentuh = { kiri:false, kanan:false, rem:false, boost:false, wheelie:false };
+const joyState = { id:null, x:0, y:0, rem:false };
 const jari = new Map();
+
+function sinkronTahan(){
+  tahan.kiri = kunciKey.kiri || kunciSentuh.kiri;
+  tahan.kanan = kunciKey.kanan || kunciSentuh.kanan;
+  tahan.rem = kunciKey.rem || kunciSentuh.rem || joyState.rem;
+  tahan.boost = kunciKey.boost || kunciSentuh.boost;
+  tahan.wheelie = kunciKey.wheelie || kunciSentuh.wheelie;
+  tahan.aktifAnalog = joyState.id !== null;
+  tahan.belokAnalog = joyState.x;
+}
+function nilaiBelok(){
+  const d = (tahan.kanan?1:0) - (tahan.kiri?1:0);
+  return d !== 0 ? d : (tahan.aktifAnalog ? tahan.belokAnalog : 0);
+}
+function resetJoystick(){
+  joyState.id = null; joyState.x = 0; joyState.y = 0; joyState.rem = false;
+  if ($("joyKnob")) $("joyKnob").style.transform = "";
+  if ($("joyBase")) $("joyBase").classList.remove("remAktif");
+  sinkronTahan();
+}
+function terapkanLayoutKontrolHP(){
+  const el = $("aksiHP"); if (!el) return;
+  el.classList.remove("mode-zona", "mode-joystick", "mode-panah", "kidal");
+  el.classList.add("mode-" + kontrolHP);
+  if (kontrolKidal && kontrolHP !== "zona") el.classList.add("kidal");
+}
+terapkanLayoutKontrolHP();
+
 const zonaSentuh = x => { const rx = x / Math.max(1, innerWidth); return rx < 0.33 ? "kiri" : rx > 0.67 ? "kanan" : "rem"; };
 function hitungJari(){
   const s = [...jari.values()];
-  tahan.kiri = s.includes("kiri");
-  tahan.kanan = s.includes("kanan");
-  tahan.rem = s.includes("rem");
+  kunciSentuh.kiri = s.includes("kiri");
+  kunciSentuh.kanan = s.includes("kanan");
+  kunciSentuh.rem = s.includes("rem");
+  sinkronTahan();
 }
-// Layar sentuh HP dibagi 3 zona alami: Kiri (0-33%) = belok kiri, Tengah (33-67%) = REM, Kanan (67-100%) = belok kanan!
+// Mode Zona Layar: Kiri (0-33%) = belok kiri, Tengah (33-67%) = REM, Kanan (67-100%) = belok kanan!
 $("game").addEventListener("pointerdown", e => {
-  if (!S.jalan || S.jeda) return;
+  if (kontrolHP !== "zona" || !S.jalan || S.jeda) return;
   jari.set(e.pointerId, zonaSentuh(e.clientX));
   hitungJari();
 });
 // Jari boleh digeser antar zona tanpa diangkat (jeda 3% di batas supaya tidak bolak-balik)
 addEventListener("pointermove", e => {
+  if (kontrolHP !== "zona") return;
   const lama = jari.get(e.pointerId); if (!lama) return;
   const m = innerWidth * .03, z = zonaSentuh(e.clientX);
   if (z !== lama && zonaSentuh(e.clientX - m) === z && zonaSentuh(e.clientX + m) === z){ jari.set(e.pointerId, z); hitungJari(); }
 });
 ["pointerup","pointercancel"].forEach(n => addEventListener(n, e => { if (jari.delete(e.pointerId)) hitungJari(); }));
+
+// Mode Joystick / Analog Virtual
+const _joyBase = $("joyBase"), _joyKnob = $("joyKnob");
+function updateJoystick(clientX, clientY){
+  if (!_joyBase) return;
+  const r = _joyBase.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const maxR = Math.max(24, r.width * 0.36);
+  const dx = clientX - cx, dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  const s = dist > maxR ? maxR / dist : 1;
+  if (_joyKnob) _joyKnob.style.transform = `translate(${(dx * s).toFixed(1)}px, ${(dy * s).toFixed(1)}px)`;
+  const nx = Math.max(-1, Math.min(1, dx / maxR));
+  const ny = Math.max(-1, Math.min(1, dy / maxR));
+  const dead = 0.12;
+  joyState.x = Math.abs(nx) < dead ? 0 : Math.sign(nx) * ((Math.abs(nx) - dead) / (1 - dead));
+  joyState.y = ny;
+  joyState.rem = ny > 0.42;
+  _joyBase.classList.toggle("remAktif", joyState.rem);
+  sinkronTahan();
+}
+if (_joyBase){
+  _joyBase.addEventListener("pointerdown", e => {
+    if (kontrolHP !== "joystick" || !S.jalan || S.jeda) return;
+    e.preventDefault();
+    joyState.id = e.pointerId;
+    try { _joyBase.setPointerCapture(e.pointerId); } catch(_){}
+    updateJoystick(e.clientX, e.clientY);
+  });
+  _joyBase.addEventListener("pointermove", e => {
+    if (joyState.id !== e.pointerId) return;
+    e.preventDefault();
+    updateJoystick(e.clientX, e.clientY);
+  });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(n => _joyBase.addEventListener(n, e => {
+    if (joyState.id === e.pointerId) resetJoystick();
+  }));
+}
+
+// Helper tombol sentuh tahan (Panah Kiri/Kanan, Rem, Boost, Stand)
+function ikatTombolTahan(id, kunci){
+  const el = $(id); if (!el) return;
+  el.addEventListener("pointerdown", e => {
+    if (!S.jalan || S.jeda) return;
+    e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch(_){}
+    kunciSentuh[kunci] = true;
+    el.classList.add("aktif");
+    sinkronTahan();
+  });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(n => el.addEventListener(n, () => {
+    kunciSentuh[kunci] = false;
+    el.classList.remove("aktif");
+    sinkronTahan();
+  }));
+}
+ikatTombolTahan("btnKiri", "kiri");
+ikatTombolTahan("btnKanan", "kanan");
+ikatTombolTahan("remBtn", "rem");
+ikatTombolTahan("bst", "boost");
+ikatTombolTahan("whl", "wheelie");
 if ($("tin")) $("tin").addEventListener("pointerdown", e => { e.preventDefault(); klakson(); });
 if ($("gbr")) $("gbr").addEventListener("pointerdown", e => { e.preventDefault(); geberKnalpot(); });
-if ($("bst")){
-  $("bst").addEventListener("pointerdown", e => { e.preventDefault(); $("bst").setPointerCapture(e.pointerId); tahan.boost = true; });
-  ["pointerup","pointercancel","lostpointercapture"].forEach(n => $("bst").addEventListener(n, () => tahan.boost = false));
-}
-if ($("whl")){
-  $("whl").addEventListener("pointerdown", e => { e.preventDefault(); $("whl").setPointerCapture(e.pointerId); tahan.wheelie = true; });
-  ["pointerup","pointercancel","lostpointercapture"].forEach(n => $("whl").addEventListener(n, () => tahan.wheelie = false));
-}
-const TOMBOL = { ArrowLeft:"kiri", KeyA:"kiri", ArrowRight:"kanan", KeyD:"kanan", ArrowDown:"rem", KeyS:"rem", ArrowUp:"boost", KeyW:"boost", ShiftLeft:"wheelie", ShiftRight:"wheelie" };
+
+// Preset Keyboard PC
+const PETA_PC = {
+  standar: {
+    hold: { ArrowLeft:"kiri", KeyA:"kiri", ArrowRight:"kanan", KeyD:"kanan", ArrowDown:"rem", KeyS:"rem", ArrowUp:"boost", KeyW:"boost", ShiftLeft:"wheelie", ShiftRight:"wheelie" },
+    tap:  { Space:"klakson", KeyG:"geber", KeyC:"kamera" }
+  },
+  arcade: {
+    hold: { KeyA:"kiri", ArrowLeft:"kiri", KeyD:"kanan", ArrowRight:"kanan", KeyS:"rem", ArrowDown:"rem", KeyW:"boost", ArrowUp:"boost", KeyL:"wheelie", ShiftLeft:"wheelie", ShiftRight:"wheelie" },
+    tap:  { KeyJ:"klakson", Space:"klakson", KeyK:"geber", KeyG:"geber", KeyC:"kamera" }
+  },
+  satutangan: {
+    hold: { KeyA:"kiri", ArrowLeft:"kiri", KeyD:"kanan", ArrowRight:"kanan", KeyS:"rem", ArrowDown:"rem", KeyW:"boost", ArrowUp:"boost", KeyQ:"wheelie", ShiftLeft:"wheelie", ShiftRight:"wheelie" },
+    tap:  { Space:"klakson", ControlRight:"klakson", KeyM:"klakson", KeyE:"geber", Slash:"geber", Period:"geber", KeyG:"geber", KeyC:"kamera" }
+  }
+};
 addEventListener("keydown", e => {
   if (S && S.jalan && (e.code === "Escape" || e.code === "KeyP")){
+    const mSet = $("modalSetting");
+    if (mSet && !mSet.classList.contains("sembunyi")){
+      if (e.code === "Escape" && !e.repeat && typeof tutupModal === "function"){ e.preventDefault(); tutupModal(); }
+      return;
+    }
     e.preventDefault();
     if (!e.repeat && typeof toggleJeda === "function") toggleJeda();
     return;
   }
   if (!S.jalan || S.jeda) return;
-  if (TOMBOL[e.code]){ tahan[TOMBOL[e.code]] = true; e.preventDefault(); }
-  if (e.code === "Space"){ e.preventDefault(); if (!e.repeat) klakson(); }
-  if (e.code === "KeyG"){ e.preventDefault(); if (!e.repeat) geberKnalpot(); }
-  if (e.code === "KeyC"){ e.preventDefault(); if (!e.repeat && typeof toggleKamera === "function") toggleKamera(); }
+  const peta = PETA_PC[kontrolPC] || PETA_PC.standar;
+  const aksiHold = peta.hold[e.code];
+  if (aksiHold){ kunciKey[aksiHold] = true; sinkronTahan(); e.preventDefault(); }
+  const aksiTap = peta.tap[e.code];
+  if (aksiTap){
+    e.preventDefault();
+    if (!e.repeat){
+      if (aksiTap === "klakson") klakson();
+      else if (aksiTap === "geber") geberKnalpot();
+      else if (aksiTap === "kamera" && typeof toggleKamera === "function") toggleKamera();
+    }
+  }
 });
-addEventListener("keyup", e => { if (TOMBOL[e.code]) tahan[TOMBOL[e.code]] = false; });
-function lepasSemua(){ jari.clear(); tahan.kiri = tahan.kanan = tahan.rem = tahan.boost = tahan.wheelie = false; }
+addEventListener("keyup", e => {
+  const peta = PETA_PC[kontrolPC] || PETA_PC.standar;
+  const aksiHold = peta.hold[e.code];
+  if (aksiHold){ kunciKey[aksiHold] = false; sinkronTahan(); }
+});
+function lepasSemua(){
+  jari.clear();
+  ["kiri","kanan","rem","boost","wheelie"].forEach(k => { kunciKey[k] = false; kunciSentuh[k] = false; });
+  ["btnKiri","btnKanan","remBtn","bst","whl"].forEach(id => { if ($(id)) $(id).classList.remove("aktif"); });
+  resetJoystick();
+}
 addEventListener("blur", lepasSemua);
 
 let waktuGeberLalu = 0;
@@ -724,7 +855,7 @@ function maju(dt){
     if (!l.tertib && S.m < garis && (garis - S.m) < 9 && S.v < 1.2 && st.nama === "merah") l.menunggu = true;
     if (l.menunggu && !l.tertib && st.nama === "hijau"){ l.tertib = true; S.mood = Math.min(100, S.mood + 5); pesan("Tertib lampu merah! +5 Mood"); bunyi(780,.14,"sine",.08); }
   }
-  const belok = (tahan.kanan?1:0) - (tahan.kiri?1:0);
+  const belok = nilaiBelok();
   // Dorongan sentrifugal halus saat melewati tikungan peta Sidoarjo agar serasa nyata
   const kurva = typeof sudutJalan === "function" ? (sudutJalan(S.m + 4) - sudutJalan(S.m - 4)) : 0;
   S.x = Math.max(-batasX(), Math.min(batasX(), S.x + (belok * mp.handling * Math.min(1, .25 + S.v/10) - kurva * S.v * .18 + S.pantul) * dt));
