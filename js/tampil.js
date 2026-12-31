@@ -1019,6 +1019,38 @@ function renderRekor(){                                          // rekor sesuai
   const mp = r && MOTOR_PEMAIN.find(m => m.id === r.motor);
   el.textContent = r ? `Rekor ${angka(r.poin)}${teksKombo(r.kombo)}${mp ? " · " + mp.nama : ""}` : jauh ? `Rekor Endless ${angka(jauh)} m` : "";
 }
+function buatTombolItem(kategori, item, aktif, onClick){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "tokoItem" + (aktif ? " aktif" : "");
+  b.setAttribute("aria-pressed", String(!!aktif));
+  const thumb = document.createElement("span");
+  thumb.className = "tokoThumb";
+  thumb.setAttribute("aria-hidden", "true");
+  if (typeof PREVIEW_GAYANE !== "undefined") thumb.innerHTML = PREVIEW_GAYANE.gambar(kategori, item);
+  const meta = document.createElement("span");
+  meta.className = "tokoMeta";
+  const nm = document.createElement("span");
+  nm.className = "tokoNama";
+  nm.textContent = item.nama;
+  meta.appendChild(nm);
+  const ket = typeof PREVIEW_GAYANE !== "undefined" ? PREVIEW_GAYANE.sub(kategori, item) : (item.ket || "");
+  if (ket){
+    const sub = document.createElement("span");
+    sub.className = "tokoSub";
+    sub.textContent = ket;
+    meta.appendChild(sub);
+  }
+  b.append(thumb, meta);
+  if (aktif){
+    const tag = document.createElement("span");
+    tag.className = "tokoBadge";
+    tag.textContent = "DIPAKAI";
+    b.appendChild(tag);
+  }
+  b.onclick = onClick;
+  return b;
+}
 function renderGayaBoost(){                                      // isi tab mengikuti kendaraan: motor, gowes, atau lari
   const w = $("tokoGaya"); if (!w) return;
   const kelas = kelasGaya(motorAktif()), aktif = gayaPilihan[kelas];
@@ -1026,46 +1058,38 @@ function renderGayaBoost(){                                      // isi tab meng
   $("ketGaya").textContent = GAYA_BOOST[kelas].find(g => g.id === aktif).ket;
   w.innerHTML = "";
   GAYA_BOOST[kelas].forEach(g => {
-    const b = document.createElement("button");
-    b.textContent = g.nama; b.classList.toggle("aktif", g.id === aktif); b.setAttribute("aria-pressed", g.id === aktif);
-    b.onclick = () => { pilihGayaBoost(kelas, g.id); renderGayaBoost(); };
-    w.appendChild(b);
+    w.appendChild(buatTombolItem("gaya", g, g.id === aktif, () => { pilihGayaBoost(kelas, g.id); renderGayaBoost(); }));
   });
 }
 function renderGarasi(){
-  const buatBaris = (wadahId, list, aktifId, kunci, setFn) => {
+  const buatBaris = (wadahId, kategori, list, aktifId, kunci, setFn) => {
     const wadah = $(wadahId); if (!wadah) return;
     wadah.innerHTML = "";
     list.forEach(item => {
-      const b = document.createElement("button");
-      b.textContent = item.nama;
-      b.classList.toggle("aktif", item.id === aktifId);
-      b.onclick = () => { setFn(item.id); tulis(kunci, item.id); gantiPemain(); renderGarasi(); };
-      wadah.appendChild(b);
+      wadah.appendChild(buatTombolItem(kategori, item, item.id === aktifId, () => {
+        setFn(item.id); tulis(kunci, item.id); gantiPemain(); renderGarasi();
+      }));
     });
   };
   const presetWadah = $("tokoPreset");
   if (presetWadah && typeof PRESET_GAYA !== "undefined"){
     presetWadah.innerHTML = "";
     PRESET_GAYA.forEach(p => {
-      const b = document.createElement("button");
-      b.textContent = p.nama;
-      b.classList.toggle("aktif", outfitAktif === p.outfit && celanaAktif === p.celana && tasAktif === p.tas && helmAktif === p.helm);
-      b.onclick = () => {
+      const aktif = outfitAktif === p.outfit && celanaAktif === p.celana && tasAktif === p.tas && helmAktif === p.helm;
+      presetWadah.appendChild(buatTombolItem("preset", p, aktif, () => {
         outfitAktif = p.outfit; celanaAktif = p.celana; tasAktif = p.tas; helmAktif = p.helm;
         tulis("gts.outfit", outfitAktif); tulis("gts.celana", celanaAktif);
         tulis("gts.tas", tasAktif); tulis("gts.helm", helmAktif);
         gantiPemain(); renderGarasi();
-      };
-      presetWadah.appendChild(b);
+      }));
     });
   }
-  buatBaris("tokoOutfit", OUTFIT_LIST, outfitAktif, "gts.outfit", v => outfitAktif = v);
-  buatBaris("tokoCelana", CELANA_LIST, celanaAktif, "gts.celana", v => celanaAktif = v);
-  buatBaris("tokoTas",    TAS_LIST,    tasAktif,    "gts.tas",    v => tasAktif = v);
-  buatBaris("tokoHelm",   HELM_LIST.filter(h => h.grup !== "topi"), helmAktif, "gts.helm", v => helmAktif = v);
-  buatBaris("tokoTopi",   HELM_LIST.filter(h => h.grup === "topi"), helmAktif, "gts.helm", v => helmAktif = v);
-  buatBaris("tokoCat",    CAT_LIST,    catAktif,    "gts.cat",    v => catAktif = v);
+  buatBaris("tokoOutfit", "outfit", OUTFIT_LIST, outfitAktif, "gts.outfit", v => outfitAktif = v);
+  buatBaris("tokoCelana", "celana", CELANA_LIST, celanaAktif, "gts.celana", v => celanaAktif = v);
+  buatBaris("tokoTas",    "tas",    TAS_LIST,    tasAktif,    "gts.tas",    v => tasAktif = v);
+  buatBaris("tokoHelm",   "helm",   HELM_LIST.filter(h => h.grup !== "topi"), helmAktif, "gts.helm", v => helmAktif = v);
+  buatBaris("tokoTopi",   "topi",   HELM_LIST.filter(h => h.grup === "topi"), helmAktif, "gts.helm", v => helmAktif = v);
+  buatBaris("tokoCat",    "cat",    CAT_LIST,    catAktif,    "gts.cat",    v => catAktif = v);
   renderKlakson();
 }
 function renderKlakson(){
@@ -1075,17 +1099,12 @@ function renderKlakson(){
   if ($("ketKlakson")) $("ketKlakson").textContent = info.ket;
   w.innerHTML = "";
   KLAKSON_LIST.forEach(k => {
-    const b = document.createElement("button");
-    b.textContent = k.nama;
-    b.classList.toggle("aktif", k.id === klaksonAktif);
-    b.setAttribute("aria-pressed", k.id === klaksonAktif);
-    b.onclick = () => {
+    w.appendChild(buatTombolItem("klakson", k, k.id === klaksonAktif, () => {
       klaksonAktif = k.id;
       tulis("gts.klakson", k.id);
       renderKlakson();
       if (typeof SUARA !== "undefined" && SUARA.klaksonPilihan) SUARA.klaksonPilihan(k.id, motorAktif());
-    };
-    w.appendChild(b);
+    }));
   });
 }
 if ($("tesKlaksonBtn")) $("tesKlaksonBtn").onclick = () => {
@@ -1153,6 +1172,16 @@ function renderMotor(){
   ).join("") + `<div class="spekKaki"><span>${suaraNama}</span><button id="cekSound" type="button" class="miniAct kecil">${mp.lari ? ikon("lari") + "Tes lari" : ikon("geber") + "Geber"}</button></div>`;
   const btn = $("cekSound");
   if (btn) btn.onclick = () => { if (typeof SUARA !== "undefined") SUARA.geber(mp.id); };
+  const daftarMotor = $("tokoMotor");
+  if (daftarMotor){
+    daftarMotor.innerHTML = "";
+    MOTOR_PEMAIN.forEach((m, idx) => {
+      daftarMotor.appendChild(buatTombolItem("motor", m, idx === motorPilihan, () => {
+        const delta = idx - motorPilihan;
+        if (delta !== 0) gantiMotor(delta);
+      }));
+    });
+  }
 }
 function gantiMotor(delta){
   motorPilihan = (motorPilihan + delta + MOTOR_PEMAIN.length) % MOTOR_PEMAIN.length;
