@@ -127,8 +127,34 @@
   .akunBtn { min-height:38px; padding:4px 10px 8px; font-size:18px; gap:6px; flex:none; --muka:var(--toska); --bibir:var(--toskaGelap); --huruf:#fff; }
   .akunBtn:active:not(:disabled) { padding-top:8px; padding-bottom:4px; }
   .akunBtn.akunKeluar { --muka:var(--kertas); --bibir:var(--kertasGelap); --huruf:var(--tinta); }
+  .akunBtn.akunTop { --muka:var(--kuning); --bibir:var(--kuningGelap); --huruf:var(--tinta); padding:4px 8px 8px; }
+  .akunBtns { display:flex; align-items:center; gap:6px; flex:none; }
   .akunG { width:16px; height:16px; flex:none; display:inline-block; }
   .akunGoogleBtn { --muka:var(--toska); --bibir:var(--toskaGelap); --huruf:#fff; width:100%; }
+
+  /* Modal Papan Peringkat Global */
+  .lbFilter { display:flex; gap:8px; margin-bottom:10px; }
+  .lbFilter button { flex:1; min-height:38px; padding:4px 6px 8px; font-size:17px; }
+  .lbStageBar { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .lbStageBar .navBtn { min-height:38px; width:38px; }
+  #lbStageNama { flex:1; min-width:0; text-align:center; font-size:19px; color:var(--tinta); background:var(--putih); padding:6px 8px; box-shadow:var(--kotak); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #daftarPeringkat { display:flex; flex-direction:column; gap:8px; min-height:140px; }
+  .lbRow { display:flex; align-items:center; gap:9px; padding:7px 9px; background:var(--putih); box-shadow:var(--kotak); }
+  .lbRow.saya { background:#dff6f1; }
+  .lbRow.top1 .lbRank { background:var(--kuning); color:var(--tinta); }
+  .lbRow.top2 .lbRank { background:#d7dde6; color:var(--tinta); }
+  .lbRow.top3 .lbRank { background:#e2a66f; color:var(--tinta); }
+  .lbRank { width:34px; height:28px; flex:none; display:flex; align-items:center; justify-content:center; font-size:18px; background:var(--kertas); box-shadow:0 0 0 2px var(--tinta); }
+  .lbFoto, .lbInisial { width:32px; height:32px; flex:none; box-shadow:0 0 0 2px var(--tinta); }
+  .lbFoto { object-fit:cover; background:var(--kertasGelap); }
+  .lbInisial { display:flex; align-items:center; justify-content:center; background:var(--toska); color:#fff; font-size:20px; }
+  .lbInfo { flex:1; min-width:0; }
+  .lbNama { font-size:19px; line-height:1.05; color:var(--tinta); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lbSub { font-size:15px; line-height:1.1; color:var(--redup); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lbNilai { flex:none; font-size:20px; color:var(--tinta); text-align:right; }
+  .lbKosong { text-align:center; padding:26px 12px; font-size:19px; color:var(--redup); background:var(--putih); box-shadow:var(--kotak); }
+  .lbFoot { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px 12px; border-top:3px solid var(--tinta); background:var(--kertas); }
+  .lbSayaTeks { font-size:17px; line-height:1.2; color:var(--tinta); flex:1; min-width:0; }
   .spekBox { text-align:left; font-size:18px; }
   .spekKet { color:var(--redup); margin-bottom:8px; line-height:1.35; }
   .spekBar { display:flex; align-items:center; gap:8px; margin:6px 0; }
@@ -643,11 +669,14 @@
           <div id="akunStatus" class="akunStatus">Memeriksa akun...</div>
         </div>
       </div>
-      <button id="btnMasukGoogle" type="button" class="akunBtn">
-        <svg class="akunG" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.47-1.69 4.31-5.27 4.31-3.17 0-5.76-2.62-5.76-5.85s2.59-5.85 5.76-5.85c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.18 14.69 3.3 12.17 3.3 7.21 3.3 3.2 7.31 3.2 12.54s4.01 9.24 8.97 9.24c5.18 0 8.62-3.64 8.62-8.77 0-.59-.06-1.04-.14-1.91z"/></svg>
-        <span>Masuk</span>
-      </button>
-      <button id="btnAkunKeluar" type="button" class="akunBtn akunKeluar sembunyi">Keluar</button>
+      <div class="akunBtns">
+        <button id="btnPeringkat" type="button" class="akunBtn akunTop" aria-label="Papan Peringkat"><i class="ik" data-i="bintang"></i><span>Top</span></button>
+        <button id="btnMasukGoogle" type="button" class="akunBtn">
+          <svg class="akunG" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.47-1.69 4.31-5.27 4.31-3.17 0-5.76-2.62-5.76-5.85s2.59-5.85 5.76-5.85c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.18 14.69 3.3 12.17 3.3 7.21 3.3 3.2 7.31 3.2 12.54s4.01 9.24 8.97 9.24c5.18 0 8.62-3.64 8.62-8.77 0-.59-.06-1.04-.14-1.91z"/></svg>
+          <span>Masuk</span>
+        </button>
+        <button id="btnAkunKeluar" type="button" class="akunBtn akunKeluar sembunyi">Keluar</button>
+      </div>
     </div>
 
     <div class="pickBox rambu">
@@ -803,6 +832,35 @@
     <div class="modalFoot">
       <button id="mulaiCaraMain" type="button" class="utama">SIAP GAS!</button>
     </div>
+  </div>
+</div>
+
+<!-- Pop-up Papan Peringkat Global Sidoarjo -->
+<div id="modalPeringkat" class="modalBg sembunyi" role="dialog" aria-modal="true" aria-label="Papan Peringkat Global Sidoarjo">
+  <div class="modalBox">
+    <div class="modalHead">
+      <div class="modalTabs kecil" role="tablist">
+        <button id="lbtab_poin" type="button" class="tabBtn" role="tab" aria-selected="true"><i class="ik" data-i="bintang"></i>Poin</button>
+        <button id="lbtab_endless" type="button" class="tabBtn" role="tab" aria-selected="false">Endless</button>
+        <button id="lbtab_stage" type="button" class="tabBtn" role="tab" aria-selected="false">Stage</button>
+      </div>
+      <button id="lbRefresh" type="button" class="tutupBtn" aria-label="Muat ulang peringkat" title="Muat ulang">↻</button>
+      <button id="tutupPeringkat" type="button" class="tutupBtn" aria-label="Tutup"><i class="ik" data-i="tutup"></i></button>
+    </div>
+    <div class="modalBody">
+      <div id="lbDiffRow" class="lbFilter sembunyi" role="group" aria-label="Filter kesulitan">
+        <button id="lbdf_cupu" type="button" class="pilih" aria-pressed="false">CUPU</button>
+        <button id="lbdf_umume" type="button" class="pilih" aria-pressed="true">UMUME</button>
+        <button id="lbdf_darjo" type="button" class="pilih" aria-pressed="false">DARJO NYEL</button>
+      </div>
+      <div id="lbStageRow" class="lbStageBar sembunyi">
+        <button id="lbStageKurang" type="button" class="navBtn" aria-label="Stage sebelumnya"><i class="ik" data-i="kiri"></i></button>
+        <div id="lbStageNama">Stage 1 · Kopi Delta</div>
+        <button id="lbStageTambah" type="button" class="navBtn" aria-label="Stage berikutnya"><i class="ik" data-i="kanan"></i></button>
+      </div>
+      <div id="daftarPeringkat"></div>
+    </div>
+    <div id="peringkatSaya" class="lbFoot"></div>
   </div>
 </div>
 
@@ -982,5 +1040,6 @@
 <script src="js/gayaboost.js?v=62"></script>
 <script src="js/tampil.js?v=74"></script>
 <script src="js/akun.js?v=2"></script>
+<script src="js/peringkat.js?v=1"></script>
 </body>
 </html>
