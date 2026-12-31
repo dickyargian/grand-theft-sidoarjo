@@ -655,7 +655,9 @@ function tutupEndless(){
   S.endlessTutup = true;
   const jarak = totalJarakEndless + Math.max(0, Math.round(S.m)), poin = Math.round((poinEndless + poinAksi(S)) * diffAktif().poin);
   tulis("gts.poin", (+baca("gts.poin", 0) || 0) + poin);
-  return { jarak, poin, rekorBaru:catatRekorEndless(diffPilihan, jarak), kombo:S.komboMaks };
+  const rekorBaru = catatRekorEndless(diffPilihan, jarak);
+  if (typeof window !== "undefined" && window.AKUN) window.AKUN.sinkronSekarang(true);
+  return { jarak, poin, rekorBaru, kombo:S.komboMaks };
 }
 
 function maju(dt){
@@ -1217,6 +1219,7 @@ function selesai(sampai, alasan, tipeGagal = "apesss"){
     }
     const baruTerbuka = !akhir && !tamat && level + 1 > terbuka;
     if (!akhir && !L.special){ terbuka = Math.max(terbuka, level+1); tulis("gts.terbuka", terbuka); tulis("gts.level", level+1); }
+    if (typeof window !== "undefined" && window.AKUN) window.AKUN.sinkronSekarang(true);
     // Hitung metrik Strava realistis berbasis Google Maps Sidoarjo (Jarak km, Kec. Rata-rata, Waktu m:d, Kenaikan Elevasi!)
     const ps = (typeof PETA_STRAVA !== "undefined" && PETA_STRAVA[level]) || { km:5.42, elev:24, pts:[[.15,.85],[.5,.5],[.85,.15]] };
     const rasioCepat = Math.max(0.72, Math.min(1.28, (L.jarak / Math.max(25, S.t || 60)) / (mp.topSpeed * 0.72)));

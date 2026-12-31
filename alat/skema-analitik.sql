@@ -38,3 +38,30 @@ CREATE INDEX IF NOT EXISTS idx_pemain_terakhir ON pemain(terakhir_kali DESC);
 CREATE INDEX IF NOT EXISTS idx_aktivitas_waktu ON aktivitas(dibuat_pada DESC);
 CREATE INDEX IF NOT EXISTS idx_aktivitas_player ON aktivitas(player_id);
 CREATE INDEX IF NOT EXISTS idx_aktivitas_jenis ON aktivitas(jenis);
+
+-- Skema Akun Google OAuth & Cloud Save
+CREATE TABLE IF NOT EXISTS akun (
+  google_sub TEXT PRIMARY KEY,
+  email TEXT NOT NULL DEFAULT '',
+  nama_google TEXT NOT NULL DEFAULT '',
+  foto TEXT NOT NULL DEFAULT '',
+  dibuat_pada TEXT NOT NULL,
+  login_terakhir TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sesi_akun (
+  token_hash TEXT PRIMARY KEY,
+  google_sub TEXT NOT NULL,
+  dibuat_pada TEXT NOT NULL,
+  kedaluwarsa TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS progres_akun (
+  google_sub TEXT PRIMARY KEY,
+  data_json TEXT NOT NULL,
+  versi INTEGER NOT NULL DEFAULT 1,
+  diperbarui_pada TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sesi_sub ON sesi_akun(google_sub);
+CREATE INDEX IF NOT EXISTS idx_sesi_exp ON sesi_akun(kedaluwarsa);

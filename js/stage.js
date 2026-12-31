@@ -3,7 +3,12 @@ const $ = id => document.getElementById(id);
 if (!window.THREE){ $("gagalMuat").classList.remove("sembunyi"); $("menu").classList.add("sembunyi"); $("muat").remove(); throw new Error("three.js tidak termuat"); }
 
 function baca(k, awal){ try { return localStorage.getItem(k) ?? awal; } catch(e){ return awal; } }
-function tulis(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+function tulis(k, v){
+  try { localStorage.setItem(k, v); } catch(e){}
+  if (typeof window !== "undefined" && window.AKUN && typeof window.AKUN.tandaiUbah === "function"){
+    window.AKUN.tandaiUbah(k);
+  }
+}
 
 // ---------- 12 Stage Berantai Berbasis Realita Sidoarjo (Rumah Kahuripan → 12 Coffeeshop) ----------
 const LEVEL = [
@@ -104,7 +109,7 @@ const LEVEL = [
    zona:["Arteri Baru Porong","Jalur Bus AKAP","Lurus Panjang Arteri","Belokan Tulangan","Pabrik Gula Tulangan"]},
 
   {kedai:"Kopi Begadang", rute:"Tulangan → Tanggul Lapindo → Alun-Alun Final", jarak:2150, waktu:165, rapat:.82, dobel:.42, lubang:2.1, laju:4.9, latar:"pabrik", suasana:"malam", waktuStage:"malam",
-   khusus:"stage6", lampu:[380,960,1540], npcTahap:6, cuacaPool:["hujan","salju"],
+   khusus:"stage6", lampu:[580,960,1540], npcTahap:6, cuacaPool:["hujan","salju"],
    terop:[{m:720,sisi:-1}], kereta:[1320], pisang:[520,1740], pakOgah:[1120], bakso:true,
    elevasi:[{dari:140,sampai:460,h:4.8,jembatan:true}],
    unlockInfo:"Stage berikutnya coming soon! Bebas keliling di Mode Endless!",
