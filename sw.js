@@ -1,4 +1,4 @@
-const CACHE_NAME = "gts-shell-v53";
+const CACHE_NAME = "gts-shell-v54";
 const SHELL_ASSETS = [
   "./manifest.webmanifest",
   "./aset/ikon/logo-192.png",

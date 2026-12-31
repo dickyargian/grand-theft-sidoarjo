@@ -220,12 +220,14 @@
 
   /* Mode Kontrol HP: Joystick Virtual & Tombol Panah */
   #aksiHP.mode-joystick, #aksiHP.mode-panah { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; }
+  #aksiHP.mode-panah { align-items:stretch; }
   #aksiHP.mode-joystick.kidal, #aksiHP.mode-panah.kidal { flex-direction:row-reverse; }
   #aksiHP.mode-joystick #kemudiHP, #aksiHP.mode-panah #kemudiHP { display:flex; align-items:center; justify-content:center; flex:none; pointer-events:none; }
+  #aksiHP.mode-panah #kemudiHP { flex:1 1 auto; min-width:0; align-items:stretch; }
   #aksiHP.mode-joystick #joyWrap { display:block; }
   #aksiHP.mode-joystick #panahWrap { display:none; }
   #aksiHP.mode-panah #joyWrap { display:none; }
-  #aksiHP.mode-panah #panahWrap { display:flex; gap:10px; }
+  #aksiHP.mode-panah #panahWrap { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; height:100%; }
 
   #joyWrap { position:relative; width:126px; height:126px; pointer-events:auto; touch-action:none; }
   #joyBase { position:relative; width:100%; height:100%; border-radius:50%; background:rgba(24,28,36,.52); border:3px solid var(--tinta); box-shadow:0 4px 0 0 rgba(20,22,28,.65), inset 0 0 0 3px rgba(255,248,232,.22); display:flex; align-items:center; justify-content:center; touch-action:none; }
@@ -237,14 +239,14 @@
   #joyKnob { width:54px; height:54px; border-radius:50%; background:var(--kuning); border:3px solid var(--tinta); box-shadow:inset 0 -4px 0 0 var(--kuningGelap), 0 3px 0 0 rgba(20,22,28,.55); pointer-events:none; will-change:transform; transition:background .08s; }
   #joyBase.remAktif #joyKnob { background:var(--merah); box-shadow:inset 0 -4px 0 0 var(--merahGelap), 0 3px 0 0 rgba(20,22,28,.55); }
 
-  #panahWrap button { width:66px; height:66px; padding:0 0 5px; font-size:28px; --muka:var(--kertas); --bibir:var(--kertasGelap); }
-  #panahWrap button:active, #panahWrap button.aktif { padding:4px 0 1px; background:var(--kuning); --muka:var(--kuning); --bibir:var(--kuningGelap); }
+  #panahWrap button { width:100%; height:100%; min-height:116px; padding:0 0 6px; font-size:38px; --muka:var(--kertas); --bibir:var(--kertasGelap); }
+  #panahWrap button:active, #panahWrap button.aktif { padding:4px 0 2px; background:var(--kuning); --muka:var(--kuning); --bibir:var(--kuningGelap); }
 
   #aksiHP.mode-joystick #aksiGridHP { display:grid; grid-template-columns:repeat(2, minmax(72px, 90px)); gap:9px; pointer-events:none; }
   #aksiHP.mode-joystick #aksiGridHP button { height:56px; font-size:16px; }
   #aksiHP.mode-joystick #aksiGridHP .ik { width:24px; height:24px; }
 
-  #aksiHP.mode-panah #aksiGridHP { display:grid; grid-template-columns:repeat(3, minmax(54px, 68px)); gap:8px; pointer-events:none; }
+  #aksiHP.mode-panah #aksiGridHP { display:grid; flex:none; grid-template-columns:repeat(3, minmax(54px, 68px)); gap:8px; pointer-events:none; }
   #aksiHP.mode-panah #aksiGridHP button { height:54px; font-size:15px; }
   #aksiHP.mode-panah #aksiGridHP .ik { width:22px; height:22px; }
   #aksiHP.mode-panah #remBtn { display:flex; grid-column:span 2; }
@@ -450,7 +452,8 @@
     #aksiHP.mode-joystick #joyKnob { width:48px; height:48px; }
     #aksiHP.mode-joystick #aksiGridHP { grid-template-columns:repeat(2, 74px); gap:8px; }
     #aksiHP.mode-joystick #aksiGridHP button { height:48px; font-size:15px; }
-    #aksiHP.mode-panah #panahWrap button { width:60px; height:60px; }
+    #aksiHP.mode-panah #kemudiHP { flex:0 1 220px; }
+    #aksiHP.mode-panah #panahWrap button { width:100%; height:100%; min-height:103px; font-size:34px; }
     #aksiHP.mode-panah #aksiGridHP { grid-template-columns:repeat(3, 62px); gap:7px; }
     #aksiHP.mode-panah #aksiGridHP button { height:48px; font-size:14px; }
     #hud { --lk:142px; --rk:86px; --tepi:14px; }
